@@ -2322,6 +2322,55 @@ function scoutReport(p, row, sc) {
     L: '리베로는 리시브·디그로 수비 조직을 지탱합니다. 공격 지표 대신 리시브 효율과 세트당 디그를 봅니다.'
   }[p.pos] || '포지션 정보가 공식 데이터에 없어 역할 해석을 생략합니다.';
 
+  if (p.pos === 'L') {
+    var rspArr = peers.map(function (r) { return pct(r[PR.rs], r[PR.rt]); });
+    var dPctArr = peers.map(function (r) { return pct(r[PR.ds], r[PR.dt]); });
+    var setpsArr = peers.map(function (r) { return per(r[PR.sets], r[PR.s]); });
+    var rsp = pct(row[PR.rs], row[PR.rt]);
+    var dPct = pct(row[PR.ds], row[PR.dt]);
+    var lKey = [];
+    var rRs0 = pctRank(m.rseff, rseffArr), rDs0 = pctRank(m.ds, dsArr), rRp0 = pctRank(rsp, rspArr);
+    if (isN(m.rseff)) lKey.push('리시브 효율 ' + f2(m.rseff) + '%' + (rRs0 != null ? '(리베로 상위 ' + rRs0 + '%)' : ''));
+    if (isN(m.ds)) lKey.push('세트당 디그 ' + f2(m.ds) + '개' + (rDs0 != null ? '(상위 ' + rDs0 + '%)' : ''));
+    if (isN(rsp)) lKey.push('리시브 정확률 ' + f2(rsp) + '%' + (rRp0 != null ? '(상위 ' + rRp0 + '%)' : ''));
+    out.push('<p><span class="vb" style="color:var(--primary-2)">핵심</span> ' + (lKey.length ? lKey.join(' · ') + '.' : '표본이 적어 핵심 수비 지표를 단정하지 않습니다.') + '</p>');
+    out.push('<p><span class="vb" style="color:var(--ink)">역할</span> ' + role + '</p>');
+
+    var lStr = [], lWeak = [];
+    if (isN(m.rseff)) {
+      var rR = pctRank(m.rseff, rseffArr);
+      var sR = '리시브 효율 ' + f2(m.rseff) + '%(정확 ' + num(row[PR.rs]) + ' / 시도 ' + num(row[PR.rt]) + ', 실패 ' + num(row[PR.rf]) + ')';
+      if (rR != null) sR += ', 동포지션 ' + peers.length + '명 중 상위 ' + rR + '%';
+      (rR != null && rR <= 30 ? lStr : (rR != null && rR >= 70 ? lWeak : out)).push(sR + '.');
+    }
+    if (isN(m.ds)) {
+      var rD = pctRank(m.ds, dsArr);
+      var sD = '세트당 디그 ' + f2(m.ds) + '개(성공 ' + num(row[PR.ds]) + ' / 시도 ' + num(row[PR.dt]) + ')';
+      if (rD != null) sD += '(리베로 상위 ' + rD + '%)';
+      (rD != null && rD <= 30 ? lStr : (rD != null && rD >= 70 ? lWeak : out)).push(sD + '.');
+    }
+    if (isN(dPct)) {
+      var rDp = pctRank(dPct, dPctArr);
+      var sDp = '디그 성공률 ' + f2(dPct) + '%' + (rDp != null ? '(리베로 상위 ' + rDp + '%)' : '');
+      (rDp != null && rDp <= 30 ? lStr : (rDp != null && rDp >= 70 ? lWeak : [])).push(sDp + '.');
+    }
+    if (isN(m.setps)) {
+      var rSt = pctRank(m.setps, setpsArr);
+      var sSt = '이단연결(세트) 세트당 ' + f2(m.setps) + '개' + (rSt != null ? '(리베로 상위 ' + rSt + '%)' : '');
+      (rSt != null && rSt <= 30 ? lStr : (rSt != null && rSt >= 70 ? lWeak : [])).push(sSt + '.');
+    }
+    if (lStr.length) out.push('<p><span class="vb" style="color:var(--success-ink)">강점</span> ' + lStr.join(' ') + '</p>');
+    if (lWeak.length) out.push('<p><span class="vb" style="color:var(--warn-ink)">보완점</span> ' + lWeak.join(' ') + '</p>');
+    if (!lStr.length && !lWeak.length) out.push('<p>표본(' + m.s + '세트)이 적거나 지표가 리베로 중위권에 걸쳐 있어, 뚜렷한 강·약점을 단정하지 않습니다.</p>');
+    var tRowsL = prRows(sc).filter(function (x) { return String(x[PR.tcode]) === String(row[PR.tcode]); });
+    var tRtL = sum(tRowsL.map(function (x) { return x[PR.rt] || 0; }));
+    var tDtL = sum(tRowsL.map(function (x) { return x[PR.dt] || 0; }));
+    var defPerSet = per((row[PR.rs] || 0) + (row[PR.ds] || 0), row[PR.s]);
+    if (tRtL > 0 || tDtL > 0) {
+      out.push('<p><span class="vb" style="color:var(--primary-2)">수비 비중</span> 팀 전체 리시브의 ' + (tRtL ? f2(pct(row[PR.rt], tRtL)) + '%' : '—') +
+        ', 디그의 ' + (tDtL ? f2(pct(row[PR.dt], tDtL)) + '%' : '—') + '를 담당하며 세트당 ' + (isN(defPerSet) ? f2(defPerSet) : '—') + '회의 유효 수비(리시브 정확+디그 성공)를 기록했습니다.</p>');
+    }
+  } else {
   /* 핵심 진단(맨 앞) */
   var keyBits = [];
   var rAt0 = pctRank(m.atsp, atspArr), rP0 = pctRank(m.pps, ppsArr), rB0 = pctRank(m.bs, bsArr);
@@ -2378,6 +2427,7 @@ function scoutReport(p, row, sc) {
       routes.filter(function (x) { return x[1] > 0; }).map(function (x) { return esc(x[0]) + ' ' + f2(pct(x[1], rt)) + '%'; }).join(' · ') +
       ' 구성으로, 상대 블로킹이 읽어야 할 주 공격 루트가 ' + esc(top[0]) + '에 집중된 유형입니다.</p>');
   }
+  }
   if (p.st === 'army') out.push('<p><span class="vb" style="color:var(--teal-ink)">신분</span> 군입대(군복무·상무) 복무 중인 선수입니다. 소속 구단과 공식 이력만 표시합니다.</p>');
   return out.join('');
 }
@@ -2420,7 +2470,13 @@ function renderPlayers() {
     if (S.pos && (!p || p.pos !== S.pos)) return false;
     return true;
   });
-  rows.sort(function (a, b) { return (b[PR.point] || 0) - (a[PR.point] || 0); });
+  if (S.pos === 'L') {
+    rows.sort(function (a, b) {
+      return ((b[PR.rs] || 0) + (b[PR.ds] || 0)) - ((a[PR.rs] || 0) + (a[PR.ds] || 0)) || (b[PR.s] || 0) - (a[PR.s] || 0);
+    });
+  } else {
+    rows.sort(function (a, b) { return (b[PR.point] || 0) - (a[PR.point] || 0); });
+  }
   var baseTeam = base.filter(function (r) { return !S.team || r[PR.tcode] === S.team; });
   var nActive = baseTeam.filter(function (r) { var p = playerByCode(r[PR.pcode]); return p && p.st === 'active'; }).length;
   var nArmy = baseTeam.length - nActive;
@@ -2446,15 +2502,27 @@ function renderPlayers() {
       '<div class="p-sub">' + esc(r[PR.tsname]) + ' · ' + posKo(p.pos) + ' · ' + (p.birth ? p.birth.slice(0, 4) + '년 · ' + ageText(p.birth, {short:1}) : '생년 미공시') +
       ((r[PR.g] || 0) + (r[PR.s] || 0) > 0 ? ' · ' + num(r[PR.g]) + '경기 ' + num(r[PR.s]) + '세트' : (isArmyP ? '' : ' · 이번 시즌 출전 기록 없음')) + '</div>' +
       (dupInfo ? '<div class="p-sub" style="font-size:10.5px;color:var(--faint)">' + esc(dupInfo) + ' · 코드 ' + esc(r[PR.pcode]) + '</div>' : '') +
-      '<div class="p-metrics">' +
-      '<span><span class="vb">' + (played ? num(r[PR.point]) : '—') + '</span>득점</span>' +
-      '<span><span class="vb">' + (tried ? f2(r[PR.atsp]) + '%' : '—') + '</span>공격</span>' +
-      '<span><span class="vb">' + (played ? f2(per(r[PR.bs], r[PR.s])) : '—') + '</span>블록/세트</span>' +
-      '<span><span class="vb">' + (played ? f2(per(r[PR.ss], r[PR.s])) : '—') + '</span>서브/세트</span>' +
-      '<span><span class="vb">' + (played ? f2(per(r[PR.ds], r[PR.s])) : '—') + '</span>디그/세트</span>' +
-      '</div></div>' +
-      '<div class="p-stat"><div class="big">' + (played ? num(r[PR.point]) : '—') + '</div><div class="small">' +
-      (played ? (tried ? '득점 · 공격 ' + f2(r[PR.atsp]) + '%' : '득점 · 공격 시도 없음') : (isArmyP ? '복무 중' : '등록 선수')) + '</div></div></div>');
+      (p.pos === 'L' ? (
+        '<div class="p-metrics">' +
+        '<span><span class="vb">' + (played && r[PR.rt] ? f2(pct((r[PR.rs] || 0) - (r[PR.rf] || 0), r[PR.rt])) + '%' : '—') + '</span>리시브효율</span>' +
+        '<span><span class="vb">' + (played && r[PR.rt] ? f2(pct(r[PR.rs], r[PR.rt])) + '%' : '—') + '</span>정확률</span>' +
+        '<span><span class="vb">' + (played ? f2(per(r[PR.ds], r[PR.s])) : '—') + '</span>디그/세트</span>' +
+        '<span><span class="vb">' + (played && r[PR.dt] ? f2(pct(r[PR.ds], r[PR.dt])) + '%' : '—') + '</span>디그성공</span>' +
+        '<span><span class="vb">' + (played ? f2(per(r[PR.sets], r[PR.s])) : '—') + '</span>연결/세트</span>' +
+        '</div></div>' +
+        '<div class="p-stat"><div class="big">' + (played && r[PR.rt] ? f2(pct((r[PR.rs] || 0) - (r[PR.rf] || 0), r[PR.rt])) + '%' : (played ? f2(per(r[PR.ds], r[PR.s])) : '—')) + '</div><div class="small">' +
+        (played ? (r[PR.rt] ? '리시브 효율 · 디그 ' + f2(per(r[PR.ds], r[PR.s])) + '/세트' : '디그/세트 · 리시브 시도 없음') : (isArmyP ? '복무 중' : '등록 선수')) + '</div></div></div>'
+      ) : (
+        '<div class="p-metrics">' +
+        '<span><span class="vb">' + (played ? num(r[PR.point]) : '—') + '</span>득점</span>' +
+        '<span><span class="vb">' + (tried ? f2(r[PR.atsp]) + '%' : '—') + '</span>공격</span>' +
+        '<span><span class="vb">' + (played ? f2(per(r[PR.bs], r[PR.s])) : '—') + '</span>블록/세트</span>' +
+        '<span><span class="vb">' + (played ? f2(per(r[PR.ss], r[PR.s])) : '—') + '</span>서브/세트</span>' +
+        '<span><span class="vb">' + (played ? f2(per(r[PR.ds], r[PR.s])) : '—') + '</span>디그/세트</span>' +
+        '</div></div>' +
+        '<div class="p-stat"><div class="big">' + (played ? num(r[PR.point]) : '—') + '</div><div class="small">' +
+        (played ? (tried ? '득점 · 공격 ' + f2(r[PR.atsp]) + '%' : '득점 · 공격 시도 없음') : (isArmyP ? '복무 중' : '등록 선수')) + '</div></div></div>'
+      )));
   });
   if (rows.length > 300) h.push('<div class="hint" style="padding:8px 2px">상위 300명만 표시했습니다. 검색·필터로 좁혀 보세요.</div>');
   h.push('</div>');
@@ -2563,7 +2631,183 @@ function playerSeasonBody(p, pcode, selSeason) {
   var r = statOf(pcode, selSeason);
   var h = [];
   var pos = p ? p.pos : '';
-  if (r) {
+  if (r && pos === 'L') {
+    var m = playerMetric(r);
+    var s = r[PR.s] || 0;
+    var peers = positionPeers('L', selSeason);
+    function arrOfL(fn) { return peers.map(function (x) { return fn(x); }).filter(isN); }
+    var rseffArr = arrOfL(function (x) { return pct((x[PR.rs] || 0) - (x[PR.rf] || 0), x[PR.rt]); });
+    var rspArr = arrOfL(function (x) { return pct(x[PR.rs], x[PR.rt]); });
+    var dsArr = arrOfL(function (x) { return per(x[PR.ds], x[PR.s]); });
+    var dpctArr = arrOfL(function (x) { return pct(x[PR.ds], x[PR.dt]); });
+    var defArr = arrOfL(function (x) { return per((x[PR.rs] || 0) + (x[PR.ds] || 0), x[PR.s]); });
+    var setpsArr = arrOfL(function (x) { return per(x[PR.sets], x[PR.s]); });
+    var rspVal = pct(r[PR.rs], r[PR.rt]);
+    var dpctVal = pct(r[PR.ds], r[PR.dt]);
+    var defVal = per((r[PR.rs] || 0) + (r[PR.ds] || 0), s);
+    var rkRse = pctRank(m.rseff, rseffArr), rkRsp = pctRank(rspVal, rspArr), rkDs = pctRank(m.ds, dsArr);
+    var rkDpct = pctRank(dpctVal, dpctArr), rkDef = pctRank(defVal, defArr), rkSet = pctRank(m.setps, setpsArr);
+    function invL(rk) { return rk == null ? null : 100 - rk; }
+
+    /* 리베로 전용 핵심 지표 8칸 */
+    h.push('<div class="stat-grid wide">' +
+      '<div class="stat-box"><div class="sv">' + (isN(m.rseff) ? f2(m.rseff) : '—') + '</div><div class="sk">리시브 효율 %</div></div>' +
+      '<div class="stat-box"><div class="sv">' + (isN(rspVal) ? f2(rspVal) : '—') + '</div><div class="sk">리시브 정확률 %</div></div>' +
+      '<div class="stat-box"><div class="sv">' + num(r[PR.rs]) + '/' + num(r[PR.rt]) + '</div><div class="sk">리시브 정확/시도</div></div>' +
+      '<div class="stat-box"><div class="sv">' + f2(m.ds) + '</div><div class="sk">디그/세트</div></div>' +
+      '<div class="stat-box"><div class="sv">' + (isN(dpctVal) ? f2(dpctVal) : '—') + '</div><div class="sk">디그 성공률 %</div></div>' +
+      '<div class="stat-box"><div class="sv">' + (isN(defVal) ? f2(defVal) : '—') + '</div><div class="sk">수비(리시브+디그)/세트</div></div>' +
+      '<div class="stat-box"><div class="sv">' + f2(m.setps) + '</div><div class="sk">이단연결(세트)/세트</div></div>' +
+      '<div class="stat-box"><div class="sv">' + num(r[PR.err]) + '</div><div class="sk">범실</div></div>' +
+      '</div>');
+    h.push('<div class="mini-note">' + num(r[PR.g]) + '경기 ' + num(s) + '세트 · 리시브 시도 ' + num(r[PR.rt]) + ' · 디그 시도 ' + num(r[PR.dt]) + ' · 리베로 동포지션 비교 ' + (peers.length ? peers.length + '명' : '표본 없음') + '</div>');
+
+    /* 레이더: 리베로 전용 백분위 */
+    var lAxes = ['리시브 효율', '리시브 정확률', '디그/세트', '디그 성공률', '수비/세트', '연결(세트)/세트'];
+    h.push('<div class="sec-head"><span class="t">리베로 수비 밸런스 (동포지션 백분위)</span><span class="card-sub">' + esc(seasonShort(selSeason)) + ' · 리베로</span></div>');
+    h.push(radarChart(lAxes, [{ name: p ? p.n : '선수', color: colorOf(0), vals: [invL(rkRse), invL(rkRsp), invL(rkDs), invL(rkDpct), invL(rkDef), invL(rkSet)] }]));
+
+    /* 시즌별 리베로 전용 기록 추이 (세트 수 가중평균) */
+    var histL = (p && p.seasons ? p.seasons : []).map(function (x) { return { sd: x[1], set: x[4], sets: x[9], rsp: x[10], ds: x[11] }; });
+    var bySeasonL = {};
+    histL.forEach(function (x) {
+      var sy = seasonOfRecord(x.sd);
+      if (!sy) return;
+      var cur = bySeasonL[sy] || { set: 0, wRsp: 0, wRspSet: 0, wDs: 0, wSets: 0 };
+      var st = x.set || 0;
+      if (st > 0) {
+        cur.set += st;
+        if (isN(x.rsp)) { cur.wRsp += x.rsp * st; cur.wRspSet += st; }
+        if (isN(x.ds)) cur.wDs += x.ds * st;
+        if (isN(x.sets)) cur.wSets += x.sets * st;
+      }
+      bySeasonL[sy] = cur;
+    });
+    var syKeysL = Object.keys(bySeasonL).sort().slice(-6);
+    if (syKeysL.length > 1) {
+      var rspSeriesL = syKeysL.map(function (k) { return bySeasonL[k].wRspSet ? bySeasonL[k].wRsp / bySeasonL[k].wRspSet : null; });
+      var dsSeriesL = syKeysL.map(function (k) { return bySeasonL[k].set ? bySeasonL[k].wDs / bySeasonL[k].set : null; });
+      var setsSeriesL = syKeysL.map(function (k) { return bySeasonL[k].set ? bySeasonL[k].wSets / bySeasonL[k].set : null; });
+      h.push('<div class="sec-head"><span class="t">시즌별 리베로 기록 추이</span><span class="card-sub">최근 ' + syKeysL.length + '개 시즌 · 각 점 옆 수치</span></div>');
+      h.push(trendCards([
+        { name: '리시브 효율(%)', unit: '%', color: colorOf(0), pts: rspSeriesL, dec: 1 },
+        { name: '디그/세트', unit: '개', color: colorOf(2), pts: dsSeriesL, dec: 2 },
+        { name: '이단연결/세트', unit: '개', color: colorOf(3), pts: setsSeriesL, dec: 2 }
+      ], syKeysL));
+    }
+
+    /* 수비·연결 터치 구성 (리베로 전용 도넛) */
+    var touches = [['리시브 시도', r[PR.rt] || 0], ['디그 시도', r[PR.dt] || 0], ['이단연결(세트)', r[PR.sett] || 0]];
+    var totTouch = sum(touches.map(function (x) { return x[1]; }));
+    h.push('<div class="sec-head"><span class="t">수비 · 연결 터치 구성</span><span class="card-sub">전체 ' + num(totTouch) + '회</span></div>');
+    h.push('<div class="chart-fold"><div class="chart-half">' +
+      donutChart(touches.map(function (x, i) { return { name: x[0], value: x[1], color: colorOf(i) }; }), { center: '수비 터치', sub: num(totTouch) + '회' }) + '</div>' +
+      '<div class="chart-half"><div class="legend col">' + touches.map(function (x, i) {
+        return '<span><i style="background:' + colorOf(i) + '"></i>' + x[0] + ' ' + num(x[1]) + '회' + (totTouch ? ' · ' + f2(pct(x[1], totTouch)) + '%' : '') + '</span>';
+      }).join('') + '</div></div></div>');
+
+    /* 리베로 세부 기록 표 (리시브 · 디그 · 이단연결) */
+    h.push('<div class="sec-head"><span class="t">리시브 · 디그 · 이단연결(세트)</span><span class="card-sub">KOVO 공식 세부 기록</span></div>');
+    h.push('<div class="tbl-wrap"><table class="data dense"><thead><tr><th>지표</th><th>시도</th><th>성공(정확)</th><th>실패</th><th>비율/세트당</th></tr></thead><tbody>');
+    [['리시브', r[PR.rt], r[PR.rs], r[PR.rf], isN(m.rseff) ? f2(m.rseff) + '%' : '—'],
+     ['디그', r[PR.dt], r[PR.ds], r[PR.df], isN(m.ds) ? f2(m.ds) : '—'],
+     ['이단연결(세트)', r[PR.sett], r[PR.sets], r[PR.setf], isN(m.setps) ? f2(m.setps) : '—']].forEach(function (d) {
+      h.push('<tr><td class="nm">' + d[0] + '</td><td>' + num(d[1]) + '</td><td>' + num(d[2]) + '</td><td>' + num(d[3]) + '</td><td>' + d[4] + '</td></tr>');
+    });
+    h.push('</tbody></table></div><div class="mini-note">리시브 비율은 리시브 효율(%), 디그·이단연결은 세트당 성공 수입니다.</div>');
+
+    /* 리베로 수비 기여 지표 */
+    h.push('<div class="sec-head"><span class="t">리베로 수비 기여 지표</span><span class="card-sub">공식 기록 계산</span></div>');
+    var teamRowsL = prRows(selSeason).filter(function (x) { return String(x[PR.tcode]) === String(r[PR.tcode]); });
+    var tRt = sum(teamRowsL.map(function (x) { return x[PR.rt] || 0; }));
+    var tDt = sum(teamRowsL.map(function (x) { return x[PR.dt] || 0; }));
+    var tRs = sum(teamRowsL.map(function (x) { return x[PR.rs] || 0; }));
+    var tDs = sum(teamRowsL.map(function (x) { return x[PR.ds] || 0; }));
+    var tErr = sum(teamRowsL.map(function (x) { return x[PR.err] || 0; }));
+    var errRateL = pct(r[PR.err], totTouch);
+    h.push('<div class="tbl-wrap"><table class="data dense sav"><thead><tr><th>지표</th><th>값</th></tr></thead><tbody>');
+    [['팀 리시브 점유율', tRt ? f2(pct(r[PR.rt], tRt)) + '%' : '—'],
+     ['팀 디그 점유율', tDt ? f2(pct(r[PR.dt], tDt)) + '%' : '—'],
+     ['팀 수비(리시브+디그) 점유율', (tRs + tDs) ? f2(pct((r[PR.rs] || 0) + (r[PR.ds] || 0), tRs + tDs)) + '%' : '—'],
+     ['리시브 효율', isN(m.rseff) ? f2(m.rseff) + '%' : '—'],
+     ['리시브 정확률', isN(rspVal) ? f2(rspVal) + '%' : '—'],
+     ['리시브 실패율', r[PR.rt] ? f2(pct(r[PR.rf], r[PR.rt])) + '%' : '—'],
+     ['디그 성공률', isN(dpctVal) ? f2(dpctVal) + '%' : '—'],
+     ['세트당 디그', f2(m.ds)],
+     ['세트당 수비(리시브+디그)', isN(defVal) ? f2(defVal) : '—'],
+     ['이단연결(세트) 성공률', r[PR.sett] ? f2(pct(r[PR.sets], r[PR.sett])) + '%' : '—'],
+     ['범실 비율', errRateL == null ? '—' : f2(errRateL) + '%'],
+     ['전체 수비·연결 터치', num(totTouch)]].forEach(function (x) {
+      h.push('<tr><td class="nm">' + x[0] + '</td><td>' + x[1] + '</td></tr>');
+    });
+    h.push('</tbody></table></div><div class="mini-note">팀 합계는 ' + esc(seasonShort(selSeason)) + ' 같은 구단 선수 기록 합(팀 범실 ' + num(tErr) + ').</div>');
+
+    /* 최근 3개년 리베로 비교 */
+    var codesL = recentSeasons();
+    if (codesL.length > 1) {
+      h.push('<div class="sec-head"><span class="t">최근 3개년 비교 (리베로)</span><span class="card-sub">정규리그</span></div><div class="tbl-wrap"><table class="data dense"><thead><tr><th>지표</th>' +
+        codesL.map(function (c) { return '<th>' + seasonShort(c) + '</th>'; }).join('') + '<th>증감</th></tr></thead><tbody>');
+      var defsL = [
+        ['경기', PR.g, 0], ['세트', PR.s, 0],
+        ['리시브 시도', PR.rt, 0], ['리시브 정확', PR.rs, 0],
+        ['리시브 효율(%)', 'rseff', 2], ['리시브 정확률(%)', 'rsp', 2],
+        ['디그 시도', PR.dt, 0], ['디그 성공', PR.ds, 0],
+        ['디그/세트', 'ds', 2], ['디그 성공률(%)', 'dpct', 2],
+        ['이단연결/세트', 'setps', 2], ['범실', PR.err, 0]
+      ];
+      defsL.forEach(function (d) {
+        var vals = codesL.map(function (c) {
+          var x = statOf(pcode, c);
+          if (!x) return null;
+          var mx = playerMetric(x);
+          if (d[1] === 'rseff') return mx.rseff;
+          if (d[1] === 'rsp') return pct(x[PR.rs], x[PR.rt]);
+          if (d[1] === 'ds') return per(x[PR.ds], x[PR.s]);
+          if (d[1] === 'dpct') return pct(x[PR.ds], x[PR.dt]);
+          if (d[1] === 'setps') return per(x[PR.sets], x[PR.s]);
+          return x[d[1]];
+        });
+        var dd = (isN(vals[0]) && isN(vals[1])) ? vals[0] - vals[1] : null;
+        h.push('<tr><td class="nm">' + d[0] + '</td>' + vals.map(function (v) { return '<td>' + (v == null ? '미출전' : (d[2] === 2 ? f2(v) : num(v))) + '</td>'; }).join('') +
+          '<td class="' + (dd > 0 ? 'pos' : (dd < 0 ? 'neg' : '')) + '">' + (dd == null ? '—' : (dd > 0 ? '+' : '') + (d[2] === 2 ? dd.toFixed(2) : Math.round(dd))) + '</td></tr>');
+      });
+      h.push('</tbody></table></div><div class="mini-note">최신 시즌 대비 직전 시즌 증감. 미출전은 공식 기록 없음.</div>');
+
+      var g3L = [];
+      [['리시브 효율', 'rseff'], ['리시브 정확률', 'rsp'], ['디그/세트', 'ds'], ['디그 성공률', 'dpct'], ['이단연결/세트', 'setps']].forEach(function (d) {
+        var vals3 = codesL.map(function (c) {
+          var x = statOf(pcode, c);
+          if (!x) return null;
+          if (d[1] === 'rseff') return playerMetric(x).rseff;
+          if (d[1] === 'rsp') return pct(x[PR.rs], x[PR.rt]);
+          if (d[1] === 'ds') return per(x[PR.ds], x[PR.s]);
+          if (d[1] === 'dpct') return pct(x[PR.ds], x[PR.dt]);
+          return per(x[PR.sets], x[PR.s]);
+        });
+        var first = null, last = null;
+        for (var q1 = vals3.length - 1; q1 >= 0; q1--) { if (isN(vals3[q1])) { first = vals3[q1]; break; } }
+        for (var q2 = 0; q2 < vals3.length; q2++) { if (isN(vals3[q2])) { last = vals3[q2]; break; } }
+        if (isN(first) && isN(last) && first !== last) g3L.push(d[0] + ' ' + f2(first) + ' → ' + f2(last) + '(' + (last - first >= 0 ? '+' : '') + (last - first).toFixed(2) + ')');
+      });
+      if (g3L.length) h.push('<div class="hint" style="margin-top:6px">3개년 변화: ' + esc(g3L.join(' · ')) + '</div>');
+
+      var codesTL = codesL.slice().reverse();
+      var threeDefsL = [
+        { name: '리시브 효율(%)', unit: '%', color: colorOf(0), dec: 1, fn: function (x) { return pct((x[PR.rs] || 0) - (x[PR.rf] || 0), x[PR.rt]); } },
+        { name: '디그/세트', unit: '개', color: colorOf(2), dec: 2, fn: function (x) { return per(x[PR.ds], x[PR.s]); } },
+        { name: '디그 성공률(%)', unit: '%', color: colorOf(3), dec: 1, fn: function (x) { return pct(x[PR.ds], x[PR.dt]); } }
+      ];
+      var threeSeriesL = [];
+      threeDefsL.forEach(function (d) {
+        var vv = codesTL.map(function (c) { var x = statOf(pcode, c); return x ? d.fn(x) : null; });
+        if (vv.filter(isN).length > 1) threeSeriesL.push({ name: d.name, unit: d.unit, color: d.color, pts: vv, dec: d.dec });
+      });
+      if (threeSeriesL.length) {
+        h.push('<div class="sec-head"><span class="t">3개년 추이 (리베로)</span><span class="card-sub">' + codesTL.map(seasonShort).join(' · ') + ' · 각 점 옆 수치</span></div>');
+        h.push(trendCards(threeSeriesL, codesTL.map(seasonShort)));
+      }
+    }
+  } else if (r) {
     var m = playerMetric(r);
     var pts = (r[PR.point] || 0), s = r[PR.s] || 0;
     var teamPts = teamPointTotal(r[PR.tcode], selSeason);
