@@ -6,6 +6,19 @@
 - 추정/합성 기사 0건. 실제 RSS/API 응답만 저장한다.
 - 실행: python3 tools/update_news.py
 """
+from email.utils import parsedate_to_datetime
+import datetime as _dt
+def _fmt_pub(pub):
+    if not pub: return ''
+    try:
+        dt = parsedate_to_datetime(pub)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=_dt.timezone.utc)
+        kst = dt.astimezone(_dt.timezone(_dt.timedelta(hours=9)))
+        return kst.strftime('%Y-%m-%d %H:%M')
+    except Exception:
+        return pub
+
 import json, os, re, html, datetime, hashlib, sys
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
@@ -58,7 +71,7 @@ def fetch_ext():
                     continue
                 seen.add(key)
                 src = it.find("{*}source")
-                pub = (it.findtext("pubDate") or "").strip()
+                pub = _fmt_pub((it.findtext("pubDate") or "").strip())
                 out.append({"t": t, "u": (it.findtext("link") or "").strip(), "d": pub,
                             "s": clean(src.text if src is not None else "") or ("연합뉴스" if name == "연합뉴스" else name),
                             "f": name, "x": desc})

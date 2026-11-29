@@ -6135,6 +6135,16 @@ function renderFut() {
 }
 
 /* ---------- 알림판 ---------- */
+function fmtNewsDate(s) {
+  s = String(s || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 16);
+  var ms = Date.parse(s);
+  if (isNaN(ms)) return s.slice(0, 16);
+  var d = new Date(ms + 9 * 3600000);
+  var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes());
+}
 function allBoardItems() {
   var out = [];
   (KD.liveNotices || []).forEach(function (n) {
@@ -6147,7 +6157,7 @@ function allBoardItems() {
     });
   });
   (KD.ext || []).forEach(function (n) {
-    out.push({ kind: 'ext', d: (n.d || '').slice(0, 16), t: n.t || '', s: n.s || '', u: n.u || '', badge: n.s || '언론' });
+    out.push({ kind: 'ext', d: fmtNewsDate(n.d), t: n.t || '', s: n.s || '', u: n.u || '', badge: n.s || '언론' });
   });
   out.sort(function (a, b) {
     if (a.kind === 'move' && b.kind !== 'move') return -1;
@@ -6160,7 +6170,7 @@ function renderNews() {
   var kinds = [['all', '전체'], ['move', '선수 이동'], ['kovo', 'KOVO 뉴스'], ['press', '보도자료'], ['notice', '공지'], ['ext', '언론 배구 뉴스']];
   var h = [];
   var latest = '';
-  (KD.ext || []).forEach(function (x) { if ((x.d || '') > latest) latest = x.d; });
+  (KD.ext || []).forEach(function (x) { var xd = fmtNewsDate(x.d); if (xd > latest) latest = xd; });
   h.push('<div class="card"><div class="card-head"><div><div class="card-title">이동·소식 알림판</div><div class="card-sub">실시간 지속 입수 · 연중 상시 업데이트</div></div><button class="btn" id="news-refresh">새 소식 확인</button></div>' +
     '<div class="sync-line"><span class="dot ' + (S.lastCheck ? '' : 'idle') + '"></span><span id="news-checked">' +
     (S.lastCheck ? '마지막 확인 ' + esc(S.lastCheck) : '내장 데이터 ' + esc((KD.gen || '').replace('T', ' ').slice(0, 16))) + '</span>' +
@@ -6178,7 +6188,7 @@ function renderNews() {
         (n.x ? '<div class="mini-note">' + esc(n.x) + '</div>' : '') +
         (n.u ? '<a class="news-more" href="' + esc(n.u) + '" target="_blank" rel="noopener">발표 기사 열기</a>' : '') + '</div>');
     } else if (k === 'ext') {
-      h.push('<div class="news-item"><div class="news-title">' + esc(n.t) + '</div><div class="news-meta"><span>' + esc(n.s || '') + '</span><span>' + esc((n.d || '').slice(0, 16)) + '</span></div>' +
+      h.push('<div class="news-item"><div class="news-title">' + esc(n.t) + '</div><div class="news-meta"><span>' + esc(n.s || '') + '</span><span>' + esc(fmtNewsDate(n.d)) + '</span></div>' +
         (n.u ? '<a class="news-more" href="' + esc(n.u) + '" target="_blank" rel="noopener">기사 열기</a>' : '') + '</div>');
     } else {
       h.push('<div class="news-item" data-news="' + i + '"><div class="news-title">' + esc(n.t) + '</div>' +
@@ -7172,7 +7182,7 @@ document.addEventListener('visibilitychange', function () {
       out.push({ tag: '보도자료', text: (n.d ? n.d + ' · ' : '') + (n.t || '') });
     });
     (KD.ext || []).slice(0, 8).forEach(function (n) {
-      out.push({ tag: n.s || '배구 뉴스', text: ((n.d || '').slice(0, 10) ? (n.d || '').slice(0, 10) + ' · ' : '') + (n.t || '') });
+      out.push({ tag: n.s || '배구 뉴스', text: (fmtNewsDate(n.d) ? fmtNewsDate(n.d).slice(0, 10) + ' · ' : '') + (n.t || '') });
     });
     return out;
   }
