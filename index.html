@@ -4988,7 +4988,7 @@ function gmEntryHtml(data, g) {
         '<span class="en">' + esc(p.pname) + '</span>' + (String(p.cap) === '1' ? ' <span class="tag">주장</span>' : '') + '</td>' +
         '<td class="c-pos">' + esc(posShort(p.pos || p.position || '')) + '</td>' +
         '<td class="c-pt">' + num(p.point) + '</td>' +
-        '<td class="c-at">' + (isN(p.att) && p.att > 0 ? f2(pct(p.att, 1) ? (p.atsp != null ? p.atsp : pct(p.ats, p.att)) : p.atsp) + '%' : '—') + '</td></tr>');
+        '<td class="c-at">' + (isN(p.att) && p.att > 0 ? f2(pct(p.att, 1) ? (p.atsp != null ? p.atsp : pct(p.ats, p.att)) : p.atsp) + '%' : '·') + '</td></tr>');
     });
     h.push('</tbody></table></div></div>');
   });
@@ -5194,7 +5194,7 @@ function gmKpiHtml(data, g, season) {
   var mh = data.h ? teamMetricsFromRec(data.h) : teamSumFromPlayers(data.players, g.h);
   var ma = data.a ? teamMetricsFromRec(data.a) : teamSumFromPlayers(data.players, g.a);
   if (!mh && !ma) return '';
-  function cell(v, unit, d) { return isN(v) ? (unit === '%' ? f2(v) : (d != null ? num(Math.round(v * 100) / 100) : num(v))) : '—'; }
+  function cell(v, unit, d) { return isN(v) ? (unit === '%' ? f2(v) : (d != null ? num(Math.round(v * 100) / 100) : num(v))) : '·'; }
   var rows = [
     ['득점', mh && mh.point, ma && ma.point, ''],
     ['공격 성공률', mh && mh.atsp, ma && ma.atsp, '%'],
@@ -5342,9 +5342,9 @@ function gmTeamHtml(data, g) {
   return h.join('');
 }
 function routeCell(m, r) {
-  if (!m) return '—';
+  if (!m) return '·';
   var at = m[r[1]], as = m[r[2]], af = m[r[3]], ae = m[r[4]];
-  if (!isN(at) && !isN(as)) return '—';
+  if (!isN(at) && !isN(as)) return '·';
   var s = num(at) + ' · ' + num(as);
   if (isN(af) || isN(ae)) s += ' · ' + num(af) + ' · ' + num(ae);
   return s + (isN(as) && isN(at) && at > 0 ? ' (' + f2(pct(as, at)) + '%)' : '');
@@ -5376,8 +5376,8 @@ function gmPlayersHtml(data, g) {
         '<td>' + esc(posShort(p.pos)) + '</td>' +
         '<td>' + num(p.point) + '</td>' +
         '<td>' + num(p.ats) + '/' + num(p.att) + '</td>' +
-        '<td>' + (isN(recAtsp(p)) ? f2(recAtsp(p)) : '—') + '</td>' +
-        '<td>' + (isN(recEff(p)) ? f2(recEff(p)) : '—') + '</td>' +
+        '<td>' + (isN(recAtsp(p)) ? f2(recAtsp(p)) : '·') + '</td>' +
+        '<td>' + (isN(recEff(p)) ? f2(recEff(p)) : '·') + '</td>' +
         '<td>' + routeShort(p.oat, p.oas) + '</td>' +
         '<td>' + routeShort(p.tat, p.tas) + '</td>' +
         '<td>' + routeShort(p.mat, p.mas) + '</td>' +
