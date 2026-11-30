@@ -3219,8 +3219,8 @@ var POS_CFG = {
     cards: [
       { k: '블로킹/세트', v: function (c) { return f2(c.m.bs); } },
       { k: '블로킹 성공/시도', v: function (c) { return num(c.r[PR.bs]) + '/' + num(c.r[PR.bt]); } },
-      { k: '블로킹 성공률 %', v: function (c) { return f2(PM.bsp(c.r)); } },
-      { k: '속공 성공률 %', v: function (c) { return f2(PM.quickpct(c.r)); } },
+      { k: '블로킹 성공률 %', v: function (c) { return isN(PM.bsp(c.r)) ? f2(PM.bsp(c.r)) : '시도 0'; } },
+      { k: '속공 성공률 %', v: function (c) { return isN(PM.quickpct(c.r)) ? f2(PM.quickpct(c.r)) : '시도 0'; } },
       { k: '속공/세트', v: function (c) { return f2(PM.quickps(c.r)); } },
       { k: '이동공격/세트', v: function (c) { return f2(PM.moveps(c.r)); } },
       { k: '세트당 득점', v: function (c) { return f2(c.m.pps); } },
@@ -3239,7 +3239,7 @@ var POS_CFG = {
     cards: [
       { k: '세트 성공', v: function (c) { return num(c.r[PR.sets]); } },
       { k: '세트/세트', v: function (c) { return f2(c.m.setps); } },
-      { k: '세트 성공률 %', v: function (c) { return f2(PM.setpct(c.r)); } },
+      { k: '세트 성공률 %', v: function (c) { return isN(PM.setpct(c.r)) ? f2(PM.setpct(c.r)) : '시도 0'; } },
       { k: '팀 세트 점유율 %', v: function (c) { return c.setShare == null ? '시도 0' : f2(c.setShare); } },
       { k: '디그/세트', v: function (c) { return f2(c.m.ds); } },
       { k: '블로킹/세트', v: function (c) { return f2(c.m.bs); } },
@@ -3277,6 +3277,18 @@ var POS_CFG = {
 };
 
 function posSeasonBody(p, pcode, selSeason, r, pos) {
+  if ((r[PR.s] || 0) <= 0) {
+    var hz = ['<div class="hint">' + esc(seasonName(selSeason)) + ' 개인 출전 기록이 없습니다(0경기 0세트). KOVO 공식 등록 선수이므로 스쿼드·목록에는 표시됩니다.</div>'];
+    var Lq = lastSeasonAgg(p, selSeason);
+    if (Lq) {
+      hz.push('<div class="sec-head"><span class="t">최근 공식 시즌 기록</span><span class="card-sub">' + esc(Lq.sy) + ' · ' + num(Lq.g) + '경기 ' + num(Lq.set) + '세트</span></div>');
+      hz.push('<div class="cd-grid four">' + cdCell('세트당 득점', f2(Lq.pps)) + cdCell('공격 성공률', f2(Lq.atsp) + '%') +
+        cdCell('블로킹/세트', f2(Lq.bs)) + cdCell('서브/세트', f2(Lq.ss)) +
+        cdCell('리시브 효율', f2(Lq.rseff) + '%') + cdCell('디그/세트', f2(Lq.ds)) + cdCell('세트/세트', f2(Lq.sets)) + cdCell('범실', num(Lq.err)) + '</div>');
+      hz.push('<div class="mini-note">KOVO 공식 시즌 기록 집계값입니다. 이번 시즌 기록이 생기면 자동으로 시즌 화면이 표시됩니다.</div>');
+    }
+    return hz.join('');
+  }
   var cfg = POS_CFG[pos] || POS_CFG[''];
   var m = playerMetric(r);
   var s = r[PR.s] || 0;
@@ -3560,6 +3572,20 @@ function commonDataBlock(p, r, sc) {
   if (!r) return '';
   var s = r[PR.s] || 0;
   var h = ['<div class="cd-wrap">'];
+  if (s <= 0) {
+    h.push('<div class="sec-head" style="margin:0 0 6px"><span class="t">공통 데이터 · ' + esc(seasonShort(sc)) + '</span><span class="card-sub">포지션 공통</span></div>');
+    h.push('<div class="cd-grid four">' + cdCell('경기', '0') + cdCell('세트', '0') + cdCell('득점', '0') + cdCell('범실', '0') + '</div>');
+    h.push('<div class="mini-note">' + esc(seasonName(sc)) + ' 공식 출전 기록이 없습니다(0경기 0세트). KOVO 등록 선수라 스쿼드에는 표시됩니다.</div>');
+    var Lz = lastSeasonAgg(p, sc);
+    if (Lz) {
+      h.push('<div class="cd-sub">최근 공식 시즌 · ' + esc(Lz.sy) + ' ' + num(Lz.g) + '경기 ' + num(Lz.set) + '세트</div>');
+      h.push('<div class="cd-grid four">' + cdCell('세트당 득점', f2(Lz.pps)) + cdCell('공격 성공률', f2(Lz.atsp) + '%') +
+        cdCell('블로킹/세트', f2(Lz.bs)) + cdCell('서브/세트', f2(Lz.ss)) +
+        cdCell('리시브 효율', f2(Lz.rseff) + '%') + cdCell('디그/세트', f2(Lz.ds)) + cdCell('세트/세트', f2(Lz.sets)) + cdCell('범실', num(Lz.err)) + '</div>');
+    }
+    h.push('</div>');
+    return h.join('');
+  }
   h.push('<div class="sec-head" style="margin:0 0 6px"><span class="t">공통 데이터 · ' + esc(seasonShort(sc)) + '</span><span class="card-sub">포지션 공통 · KOVO 공식 기록 전 항목</span></div>');
   h.push('<div class="cd-grid four">' + cdCell('경기', num(r[PR.g])) + cdCell('세트', num(s)) +
     cdCell('득점', num(r[PR.point])) + cdCell('범실', num(r[PR.err])) + '</div>');
@@ -3837,7 +3863,7 @@ function playerSeasonBody(p, pcode, selSeason) {
   var r = statOf(pcode, selSeason);
   var h = [];
   var pos = p ? p.pos : '';
-  if (r && pos === 'L') {
+  if (r && (r[PR.s] || 0) > 0 && pos === 'L') {
     var m = playerMetric(r);
     var s = r[PR.s] || 0;
     var peers = positionPeers('L', selSeason);
@@ -3857,12 +3883,12 @@ function playerSeasonBody(p, pcode, selSeason) {
 
     /* 리베로 전용 핵심 지표 8칸 */
     h.push('<div class="stat-grid wide">' +
-      '<div class="stat-box"><div class="sv">' + (isN(m.rseff) ? f2(m.rseff) : '—') + '</div><div class="sk">리시브 효율 %</div></div>' +
-      '<div class="stat-box"><div class="sv">' + (isN(rspVal) ? f2(rspVal) : '—') + '</div><div class="sk">리시브 정확률 %</div></div>' +
+      '<div class="stat-box"><div class="sv">' + (isN(m.rseff) ? f2(m.rseff) : '시도 0') + '</div><div class="sk">리시브 효율 %</div></div>' +
+      '<div class="stat-box"><div class="sv">' + (isN(rspVal) ? f2(rspVal) : '시도 0') + '</div><div class="sk">리시브 정확률 %</div></div>' +
       '<div class="stat-box"><div class="sv">' + num(r[PR.rs]) + '/' + num(r[PR.rt]) + '</div><div class="sk">리시브 정확/시도</div></div>' +
       '<div class="stat-box"><div class="sv">' + f2(m.ds) + '</div><div class="sk">디그/세트</div></div>' +
-      '<div class="stat-box"><div class="sv">' + (isN(dpctVal) ? f2(dpctVal) : '—') + '</div><div class="sk">디그 성공률 %</div></div>' +
-      '<div class="stat-box"><div class="sv">' + (isN(defVal) ? f2(defVal) : '—') + '</div><div class="sk">수비(리시브+디그)/세트</div></div>' +
+      '<div class="stat-box"><div class="sv">' + (isN(dpctVal) ? f2(dpctVal) : '시도 0') + '</div><div class="sk">디그 성공률 %</div></div>' +
+      '<div class="stat-box"><div class="sv">' + (isN(defVal) ? f2(defVal) : '시도 0') + '</div><div class="sk">수비(리시브+디그)/세트</div></div>' +
       '<div class="stat-box"><div class="sv">' + f2(m.setps) + '</div><div class="sk">이단연결(세트)/세트</div></div>' +
       '<div class="stat-box"><div class="sv">' + num(r[PR.err]) + '</div><div class="sk">범실</div></div>' +
       '</div>');
@@ -3915,9 +3941,9 @@ function playerSeasonBody(p, pcode, selSeason) {
     /* 리베로 세부 기록 표 (리시브 · 디그 · 이단연결) */
     h.push('<div class="sec-head"><span class="t">리시브 · 디그 · 이단연결(세트)</span><span class="card-sub">KOVO 공식 세부 기록</span></div>');
     h.push('<div class="tbl-wrap"><table class="data dense"><thead><tr><th>지표</th><th>시도</th><th>성공(정확)</th><th>실패</th><th>비율/세트당</th></tr></thead><tbody>');
-    [['리시브', r[PR.rt], r[PR.rs], r[PR.rf], isN(m.rseff) ? f2(m.rseff) + '%' : '—'],
-     ['디그', r[PR.dt], r[PR.ds], r[PR.df], isN(m.ds) ? f2(m.ds) : '—'],
-     ['이단연결(세트)', r[PR.sett], r[PR.sets], r[PR.setf], isN(m.setps) ? f2(m.setps) : '—']].forEach(function (d) {
+    [['리시브', r[PR.rt], r[PR.rs], r[PR.rf], isN(m.rseff) ? f2(m.rseff) + '%' : '시도 0'],
+     ['디그', r[PR.dt], r[PR.ds], r[PR.df], isN(m.ds) ? f2(m.ds) : '시도 0'],
+     ['이단연결(세트)', r[PR.sett], r[PR.sets], r[PR.setf], isN(m.setps) ? f2(m.setps) : '시도 0']].forEach(function (d) {
       h.push('<tr><td class="nm">' + d[0] + '</td><td>' + num(d[1]) + '</td><td>' + num(d[2]) + '</td><td>' + num(d[3]) + '</td><td>' + d[4] + '</td></tr>');
     });
     h.push('</tbody></table></div><div class="mini-note">리시브 비율은 리시브 효율(%), 디그·이단연결은 세트당 성공 수입니다.</div>');
@@ -3935,14 +3961,14 @@ function playerSeasonBody(p, pcode, selSeason) {
     [['팀 리시브 점유율', tRt ? f2(pct(r[PR.rt], tRt)) + '%' : '—'],
      ['팀 디그 점유율', tDt ? f2(pct(r[PR.dt], tDt)) + '%' : '—'],
      ['팀 수비(리시브+디그) 점유율', (tRs + tDs) ? f2(pct((r[PR.rs] || 0) + (r[PR.ds] || 0), tRs + tDs)) + '%' : '—'],
-     ['리시브 효율', isN(m.rseff) ? f2(m.rseff) + '%' : '—'],
-     ['리시브 정확률', isN(rspVal) ? f2(rspVal) + '%' : '—'],
+     ['리시브 효율', isN(m.rseff) ? f2(m.rseff) + '%' : '시도 0'],
+     ['리시브 정확률', isN(rspVal) ? f2(rspVal) + '%' : '시도 0'],
      ['리시브 실패율', r[PR.rt] ? f2(pct(r[PR.rf], r[PR.rt])) + '%' : '리시브 0'],
-     ['디그 성공률', isN(dpctVal) ? f2(dpctVal) + '%' : '—'],
+     ['디그 성공률', isN(dpctVal) ? f2(dpctVal) + '%' : '시도 0'],
      ['세트당 디그', f2(m.ds)],
-     ['세트당 수비(리시브+디그)', isN(defVal) ? f2(defVal) : '—'],
+     ['세트당 수비(리시브+디그)', isN(defVal) ? f2(defVal) : '시도 0'],
      ['이단연결(세트) 성공률', r[PR.sett] ? f2(pct(r[PR.sets], r[PR.sett])) + '%' : '세트 0'],
-     ['범실 비율', errRateL == null ? '—' : f2(errRateL) + '%'],
+     ['범실 비율', errRateL == null ? '터치 0' : f2(errRateL) + '%'],
      ['전체 수비·연결 터치', num(totTouch)]].forEach(function (x) {
       h.push('<tr><td class="nm">' + x[0] + '</td><td>' + x[1] + '</td></tr>');
     });
@@ -5428,7 +5454,7 @@ function renderTeams() {
       ['세트당 블로킹', f2(m.bs)],
       ['세트당 서브', f2(m.ss)],
       ['세트당 디그', f2(m.ds)],
-      ['리시브 효율', isN(m.rseff) ? f2(m.rseff) + '%' : '—'],
+      ['리시브 효율', isN(m.rseff) ? f2(m.rseff) + '%' : '시도 0'],
       ['세트당 범실', f2(per(m.err, m.s))],
       ['세트당 세트', f2(m.setps)]
     ];
@@ -7336,7 +7362,7 @@ function labLineup() {
     h.push('<div class="tbl-wrap" style="margin-top:8px"><table class="data"><thead><tr><th>포지션</th><th>선수</th><th>경기</th><th>득점</th><th>공격%</th><th>블로킹</th><th>서브</th><th>리시브%</th></tr></thead><tbody>');
     st.picks.forEach(function (x) {
       var has = (x.r[PR.g] || 0) + (x.r[PR.s] || 0) > 0;
-      h.push('<tr><td class="nm">' + esc(x.slot.replace(/\d/, '')) + '</td><td class="nm">' + esc(x.p.n) + '</td><td>' + (has ? num(x.r[PR.g]) : '—') + '</td><td>' + (has ? num(x.r[PR.point]) : '—') + '</td><td>' + (has ? f2(x.r[PR.atsp]) : '—') + '</td><td>' + (has ? num(x.r[PR.bs]) : '—') + '</td><td>' + (has ? num(x.r[PR.ss]) : '—') + '</td><td>' + (has ? f2(pct(x.r[PR.rs], x.r[PR.rt])) : '—') + '</td></tr>');
+      h.push('<tr><td class="nm">' + esc(x.slot.replace(/\d/, '')) + '</td><td class="nm">' + esc(x.p.n) + '</td><td>' + (has ? num(x.r[PR.g]) : '미출전') + '</td><td>' + (has ? num(x.r[PR.point]) : '미출전') + '</td><td>' + (has ? f2(x.r[PR.atsp]) : '미출전') + '</td><td>' + (has ? num(x.r[PR.bs]) : '미출전') + '</td><td>' + (has ? num(x.r[PR.ss]) : '미출전') + '</td><td>' + (has ? f2(pct(x.r[PR.rs], x.r[PR.rt])) : '미출전') + '</td></tr>');
     });
     h.push('</tbody></table></div>');
   }
@@ -7344,7 +7370,7 @@ function labLineup() {
   return h.join('');
 }
 function courtSlot(x, y, pos, p) {
-  var label = p ? p.n : '—';
+  var label = p ? p.n : '미선택';
   return '<g class="court-slot"><circle cx="' + x + '" cy="' + y + '" r="15" style="fill:var(--card-bg);stroke:var(--line-3b)"/>' +
     '<text x="' + x + '" y="' + (y - 19) + '" text-anchor="middle" style="font-size:9px">' + pos.replace(/\d/, '') + '</text>' +
     '<text x="' + x + '" y="' + (y + 3) + '" text-anchor="middle" style="font-size:9.5px">' + esc(String(label).slice(0, 4)) + '</text></g>';
