@@ -5393,7 +5393,7 @@ function gmPlayersHtml(data, g) {
     });
     h.push('</tbody></table></div>');
   });
-  h.push('<div class="mini-note">공격·루트·수비는 성공/시도(또는 성공/유효/실패) 순서입니다. 항목이 —면 공식 API에 그 값이 없는 경우입니다.</div>');
+  h.push('<div class="mini-note">공격·루트·수비는 성공/시도(또는 성공/유효/실패) 순서입니다. 값이 없으면 · 기호로 표시합니다.</div>');
   return h.join('');
 }
 function routeShort(at, as) { return (isN(at) || isN(as)) ? (num(as) + '/' + num(at)) : '·'; }
