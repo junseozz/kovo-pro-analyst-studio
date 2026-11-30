@@ -7400,7 +7400,7 @@ function labMetrics() {
     h.push('<div class="tbl-wrap" style="margin-top:8px"><table class="data"><thead><tr><th>루트</th><th>시도</th><th>성공</th><th>성공률</th><th>비중</th></tr></thead><tbody>');
     routes.forEach(function (rt, i) {
       var s = sum(prRows(sc).map(function (x) { return x[rt[2]] || 0; }));
-      h.push('<tr><td class="nm">' + rt[0] + '</td><td>' + num(tot[i]) + '</td><td>' + num(s) + '</td><td>' + f2(pct(s, tot[i])) + '%</td><td>' + f2(pct(tot[i], totAll)) + '%</td></tr>');
+      h.push('<tr><td class="nm">' + rt[0] + '</td><td>' + num(tot[i]) + '</td><td>' + num(s) + '</td><td>' + (tot[i] ? f2(pct(s, tot[i])) + '%' : '시도 0') + '</td><td>' + f2(pct(tot[i], totAll)) + '%</td></tr>');
     });
     h.push('</tbody></table></div></div>');
   } else h.push('<div class="empty">공격 루트 데이터가 없습니다.</div></div>');
