@@ -1385,7 +1385,7 @@ table.setflow td.w{color:var(--primary-2)}
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.5.0 (KOVO 공식 API 실측 데이터) */
+/* KOVO PRO ANALYST STUDIO — v2.6.0 (KOVO 공식 API 실측 데이터) */
 var KD = JSON.parse(document.getElementById('kovo-data').textContent);
 var OWNER = 'junseozz', REPO = 'kovo-pro-analyst-studio', BRANCH = 'main';
 var CHECK_KEY = 'kovo_sync_checked_at';
@@ -2291,7 +2291,7 @@ function matchReason(g, prob, sc) {
     if (!isN(hv) && !isN(av)) return;
     var better = null;
     if (isN(hv) && isN(av)) better = lower ? (hv < av ? 'h' : (av < hv ? 'a' : '')) : (hv > av ? 'h' : (av > hv ? 'a' : ''));
-    cmpRows.push({ k: label, h: (hrow ? esc(hrow[PR.pname]) + ' ' : '') + (isN(hv) ? hv.toFixed(dec) + unit : '—'), a: (arow ? esc(arow[PR.pname]) + ' ' : '') + (isN(av) ? av.toFixed(dec) + unit : '—'), b: better });
+    cmpRows.push({ k: label, h: (hrow ? nmHtml(hrow[PR.pcode], hrow[PR.pname]) + ' ' : '') + (isN(hv) ? hv.toFixed(dec) + unit : '—'), a: (arow ? esc(arow[PR.pname]) + ' ' : '') + (isN(av) ? av.toFixed(dec) + unit : '—'), b: better });
   }
   playerRow('주공격수 공격 성공률', hk.atk || hk.top, ak.atk || ak.top, function (r) { return r[PR.atsp]; }, '%', 1);
   playerRow('주공격수 공격 효율', hk.atk || hk.top, ak.atk || ak.top, function (r) { return pct((r[PR.ats] || 0) - (r[PR.atf] || 0) - (r[PR.ate] || 0), r[PR.att]); }, '%', 1);
@@ -2307,7 +2307,7 @@ function matchReason(g, prob, sc) {
   var line = '';
   if (isN(prob)) {
     var fav = prob >= 0.5 ? 'h' : 'a';
-    line = (prob * 100).toFixed(1) + '% vs ' + ((1 - prob) * 100).toFixed(1) + '% — ' +
+    line = (prob * 100).toFixed(1) + '% vs ' + ((1 - prob) * 100).toFixed(1) + '% · ' +
       (fav === 'h' ? teamName(g.h) : teamName(g.a)) + ' 우세';
     if (hb.length || ab.length) {
       line += ' · ' + (fav === 'h' ? teamName(g.h) : teamName(g.a)) + ' 우위 ' + (fav === 'h' ? hb.length : ab.length) + '/' + rows.length + '개 팀 지표';
@@ -2759,6 +2759,413 @@ function leagueAvgBlock(g, sc) {
   return h.join('');
 }
 
+/* ================= 전술 심화 헬퍼 =================
+   KOVO 공식 기록(경기 세트 스코어·공식 박스스코어·시즌 누적 PR)에서 직접 계산한 값만 쓴다.
+   추정·가상 확률·보정 수치는 만들지 않는다. 값이 없으면 이유를 적고 빈 기호를 남기지 않는다. */
+function gcodeG(gg) { return gg === 'W' ? '2' : '1'; }
+function fmtQ(v, unit, dec) { return isN(v) ? v.toFixed(dec == null ? 2 : dec) + (unit || '') : '기록 없음'; }
+function numQ(v, unit) { return isN(v) ? num(v) + (unit || '') : '기록 없음'; }
+function dltQ(v, base, unit, dec) {
+  if (!isN(v) || !isN(base)) return '';
+  var d = v - base;
+  return (d >= 0 ? '+' : '') + d.toFixed(dec == null ? 2 : dec) + (unit || '');
+}
+
+/* 시즌 세트 전개 — 종료된 경기의 세트 스코어만 집계한다(중단·미완 경기 제외) */
+function setPatternOf(code, sc, gg) {
+  gg = gg || S.gender;
+  var list = schedRows(sc, gg).filter(function (x) {
+    if (String(x.h) !== String(code) && String(x.a) !== String(code)) return false;
+    if (!(x.s || []).length) return false;
+    var hw = 0, aw = 0;
+    (x.s || []).forEach(function (st) { if (st[0] > st[1]) hw++; else if (st[1] > st[0]) aw++; });
+    return hw >= 3 || aw >= 3;
+  });
+  var o = { games: 0, sets: 0, sw: 0, sl: 0, dw: 0, dl: 0, cw: 0, cl: 0, s1: 0, s1w: 0, s5: 0, s5w: 0,
+    ptsFor: 0, ptsAg: 0, w30: 0, w31: 0, w32: 0, l03: 0, l13: 0, l23: 0 };
+  list.forEach(function (x) {
+    var home = String(x.h) === String(code), w = 0, l = 0;
+    (x.s || []).forEach(function (st, i) {
+      var mf = home ? st[0] : st[1], ma = home ? st[1] : st[0];
+      if (!isN(mf) || !isN(ma) || mf === ma) return;
+      var win = mf > ma;
+      o.sets++; o.ptsFor += mf; o.ptsAg += ma;
+      if (win) o.sw++; else o.sl++;
+      if (mf >= 26 || ma >= 26) { if (win) o.dw++; else o.dl++; }
+      if (Math.abs(mf - ma) <= 2) { if (win) o.cw++; else o.cl++; }
+      if (i === 0) { o.s1++; if (win) o.s1w++; }
+      if (i === 4) { o.s5++; if (win) o.s5w++; }
+      if (win) w++; else l++;
+    });
+    o.games++;
+    if (w === 3) { if (l === 0) o.w30++; else if (l === 1) o.w31++; else if (l === 2) o.w32++; }
+    else { if (w === 0) o.l03++; else if (w === 1) o.l13++; else if (w === 2) o.l23++; }
+  });
+  return o;
+}
+
+/* 내장 박스스코어(KD.box) — 행(x) 순서에 맞춰 필드명을 붙인다 */
+function boxEntryRows(ent) {
+  if (!ent || !ent.p) return [];
+  var x = ent.x || [];
+  return ent.p.map(function (row) {
+    if (row && typeof row === 'object' && !(row instanceof Array)) return row;
+    var o = {};
+    for (var i = 0; i < x.length; i++) o[x[i]] = row[i];
+    return o;
+  });
+}
+function boxTeamAgg(ent, tcode) {
+  var rows = boxEntryRows(ent);
+  var o = { point: 0, att: 0, ats: 0, atf: 0, ate: 0, rt: 0, rc: 0, rf: 0, st: 0, ss: 0, sf: 0,
+    bt: 0, bs: 0, dt: 0, ds: 0, df: 0, sett: 0, sets: 0, setf: 0, err: 0,
+    oat: 0, oas: 0, tat: 0, tas: 0, mat: 0, mas: 0, bat: 0, bas: 0, sat: 0, sas: 0, csat: 0, csas: 0 };
+  rows.forEach(function (r) {
+    if (String(r.tcode) !== String(tcode)) return;
+    if (isN(r.rs)) o.rc += r.rs;
+    Object.keys(o).forEach(function (k) {
+      if (k === 'rc') return;
+      if (isN(r[k])) o[k] += r[k];
+    });
+  });
+  return o;
+}
+function boxGamesOf(sc, gg) {
+  var pre = String(sc) + '-' + gcodeG(gg || S.gender) + '-';
+  return Object.keys(KD.box || {}).filter(function (k) { return k.indexOf(pre) === 0; })
+    .map(function (k) { return KD.box[k]; })
+    .filter(function (e) {
+      var g = e && e.g;
+      if (!g || !e.p) return false;
+      var hw = 0, aw = 0;
+      (g.s || []).forEach(function (st) { if (st[0] > st[1]) hw++; else if (st[1] > st[0]) aw++; });
+      return hw >= 3 || aw >= 3;
+    });
+}
+/* 팀 경기별 승·패 지표 분해 — 공식 박스스코어(정규리그)에서 경기 단위로 합산 */
+function teamGameSplits(code, sc, gg) {
+  gg = gg || S.gender;
+  var games = boxGamesOf(sc, gg), W = [], L = [];
+  games.forEach(function (e) {
+    var gm = e.g, home = String(gm.h) === String(code);
+    if (!home && String(gm.a) !== String(code)) return;
+    var hw = 0, aw = 0;
+    (gm.s || []).forEach(function (st) { if (st[0] > st[1]) hw++; else if (st[1] > st[0]) aw++; });
+    if (hw < 3 && aw < 3) return;
+    var me = boxTeamAgg(e, code), op = boxTeamAgg(e, home ? gm.a : gm.h);
+    var rec = {
+      rseff: pct(me.rc - me.rf, me.rt), atsp: pct(me.ats, me.att), eff: pct(me.ats - me.atf - me.ate, me.att),
+      openShare: pct(me.oat, me.att), blockEff: pct(me.bs, me.bt), ssp: pct(me.ss, me.st),
+      ss: me.ss, bs: me.bs, err: me.err, setps: per(me.sets, (gm.s || []).length),
+      oppRseff: pct(op.rc - op.rf, op.rt), oppEff: pct(op.ats - op.atf - op.ate, op.att), oppErr: op.err,
+      sets: (gm.s || []).length
+    };
+    if (home ? hw > aw : aw > hw) W.push(rec); else L.push(rec);
+  });
+  var names = ['rseff', 'atsp', 'eff', 'openShare', 'blockEff', 'ssp', 'ss', 'bs', 'err', 'setps', 'oppRseff', 'oppEff', 'oppErr', 'sets'];
+  function avg(arr, k) { var a = arr.map(function (x) { return x[k]; }).filter(isN); return a.length ? sum(a) / a.length : null; }
+  var w = {}, l = {};
+  names.forEach(function (k) { w[k] = avg(W, k); l[k] = avg(L, k); });
+  return { nW: W.length, nL: L.length, w: w, l: l, names: names };
+}
+
+/* 팀 내 동일 포지션 기용 경쟁 (출전 세트 순) */
+function posDepthOf(p, sc) {
+  if (!p || !p.t || !p.pos) return [];
+  return prRows(sc).filter(function (r) { return String(r[PR.tcode]) === String(p.t); })
+    .map(function (r) {
+      var q = playerByCode(r[PR.pcode]);
+      if (!q || q.pos !== p.pos || !inScope(q)) return null;
+      return { p: q, s: r[PR.s] || 0, g: r[PR.g] || 0, pps: per(r[PR.point], r[PR.s]), atsp: r[PR.atsp],
+        rseff: pct((r[PR.rs] || 0) - (r[PR.rf] || 0), r[PR.rt]), bs: per(r[PR.bs], r[PR.s]), row: r };
+    }).filter(function (x) { return x; })
+    .sort(function (a, b) { return (b.s || 0) - (a.s || 0); });
+}
+
+/* 이름으로 찾을 때의 동명이인 구분 — 같은 이름의 현역·군입대 선수 */
+function dupPeersOf(pcode, pname) {
+  if (!pname) return [];
+  return (KD.players || []).filter(function (x) {
+    return x.n === pname && String(x.p) !== String(pcode) && inScope(x);
+  });
+}
+function nmText(pcode, pname) {
+  var my = playerByCode(pcode) || {};
+  var others = dupPeersOf(pcode, pname);
+  var name = pname || my.n || '선수';
+  if (!others.length) return name;
+  return name + '(' + (my.tn || teamName(my.t)) + '·' + posShort(my.pos) + ')';
+}
+function nmHtml(pcode, pname) { return esc(nmText(pcode, pname)); }
+
+/* 두 구단의 시즌 맞대결 (종료 경기 세트 스코어) */
+function h2hOf(code, opp, sc, gg) {
+  return schedRows(sc, gg).filter(function (x) {
+    return (String(x.h) === String(code) && String(x.a) === String(opp)) || (String(x.h) === String(opp) && String(x.a) === String(code));
+  }).map(function (x) {
+    var home = String(x.h) === String(code), sw = 0, sl = 0, deuce = 0, sets = [];
+    (x.s || []).forEach(function (st) {
+      var mf = home ? st[0] : st[1], ma = home ? st[1] : st[0];
+      if (!isN(mf) || !isN(ma) || mf === ma) return;
+      sets.push(mf + '-' + ma);
+      if (mf >= 26 || ma >= 26) deuce++;
+      if (mf > ma) sw++; else sl++;
+    });
+    return { d: x.d, sw: sw, sl: sl, deuce: deuce, sets: sets, done: (sw + sl) > 0 && (sw >= 3 || sl >= 3), win: sw > sl };
+  }).sort(function (a, b) { return (a.d || '').localeCompare(b.d || ''); });
+}
+
+/* 받침 유무에 따른 조사 (팀 이름 표기용) */
+function josaWa(word) {
+  var w = String(word || '');
+  if (!w) return '와';
+  var c = w.charCodeAt(w.length - 1);
+  if (c < 0xAC00 || c > 0xD7A3) return '와';
+  return ((c - 0xAC00) % 28 !== 0) ? '과' : '와';
+}
+/* 리포트 텍스트 정리 — 빈 값 기호를 사유 표기로 바꿔 빈 기호를 남기지 않는다 */
+function cleanRp(html) {
+  return String(html == null ? '' : html)
+    .replace(/기록 없음(%|개|점|회|세트|위|명|경기)/g, '기록 없음')
+    .replace(/—%/g, '시도 0')
+    .replace(/—%p/g, '산출 불가')
+    .replace(/—/g, '기록 없음');
+}
+
+function josaEun(word) {
+  var w = String(word || '');
+  if (!w) return '은';
+  var c = w.charCodeAt(w.length - 1);
+  if (c < 0xAC00 || c > 0xD7A3) return '은';
+  return ((c - 0xAC00) % 28 !== 0) ? '은' : '는';
+}
+function josaI(word) {
+  var w = String(word || '');
+  if (!w) return '이';
+  var c = w.charCodeAt(w.length - 1);
+  if (c < 0xAC00 || c > 0xD7A3) return '이';
+  return ((c - 0xAC00) % 28 !== 0) ? '이' : '가';
+}
+
+/* ---------- 매치업 전술 프리뷰 (공식 기록 교차 → 승부처·시나리오 예측) ---------- */
+function routeTopOf(tcode, sc) {
+  var t = teamRouteSums(tcode, sc);
+  var tot = sum(POS_ROUTES.map(function (x) { return t[x.at] || 0; }));
+  if (!tot) return null;
+  var list = POS_ROUTES.map(function (x) {
+    var at = t[x.at] || 0, ok = t[x.sc] || 0;
+    return { k: x.k, at: at, sh: pct(at, tot), sp: pct(ok, at) };
+  }).filter(function (x) { return x.at > 0; }).sort(function (a, b) { return b.at - a.at; });
+  var top = list[0];
+  top.tot = tot; top.all = list;
+  return top;
+}
+function matchPreviewLines(g, prob, sc) {
+  if (!g) return null;
+  sc = sc || S.season;
+  var PQ = fmtQ;
+  var gg = String(g.g) === '2' ? 'W' : (String(g.g) === '1' ? 'M' : S.gender);
+  var H = g.h, A = g.a;
+  var hm = teamMetrics(H, sc, gg), am = teamMetrics(A, sc, gg);
+  if (!hm || !am) return null;
+  var hN = teamName(H), aN = teamName(A);
+  function lgAvgOf(fn) {
+    var vals = stdRows(sc, gg).map(function (r) { return fn(teamMetrics(r[1], sc, gg)); }).filter(isN);
+    return vals.length ? sum(vals) / vals.length : null;
+  }
+  var lgBs = lgAvgOf(function (m) { return m && m.bs; }), lgSs = lgAvgOf(function (m) { return m && m.ss; });
+  var out = [];
+
+  /* 1. 상성 · 팀 지표 우위를 세고, 가장 크게 벌어진 축을 승부처로 잡는다 */
+  var axes = [
+    { k: '공격 성공률', h: hm.atsp, a: am.atsp, u: '%', dec: 2 },
+    { k: '공격 효율', h: hm.eff, a: am.eff, u: '%', dec: 2 },
+    { k: '리시브 효율', h: hm.rseff, a: am.rseff, u: '%', dec: 2 },
+    { k: '세트당 블로킹', h: hm.bs, a: am.bs, u: '개', dec: 2 },
+    { k: '세트당 서브', h: hm.ss, a: am.ss, u: '개', dec: 2 },
+    { k: '세트당 디그', h: hm.ds, a: am.ds, u: '개', dec: 2 },
+    { k: '세트당 범실', h: per(hm.err, hm.s), a: per(am.err, am.s), u: '개', dec: 2, lower: true }
+  ].filter(function (x) { return isN(x.h) && isN(x.a); });
+  axes.forEach(function (x) {
+    x.b = x.lower ? (x.h < x.a ? 'h' : (x.a < x.h ? 'a' : '')) : (x.h > x.a ? 'h' : (x.a > x.h ? 'a' : ''));
+    x.d = Math.abs(x.h - x.a);
+  });
+  var hCount = axes.filter(function (x) { return x.b === 'h'; }).length, aCount = axes.filter(function (x) { return x.b === 'a'; }).length;
+  var sortedAx = axes.filter(function (x) { return x.b; }).sort(function (a, b) { return b.d - a.d; });
+  if (axes.length) {
+    var seg = '팀 지표 ' + axes.length + '개 중 ' + hN + ' 우위 ' + hCount + '개, ' + aN + ' 우위 ' + aCount + '개입니다.';
+    if (sortedAx.length) {
+      var ax1 = sortedAx[0], ax2 = sortedAx[1] || null;
+      seg += ' 가장 크게 벌어진 축은 ' + ax1.k + '(' + hN + ' ' + PQ(ax1.h, ax1.u, ax1.dec) + ' vs ' + aN + ' ' + PQ(ax1.a, ax1.u, ax1.dec) + ', 차 ' + ax1.d.toFixed(ax1.dec) + ax1.u + ')' +
+        (ax2 ? ', 다음은 ' + ax2.k + '(' + ax2.d.toFixed(ax2.dec) + ax2.u + ' 차)' : '') + '입니다.';
+    }
+    out.push('<p><span class="vb" style="color:var(--primary-2)">상성 진단</span> ' + seg + '</p>');
+  }
+
+  /* 2. 이번 시즌·지난 시즌 맞대결 */
+  var h2c = h2hOf(H, A, sc, gg).filter(function (x) { return x.done; });
+  var prev = (recentSeasons() || [])[1];
+  var h2p = prev ? h2hOf(H, A, prev, gg).filter(function (x) { return x.done; }) : [];
+  function h2Line(x) { return x.d.slice(5) + ' ' + x.sw + '-' + x.sl + (x.sets.length ? '(' + x.sets.join(' ') + ')' : '') + (x.deuce ? ' 듀스 ' + x.deuce + '세트' : ''); }
+  var h2Txt = h2c.length ? ('이번 시즌 맞대결 ' + h2c.length + '경기는 ' + h2c.map(h2Line).join(' / ') + '입니다.') : '이번 시즌 맞대결은 아직 치러지지 않았습니다.';
+  if (h2p.length) {
+    var h2pw = h2p.filter(function (x) { return x.win; }).length;
+    h2Txt += ' 지난 시즌(' + seasonShort(prev) + ')에는 ' + h2p.length + '경기 ' + h2pw + '승 ' + (h2p.length - h2pw) + '패였고, 최근 맞대결은 ' +
+      h2p.slice(-2).map(h2Line).join(' / ') + '입니다.';
+  }
+  out.push('<p><span class="vb" style="color:var(--ink)">맞대결 이력</span> ' + h2Txt + '</p>');
+
+  /* 3. 공격 루트 vs 상대 블로킹 */
+  var hR = routeTopOf(H, sc), aR = routeTopOf(A, sc);
+  var rSeg = [];
+  if (hR) rSeg.push(hN + '의 최다 루트는 ' + esc(hR.k) + ' ' + PQ(hR.sh, '%') + '(성공률 ' + PQ(hR.sp, '%') + ')');
+  if (aR) rSeg.push(aN + '의 최다 루트는 ' + esc(aR.k) + ' ' + PQ(aR.sh, '%') + '(성공률 ' + PQ(aR.sp, '%') + ')');
+  if (rSeg.length) {
+    var hBsRk = teamRankVal(H, sc, gg, function (x) { return x.bs; }), aBsRk = teamRankVal(A, sc, gg, function (x) { return x.bs; });
+    var rTxt = rSeg.join(', ') + '입니다. ';
+    if (hR && aBsRk) rTxt += aN + '의 세트당 블로킹은 ' + PQ(am.bs, '개') + '(리그 ' + aBsRk.rank + '/' + aBsRk.of + '위)로 ' + (isN(lgBs) && am.bs >= lgBs ? '리그 평균 이상의 벽' : '리그 평균 이하의 벽') + '을 ' + esc(hR.k) + ' 코스에 세울 수 있습니다. ';
+    if (aR && hBsRk) rTxt += hN + josaEun(hN) + ' 세트당 블로킹 ' + PQ(hm.bs, '개') + '(리그 ' + hBsRk.rank + '/' + hBsRk.of + '위)로 ' + esc(aR.k) + ' 코스를 견제합니다.';
+    out.push('<p><span class="vb" style="color:var(--ink)">루트 vs 블로킹</span> ' + rTxt + '</p>');
+  }
+
+  /* 4. 서브 압박 vs 리시브 · 서브 성공률은 PR 누적(성공/시도)으로 계산 */
+  function serveOf(tc) {
+    var rows = prRows(sc, gg).filter(function (r) { return String(r[PR.tcode]) === String(tc); });
+    var st = sum(rows.map(function (r) { return r[PR.st] || 0; })), ss = sum(rows.map(function (r) { return r[PR.ss] || 0; }));
+    return { st: st, ss: ss, pct: pct(ss, st) };
+  }
+  var hsV = serveOf(H), asV = serveOf(A);
+  var svTxt = hN + ' 서브 ' + PQ(hm.ss, '개/세트') + '·성공률 ' + PQ(hsV.pct, '%') + ' vs ' + aN + ' 리시브 효율 ' + PQ(am.rseff, '%') + '·정확률 ' + PQ(am.rsp, '%') + ', 반대로 ' +
+    aN + ' 서브 ' + PQ(am.ss, '개/세트') + '·성공률 ' + PQ(asV.pct, '%') + ' vs ' + hN + ' 리시브 효율 ' + PQ(hm.rseff, '%') + '·정확률 ' + PQ(hm.rsp, '%') + '입니다. ';
+  svTxt += (isN(hm.ss) && isN(am.ss) && isN(lgSs))
+    ? ((hm.ss - lgSs) >= (am.ss - lgSs) ? hN + '의 서브 압박이 리그 평균 대비 더 강해, ' + aN + ' 리시브가 흔들릴 때 경기 흐름이 이쪽으로 기웁니다.' : aN + '의 서브 압박이 리그 평균 대비 더 강해, ' + hN + ' 리시브가 첫 변수입니다.')
+    : '서브·리시브 비교는 위 매치업 표를 함께 봅니다.';
+  out.push('<p><span class="vb" style="color:var(--ink)">서브 vs 리시브</span> ' + svTxt + '</p>');
+
+  /* 5. 접전·듀스 · 세트 스코어 실측 */
+  var hsp = setPatternOf(H, sc, gg), asp = setPatternOf(A, sc, gg);
+  function spTxt(nm, p) {
+    if (!p.games) return nm + ' 종료 경기 없음';
+    var bits = [];
+    if (p.s1) bits.push('1세트 ' + p.s1w + '/' + p.s1 + '(' + PQ(pct(p.s1w, p.s1), '%') + ')');
+    if (p.dw + p.dl) bits.push('듀스 ' + p.dw + '승 ' + p.dl + '패');
+    if (p.cw + p.cl) bits.push('2점차 접전 ' + p.cw + '승 ' + p.cl + '패');
+    if (p.s5) bits.push('5세트 ' + p.s5w + '승 ' + (p.s5 - p.s5w) + '패');
+    return nm + ' ' + (bits.length ? bits.join(' · ') : '세트 기록 없음');
+  }
+  if (hsp.games || asp.games) {
+    out.push('<p><span class="vb" style="color:var(--primary-2)">접전·듀스</span> ' + spTxt(hN, hsp) + ' / ' + spTxt(aN, asp) + '입니다. ' +
+      (hsp.s1 && asp.s1 ? '1세트 승률이 높은 쪽(' + (pct(hsp.s1w, hsp.s1) >= pct(asp.s1w, asp.s1) ? hN : aN) + ')이 첫 세트에서 주도권을 잡을 가능성이 큽니다.' : '') + '</p>');
+  }
+
+  /* 6. 승부처 · 승패 지표 분해(공식 박스스코어)로 조건을 세운다 */
+  var hs2 = teamGameSplits(H, sc, gg), as2 = teamGameSplits(A, sc, gg);
+  function cond(nm, s2) {
+    if (!(s2.nW >= 2 && s2.nL >= 2)) return nm + josaEun(nm) + ' 승·패 표본이 적어(승 ' + s2.nW + '·패 ' + s2.nL + ') 조건 분해 대신 시즌 지표로 봅니다';
+    var cms = [
+      { k: '리시브 효율', w: s2.w.rseff, l: s2.l.rseff, u: '%' },
+      { k: '공격 효율', w: s2.w.eff, l: s2.l.eff, u: '%' },
+      { k: '블로킹 성공률', w: s2.w.blockEff, l: s2.l.blockEff, u: '%' },
+      { k: '세트당 서브', w: s2.w.ss, l: s2.l.ss, u: '개' }
+    ].filter(function (x) { return isN(x.w) && isN(x.l); });
+    if (!cms.length) return nm + josaEun(nm) + ' 승·패를 나눌 지표 기록이 부족합니다';
+    cms.forEach(function (x) { x.g = x.w - x.l; });
+    cms.sort(function (a, b) { return Math.abs(b.g) - Math.abs(a.g); });
+    var t = cms[0];
+    return nm + josaEun(nm) + ' 승리 ' + s2.nW + '경기 ' + t.k + ' ' + PQ(t.w, t.u) + ' vs 패배 ' + s2.nL + '경기 ' + PQ(t.l, t.u) + '로, ' +
+      (t.g > 0 ? '이긴 경기에서 ' + t.k + '이 더 높았습니다' : '이긴 경기에서 ' + t.k + '이 오히려 낮았고 다른 축에서 승부가 갈렸습니다');
+  }
+  var decSeg = '';
+  if (isN(prob)) {
+    var fav = prob >= 0.5 ? hN : aN, favP = Math.max(prob, 1 - prob);
+    decSeg = ' 세트 승률 결합 모델은 ' + fav + ' ' + (favP * 100).toFixed(1) + '% 우세로 봅니다(공식 지표 아님).';
+  }
+  out.push('<p><span class="vb" style="color:var(--primary-2)">승부처 예측</span> ' + cond(hN, hs2) + '. ' + cond(aN, as2) + '.' + decSeg + '</p>');
+
+  /* 7. 전개 시나리오 · 셧아웃·풀세트 조건 */
+  var scen = [];
+  if (hsp.games && asp.games) {
+    var hClose = hsp.cw + hsp.cl, aClose = asp.cw + asp.cl;
+    var hDeuce = hsp.dw + hsp.dl, aDeuce = asp.dw + asp.dl;
+    scen.push(hN + josaI(hN) + ' 3-0·3-1로 끝내려면 1세트(' + (hsp.s1 ? PQ(pct(hsp.s1w, hsp.s1), '%') : '기록 없음') + ')를 먼저 잡고 2점차 접전(' + hsp.cw + '승 ' + hsp.cl + '패)에서 밀리지 않아야 합니다');
+    scen.push(aN + josaI(aN) + ' 풀세트까지 끌고 가려면 1세트(' + (asp.s1 ? PQ(pct(asp.s1w, asp.s1), '%') : '기록 없음') + ')를 빼앗고 ' +
+      (asp.s5 ? '5세트 승부(' + asp.s5 + '회 경험, ' + asp.s5w + '승 ' + (asp.s5 - asp.s5w) + '패)로' : '5세트 승부(이번 시즌 5세트 경험 없음)로') + ' 들어가야 합니다');
+    if (hClose + aClose === 0) scen.push('양 팀 모두 2점차 접전 세트 경험이 없어 접전 운영 데이터는 아직 없습니다');
+    if (hDeuce || aDeuce) scen.push('듀스 승률은 ' + hN + ' ' + hsp.dw + '승 ' + hsp.dl + '패 / ' + aN + ' ' + asp.dw + '승 ' + asp.dl + '패로, 후반 승부처의 기준선입니다');
+  }
+  if (scen.length) out.push('<p><span class="vb" style="color:var(--warn-ink)">전개 시나리오</span> ' + scen.join(' · ') + '.</p>');
+
+  /* 8. 키 플레이어 매치업 */
+  var hk = teamKeyPlayers(H, sc, gg), ak = teamKeyPlayers(A, sc, gg);
+  var kSeg = [];
+  function atkSeg(nm, r) {
+    return r ? nm + ' 주공격 ' + nmText(r[PR.pcode], r[PR.pname]) + ' 공격 성공률 ' + PQ(r[PR.atsp], '%') + '·효율 ' + PQ(pct((r[PR.ats] || 0) - (r[PR.atf] || 0) - (r[PR.ate] || 0), r[PR.att]), '%') : '';
+  }
+  if (atkSeg(hN, hk.atk || hk.top)) kSeg.push(atkSeg(hN, hk.atk || hk.top));
+  if (atkSeg(aN, ak.atk || ak.top)) kSeg.push(atkSeg(aN, ak.atk || ak.top));
+  if (hk.mb) kSeg.push(hN + ' 중앙 ' + nmText(hk.mb[PR.pcode], hk.mb[PR.pname]) + ' 블로킹/세트 ' + PQ(per(hk.mb[PR.bs], hk.mb[PR.s]), '개'));
+  if (ak.mb) kSeg.push(aN + ' 중앙 ' + nmText(ak.mb[PR.pcode], ak.mb[PR.pname]) + ' 블로킹/세트 ' + PQ(per(ak.mb[PR.bs], ak.mb[PR.s]), '개'));
+  if (hk.setter) kSeg.push(hN + ' 세터 ' + nmText(hk.setter[PR.pcode], hk.setter[PR.pname]) + ' 세트 성공률 ' + PQ(PM.setpct(hk.setter), '%'));
+  if (ak.setter) kSeg.push(aN + ' 세터 ' + nmText(ak.setter[PR.pcode], ak.setter[PR.pname]) + ' 세트 성공률 ' + PQ(PM.setpct(ak.setter), '%'));
+  if (kSeg.length) out.push('<p><span class="vb" style="color:var(--teal-ink)">키 플레이어</span> ' + kSeg.join(' · ') + '입니다.</p>');
+  return out;
+}
+function matchPreviewHtml(g, prob, sc) {
+  var lines = matchPreviewLines(g, prob, sc);
+  if (!lines || !lines.length) return '';
+  return '<div class="sec-head"><span class="t">전술 프리뷰 · 승부처 예측</span><span class="card-sub">' + esc(seasonShort(sc || S.season)) + ' 공식 기록 교차</span></div>' +
+    '<div class="report">' + cleanRp(lines.join('')) +
+    '<div class="tagline">세트 스코어·공식 박스스코어·시즌 누적 기록만 교차했습니다. 세트 승률 결합 모델값은 공식 지표가 아닙니다.</div></div>';
+}
+function matchPreviewText(g, prob, sc) {
+  var lines = matchPreviewLines(g, prob, sc);
+  if (!lines || !lines.length) return '';
+  return lines.map(function (x) { return cleanRp(x).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }).join('\n');
+}
+
+/* 이름 기반 질의에서 선수를 특정한다 · 소속·포지션·생년·등번호가 함께 적혔으면 그것으로, 아니면 null(모호) */
+function aiPickPlayer(list, q) {
+  if (!list || !list.length) return null;
+  if (list.length === 1) return list[0];
+  var byTeam = list.filter(function (x) { return q.indexOf(x.tn || teamName(x.t)) >= 0 || q.indexOf(teamFull(x.t)) >= 0; });
+  if (byTeam.length === 1) return byTeam[0];
+  var byPos = list.filter(function (x) {
+    var ko = posKo(x.pos), sh = posShort(x.pos), en = x.pos || '';
+    return (ko && ko !== '·' && q.indexOf(ko) >= 0) || (new RegExp('(^|[\\s(])' + sh + '([\\s)]|$)').test(q)) || (en && q.indexOf(en) >= 0);
+  });
+  if (byPos.length === 1) return byPos[0];
+  var byBirth = list.filter(function (x) { return x.birth && q.indexOf(x.birth) >= 0; });
+  if (byBirth.length === 1) return byBirth[0];
+  var byNo = list.filter(function (x) { return isN(x.no) && q.indexOf('#' + x.no) >= 0; });
+  if (byNo.length === 1) return byNo[0];
+  return null;
+}
+/* 선수 본인의 성별 기준으로 이번 시즌 → 최근 시즌 순으로 공식 기록을 찾는다 */
+function statAnyOf(pl) {
+  if (!pl) return null;
+  var pg = playerGender(pl) || S.gender;
+  var r = statOfG(pl.p, S.season, pg);
+  if (r) return { r: r, sc: S.season };
+  for (var i = 0; i < (KD.seasons || []).length; i++) {
+    var rr = statOfG(pl.p, KD.seasons[i].c, pg);
+    if (rr) return { r: rr, sc: KD.seasons[i].c };
+  }
+  return null;
+}
+function aiPlayerCard(p) {
+  var sa = statAnyOf(p);
+  var line = '· ' + p.n + ' · ' + (p.tn || teamName(p.t)) + ' · ' + posKo(p.pos) + ' · #' + num(p.no) + ' · ' +
+    (p.birth ? p.birth + '(' + ageText(p.birth, { short: 1 }) + ')' : '생년 미공시') + ' · ' + statusText(p) + ' · 고유코드 ' + p.p;
+  if (!sa) return line + '\n   공식 출전 기록 없음';
+  var m = playerMetric(sa.r);
+  return line + '\n   ' + seasonShort(sa.sc) + ' ' + num(sa.r[PR.g]) + '경기 ' + num(sa.r[PR.s]) + '세트 · ' + num(sa.r[PR.point]) + '득점 · 공격 성공률 ' + fmtQ(m.atsp, '%') + ' · 효율 ' + fmtQ(m.eff, '%') +
+    (p.pos === 'L' ? ' · 리시브 효율 ' + fmtQ(m.rseff, '%') + ' · 디그/세트 ' + fmtQ(m.ds, '개') : ' · 블로킹/세트 ' + fmtQ(m.bs, '개') + ' · 서브/세트 ' + fmtQ(m.ss, '개'));
+}
+function aiNameAmbiguous(list) {
+  return '■ 동명이인 ' + list.length + '명 · 소속·포지션을 함께 적어 주세요\n' + list.map(aiPlayerCard).join('\n') +
+    '\n※ 같은 이름 선수가 여러 명이라 한 명으로 단정하지 않고 후보를 모두 구분해 보여줍니다. 예) "' + list[0].n + ' ' + (list[0].tn || teamName(list[0].t)) + ' 기록"';
+}
+
 /* ---------- 선수 분석 ---------- */
 function playerMetric(row) {
   if (!row) return null;
@@ -2796,7 +3203,7 @@ function scoutReport(p, row, sc) {
     var Ls = lastSeasonAgg(p, sc);
     if (Ls) out.push('<p><span class="vb" style="color:var(--primary-2)">최근 공식 기록</span> ' + esc(Ls.sy) + ' ' + num(Ls.g) + '경기 ' + num(Ls.set) + '세트 · 세트당 ' + f2(Ls.pps) + '득점 · 공격 성공률 ' + f2(Ls.atsp) + '% · 블로킹/세트 ' + f2(Ls.bs) + ' · 서브/세트 ' + f2(Ls.ss) + '입니다.</p>');
     if (p.hist && p.hist.length) out.push('<p>공식 이력 마지막 항목: ' + esc(p.hist[p.hist.length - 1]) + '</p>');
-    return out.join('');
+    return cleanRp(out.join(''));
   }
   var m = playerMetric(row);
   var pos = p.pos;
@@ -2864,6 +3271,55 @@ function scoutReport(p, row, sc) {
       if (bitsL.length) out.push('<p><span class="vb" style="color:var(--ink)">3시즌 추이</span> ' + seasonShort(aL) + '→' + seasonShort(bL) + ' ' + bitsL.join(' · ') +
         ', 출전 세트 ' + num(setA) + '→' + num(setB) + '. ' + (setB - setA >= 20 ? '기용이 크게 늘어난 구간입니다.' : (setB - setA <= -20 ? '기용이 줄어든 구간입니다.' : '기용 폭은 비슷한 구간입니다.')) + '</p>');
     }
+    /* 전술 메커니즘 · 리시브·디그가 팀 공격 구조로 이어지는 고리를 실측값으로 잇는다 */
+    var LQ = fmtQ, LNQ = numQ;
+    var tAllM = prRows(sc).filter(function (x) { return String(x[PR.tcode]) === String(row[PR.tcode]); });
+    var tRowsM = tAllM.filter(function (x) { return (x[PR.rt] || 0) >= 15; });
+    var teamRtM = sum(tAllM.map(function (x) { return x[PR.rt] || 0; }));
+    var myRtShare = teamRtM ? pct(rt, teamRtM) : null;
+    var tmL = teamMetrics(row[PR.tcode], sc) || {}, lgL = leagueAvg(sc, S.gender) || {};
+    var mMe = [];
+    if (isN(myRtShare)) {
+      mMe.push('팀 리시브 ' + num(teamRtM) + '회 중 ' + num(rt) + '회(' + LQ(myRtShare, '%') + ')를 담당해 세트당 ' + LQ(per(rt, s), '회') + '를 받고, 디그 성공률 ' + LQ(dPct, '%') + '(세트당 ' + LQ(m.ds, '개') + ')로 수비를 이어받습니다.');
+      mMe.push('이 수비가 공격으로 이어지는 고리는 팀 세트당 세트 ' + LQ(tmL.setps, '개') + '(리그 평균 ' + LQ(lgL.setps, '개') + ')로 확인됩니다 · ' +
+        (isN(tmL.setps) && isN(lgL.setps) && tmL.setps >= lgL.setps ? '리시브·디그 이후 연결량이 리그 평균 이상이라 수비가 곧 공격 기회로 전환되는 구조입니다.' : '연결량이 리그 평균을 밑돌아 수비 성공이 공격 시도로 충분히 이어지지 않는 구조입니다.'));
+    }
+    var tMates = tRowsM.filter(function (x) { return String(x[PR.pcode]) !== String(row[PR.pcode]); })
+      .map(function (x) { return { p: playerByCode(x[PR.pcode]), rseff: pct((x[PR.rs] || 0) - (x[PR.rf] || 0), x[PR.rt]), rt: x[PR.rt] || 0 }; })
+      .filter(function (x) { return x.p && isN(x.rseff) && x.rt >= 40; })
+      .sort(function (a, b) { return a.rseff - b.rseff; });
+    if (tMates.length) {
+      var lowM = tMates[0];
+      mMe.push('팀 내 다른 리시버 중 리시브 효율이 가장 낮은 쪽은 ' + nmText(lowM.p.p, lowM.p.n) + ' ' + LQ(lowM.rseff, '%') + '(시도 ' + num(lowM.rt) + '회)이고, 이 선수는 ' + LQ(m.rseff, '%') + '입니다 · 상대 서브의 목적타 우선순위는 효율이 낮은 쪽에 먼저 걸립니다.');
+    }
+
+    /* 상대 관점 공략 포인트 */
+    var lPlan = [];
+    var peerDspM = posAvgOf(peers, function (x) { return pct(x[PR.ds], x[PR.dt]); });
+    var peerSetM = posAvgOf(peers, PM.setps);
+    if (isN(m.rseff) && isN(posAvgOf(peers, PM.rseff)) && m.rseff <= posAvgOf(peers, PM.rseff) - 2) lPlan.push('서브로 직접 겨냥할 수 있는 구간 · 리시브 효율 ' + LQ(m.rseff, '%') + '가 리베로 평균 ' + LQ(posAvgOf(peers, PM.rseff), '%') + '보다 낮아, 강서브를 이 자리에 집중하면 팀 리시브 조직 전체가 흔들립니다.');
+    if (isN(dPct) && isN(peerDspM) && dPct <= peerDspM - 2) lPlan.push('디그 전환을 노린 공격 · 디그 성공률 ' + LQ(dPct, '%') + '(평균 ' + LQ(peerDspM, '%') + ')로, 강타를 이 선수 정면으로 보내면 수비는 되더라도 세트 연결이 흔들립니다.');
+    if (isN(m.setps) && isN(peerSetM) && m.setps <= peerSetM - 0.15) lPlan.push('수비 후 연결이 약한 고리 · 세트당 세트 ' + LQ(m.setps, '개') + '(리베로 평균 ' + LQ(peerSetM, '개') + ')로, 공격을 길게 끌면 이 선수의 이단연결 실패가 득점으로 이어질 수 있습니다.');
+    if (!lPlan.length) lPlan.push('리시브·디그·연결 모두 리베로 평균을 크게 밑도는 항목이 없어, 개인 겨냥보다 팀 서브 패턴을 흔드는 접근이 현실적입니다.');
+
+    /* 기용·성장 전망 */
+    var lDepth = posDepthOf(p, sc), lIdx = -1;
+    for (var li = 0; li < lDepth.length; li++) if (String(lDepth[li].p.p) === String(p.p)) { lIdx = li; break; }
+    var lHist = posSeasonHist(p), lHk = Object.keys(lHist).sort().slice(-3);
+    var lFc = [];
+    if (lDepth.length) lFc.push(lDepth.length === 1
+      ? '팀 내 유일한 리베로로 출전 세트 ' + LNQ(s, '세트') + '를 소화했습니다.'
+      : '팀 내 리베로 기용은 ' + (lIdx >= 0 ? (lIdx + 1) + '/' + lDepth.length + '번째(출전 세트 ' + LNQ(s, '세트') + ')' : '이번 시즌 출전 기록 없음') + '입니다.');
+    if (lHk.length >= 2) {
+      var lSetFrom = lHist[lHk[0]].set, lSetTo = lHist[lHk[lHk.length - 1]].set;
+      lFc.push('3시즌 출전 세트는 ' + LNQ(lSetFrom) + '→' + LNQ(lSetTo) + '(' + (lSetTo - lSetFrom >= 0 ? '+' : '') + (lSetTo - lSetFrom) + ')로 ' + (lSetTo - lSetFrom >= 20 ? '기용이 늘었고' : (lSetTo - lSetFrom <= -20 ? '줄었고' : '비슷하고')) +
+        ', 리시브 효율은 ' + LQ(posHistVal(lHist[lHk[0]], 'rseff'), '%') + '→' + LQ(posHistVal(lHist[lHk[lHk.length - 1]], 'rseff'), '%') + '입니다.');
+    }
+    lFc.push('전망은 ' + (lIdx === 0 ? '주전 리베로 유지' : (lIdx > 0 ? '경쟁·로테이션' : '표본 부족으로 단정 보류')) + ' 쪽이며, 조건은 리시브 효율 ' + LQ(m.rseff, '%') + ' 이상 유지와 세트당 디그 ' + LQ(m.ds, '개') + ' 수준의 방어량입니다. 기울기와 기용 실적만 계산했고 확률값은 만들지 않았습니다.');
+    out.push('<p><span class="vb" style="color:var(--primary-2)">전술 메커니즘</span> ' + mMe.join(' ') + '</p>');
+    out.push('<p><span class="vb" style="color:var(--warn-ink)">공략 포인트</span> ' + lPlan.join(' ') + '</p>');
+    out.push('<p><span class="vb" style="color:var(--teal-ink)">기용·성장 전망</span> ' + lFc.join(' ') + '</p>');
+
     var lStr = [], lWeak = [];
     if (isN(m.rseff) && rkRs != null) (rkRs <= 30 ? lStr : (rkRs >= 70 ? lWeak : [])).push('리시브 효율 ' + f2(m.rseff) + '%(상위 ' + rkRs + '%)');
     if (isN(m.ds) && rkDs != null) (rkDs <= 30 ? lStr : (rkDs >= 70 ? lWeak : [])).push('디그/세트 ' + f2(m.ds) + '개(상위 ' + rkDs + '%)');
@@ -2877,7 +3333,7 @@ function scoutReport(p, row, sc) {
     out.push.apply(out, posScoutLines(p, row, sc, role));
   }
   if (p.st === 'army') out.push('<p><span class="vb" style="color:var(--teal-ink)">신분</span> 군입대(군복무·상무) 복무 중인 선수입니다. 소속 구단과 공식 이력만 표시합니다.</p>');
-  return out.join('');
+  return cleanRp(out.join(''));
 }
 
 /* 선수 분석 표시 행 = 현재 현역 등록 + 군입대 선수만.
@@ -3764,7 +4220,153 @@ function posScoutLines(p, row, sc, role) {
     }
   }
 
-  /* 7. 종합 판정 */
+  /* 7. 전술 메커니즘 · 지표 사이의 인과를 실측값으로 잇는다 */
+  var Q = fmtQ, NQ = numQ, DQ = dltQ;
+  var mech = [];
+  var peerAtspM = posAvgOf(peers, PM.atsp), peerRseffM = posAvgOf(peers, PM.rseff), peerPpsM = posAvgOf(peers, PM.pps);
+  var peerBsM = posAvgOf(peers, PM.bs), peerBspM = posAvgOf(peers, PM.bsp);
+  var peerBackP = null, peerQuickS = null, frontPL_O = null;
+  var peerQuickP = posAvgOf(peers, PM.quickpct);
+  if (pos === 'OH' && T.att > 0) {
+    var tRtM = T.rt || 0, myRtS = tRtM ? pct(row[PR.rt], tRtM) : null, myAttS = pct(att, T.att);
+    var peerRtSM = posAvgOf(peers, function (x) { var tt = posTeamSums(x[PR.tcode], sc); return tt.rt ? pct(x[PR.rt], tt.rt) : null; });
+    var peerAttSM = posAvgOf(peers, function (x) { var tt = posTeamSums(x[PR.tcode], sc); return tt.att ? pct(x[PR.att], tt.att) : null; });
+    if (isN(myRtS) && isN(peerRtSM)) {
+      mech.push('공수 부담은 리시브 점유 ' + Q(myRtS, '%') + '(동포지션 평균 ' + Q(peerRtSM, '%') + ', ' + DQ(myRtS, peerRtSM, '%p', 2) + '), 공격 점유 ' + Q(myAttS, '%') +
+        '(평균 ' + Q(peerAttSM, '%') + (isN(peerAttSM) ? ', ' + DQ(myAttS, peerAttSM, '%p', 2) : '') + ')입니다.');
+      mech.push(myRtS >= peerRtSM
+        ? (isN(peerAtspM) && m.atsp >= peerAtspM
+          ? '리시브 부담이 평균보다 큰데도 공격 성공률이 평균 이상(' + Q(m.atsp, '%') + ' vs ' + Q(peerAtspM, '%') + ')이라, 리시브 이후 하이볼을 확률로 바꾸는 힘이 기여의 중심입니다.'
+          : '리시브 부담이 평균보다 큰 반면 공격 성공률은 평균 아래(' + Q(m.atsp, '%') + ' vs ' + Q(peerAtspM, '%') + ')로, 수비 부담이 공격 마무리를 깎는 구조입니다.')
+        : (isN(peerAttSM) && myAttS >= peerAttSM
+          ? '리시브 부담이 동포지션 평균보다 작고 공격 점유도 평균 이상이라, 공격 마무리에 쓰는 볼륨이 큰 유형입니다.'
+          : '리시브·공격 점유가 모두 동포지션 평균을 밑돌아, 출전 세트 대비 볼륨이 작은 백업 역할 구간입니다.'));
+    }
+    var myAtfP = pct(atf, att), myAteP = pct(ate, att);
+    var peerAtfP = posAvgOf(peers, function (x) { return pct(x[PR.atf], x[PR.att]); });
+    var peerAteP = posAvgOf(peers, function (x) { return pct(x[PR.ate], x[PR.att]); });
+    if (att >= 20 && isN(myAtfP) && isN(peerAtfP) && isN(myAteP) && isN(peerAteP)) {
+      mech.push('실점 구성은 상대 차단 ' + Q(myAtfP, '%') + '(평균 ' + Q(peerAtfP, '%') + ')·범실 ' + Q(myAteP, '%') + '(평균 ' + Q(peerAteP, '%') + ')로, ' +
+        (myAtfP - peerAtfP >= 2 ? '차단 비중이 평균보다 높아 코스 선택이 읽히는 편이고' :
+          (myAteP - peerAteP >= 2 ? '범실 비중이 평균보다 높아 강공 리스크가 큰 편이고' : '두 비중 모두 평균 범위에 있고')) +
+        ' 이것이 성공률·효율 격차 ' + (isN(gap) ? gap.toFixed(2) : '산출 불가') + '%p로 드러납니다.');
+    } else if (att > 0 && att < 20) {
+      mech.push('공격 시도가 ' + num(att) + '회로 적어 실점 구성(차단·범실 비중)은 표본이 쌓인 뒤에 판단합니다.');
+    }
+  } else if (pos === 'OP' && att > 0) {
+    var batM = row[PR.bat] || 0, basM = row[PR.bas] || 0;
+    var frontAtt = att - batM, frontSc = ats - basM;
+    var backP = pct(basM, batM), frontP = pct(frontSc, frontAtt);
+    peerBackP = posAvgOf(peers, function (x) { return pct(x[PR.bas], x[PR.bat]); });
+    frontPL_O = pct(ats - basM, att - batM);
+    var peerBackS = posAvgOf(peers, function (x) { var tt = posTeamSums(x[PR.tcode], sc); return tt.att ? pct(x[PR.bat], tt.att) : null; });
+    if (isN(backP) && isN(frontP)) {
+      mech.push('전위 공격 성공률 ' + Q(frontP, '%') + '(시도 ' + num(frontAtt) + '회)와 후위 성공률 ' + Q(backP, '%') + '(시도 ' + num(batM) + '회, 동포지션 평균 ' + Q(peerBackP, '%') + ')의 격차는 ' + Math.abs(frontP - backP).toFixed(2) + '%p입니다.');
+      mech.push((frontP - backP >= 8
+        ? '전위에서 마무리하고 후위에서는 확률이 크게 떨어지는 전위 의존형이라, 상대가 후위 로테이션에서 블로킹을 사이드로 붙여도 손해가 적습니다.'
+        : (backP - frontP >= 8 ? '후위에서도 확률이 유지되는 유형이라 로테이션과 무관하게 같은 압박을 받습니다.' : '전·후위 편차가 크지 않아 로테이션에 따라 효율이 흔들리지 않는 유형입니다.')) +
+        ' 후위 비중은 전체 공격의 ' + Q(pct(batM, att), '%') + '(동포지션 평균 ' + Q(peerBackS, '%') + ')로, ' +
+        (isN(peerBackS) && pct(batM, att) >= peerBackS ? '하이볼 부담이 평균보다 큰 대신 공격 볼륨이 넓습니다.' : '하이볼 부담은 평균 수준입니다.'));
+    }
+    if (isN(peerPpsM) && isN(m.pps)) {
+      mech.push('세트당 득점 ' + Q(m.pps, '점') + '(동포지션 평균 ' + Q(peerPpsM, '점') + ', ' + DQ(m.pps, peerPpsM, '점', 2) + ')로 ' +
+        (m.pps >= peerPpsM ? '득점 생산은 평균 이상이고, 앞의 전·후위 편차가 상대 블로킹의 표적을 좁혀 줍니다.' : '득점 생산이 평균 아래여서 시도량 대비 실효가 과제로 남습니다.'));
+    }
+  } else if (pos === 'MB' && att > 0) {
+    var quickS = pct(row[PR.sat], att);
+    peerQuickS = posAvgOf(peers, function (x) { return pct(x[PR.sat], x[PR.att]); });
+    var quickP = PM.quickpct(row);
+    mech.push('속공 비중 ' + Q(quickS, '%') + '(동포지션 평균 ' + Q(peerQuickS, '%') + '), 속공 성공률 ' + Q(quickP, '%') + '(평균 ' + Q(peerQuickP, '%') + ')입니다.');
+    mech.push((isN(peerQuickP) && quickP >= peerQuickP && isN(peerQuickS) && quickS >= peerQuickS)
+      ? '중앙에서 확률이 서는 조합이라 상대 미들블로커가 중앙을 버릴 수 없고, 그만큼 우리 사이드 공격이 1대1 블로킹 조건을 얻습니다.'
+      : (isN(peerQuickP) && quickP <= peerQuickP - 8
+        ? '속공 성공률이 평균보다 크게 낮아 중앙 위협이 약하고, 상대 미들블로커가 사이드로 먼저 붙어도 손실이 작습니다.'
+        : (isN(peerQuickS) && quickS < peerQuickS
+          ? '속공 비중이 평균보다 낮아 상대 중앙 블로커가 사이드로 먼저 붙을 여지가 있고, 그만큼 사이드 공격이 더블 블로킹에 노출됩니다.'
+          : '중앙 공격은 평균 수준이라 블로킹 분산 효과도 평균 범위입니다.')));
+    var bsShare = T.bs ? pct(row[PR.bs], T.bs) : null;
+    mech.push('블로킹은 ' + num(row[PR.bs]) + '/' + num(row[PR.bt]) + '(성공률 ' + Q(PM.bsp(row), '%') + ', 동포지션 평균 ' + Q(peerBspM, '%') + ')로 세트당 ' + Q(m.bs, '개') +
+      ', 팀 블로킹 성공 ' + num(T.bs) + '개 중 ' + Q(bsShare, '%') + '를 담당합니다.');
+  } else if (pos === 'S') {
+    var tmS = teamMetrics(row[PR.tcode], sc);
+    var tRS = teamRouteSums(row[PR.tcode], sc);
+    var tTotS = sum(POS_ROUTES.map(function (x) { return tRS[x.at] || 0; }));
+    var lgRS = leagueRouteShare(sc, S.gender) || {};
+    var lgS = leagueAvg(sc, S.gender) || {};
+    if (tTotS > 0) {
+      var dv = POS_ROUTES.map(function (x) {
+        var v = tRS[x.at] || 0, sh = pct(v, tTotS);
+        return { k: x.k, v: v, sh: sh, d: isN(lgRS[x.k]) ? sh - lgRS[x.k] : null };
+      }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return (b.d == null ? -99 : Math.abs(b.d)) - (a.d == null ? -99 : Math.abs(a.d)); });
+      var dvTop = dv[0];
+      mech.push('소속팀 분배는 ' + dv.slice(0, 3).map(function (x) { return esc(x.k) + ' ' + Q(x.sh, '%') + '(' + (isN(x.d) ? DQ(x.sh, lgRS[x.k], '%p', 1) : '평균 기록 없음') + ')'; }).join(' · ') + '입니다(괄호는 리그 평균 대비).');
+      if (dvTop) {
+        mech.push((isN(dvTop.d) && dvTop.d > 0 ? esc(dvTop.k) + ' 비중이 리그 평균보다 ' + dvTop.d.toFixed(1) + '%p 높아' : '루트 편차가 크지 않아') + ' ' +
+          (isN(tmS ? tmS.atsp : null) && isN(lgS.atsp) && tmS.atsp >= lgS.atsp
+            ? '팀 공격 성공률 ' + Q(tmS.atsp, '%') + '(리그 평균 ' + Q(lgS.atsp, '%') + ')로 이어지며 블로킹을 분산시키는 운영이 작동하고 있습니다.'
+            : '팀 공격 성공률 ' + Q(tmS ? tmS.atsp : null, '%') + '(리그 평균 ' + Q(lgS.atsp, '%') + ')로, 분배가 성공률 개선으로 아직 이어지지 않은 구간입니다.'));
+      }
+    } else if (isN(tmS ? tmS.atsp : null)) {
+      mech.push('공식 기록 기준 소속팀 공격 성공률 ' + Q(tmS.atsp, '%') + '(리그 평균 ' + Q(lgS.atsp, '%') + ')입니다.');
+    }
+  }
+
+  /* 8. 상대 관점 공략 포인트 */
+  var plan = [];
+  if (pos === 'OH') {
+    if (isN(m.rseff) && isN(peerRseffM) && m.rseff <= peerRseffM - 1) plan.push('서브 목적타 1순위 · 리시브 효율 ' + Q(m.rseff, '%') + '는 동포지션 평균 ' + Q(peerRseffM, '%') + '보다 ' + Math.abs(m.rseff - peerRseffM).toFixed(2) + '%p 낮아, 강서브로 이 선수의 리시브를 직접 흔들면 공격 가담까지 줄일 수 있습니다.');
+    if (isN(gap) && gap >= 9) plan.push('블로킹은 코스만 맞추면 효과 · 성공률 대비 효율 격차가 ' + gap.toFixed(2) + '%p로, 차단·범실 비중이 커 오픈 코스에 블로커를 세우는 것만으로 실점 전환율이 올라갑니다.');
+    if (isN(m.atsp) && isN(peerAtspM) && m.atsp <= peerAtspM - 2) plan.push('사이드 1대1 승부를 만들지 않는 게 관건 · 공격 성공률 ' + Q(m.atsp, '%') + '가 평균 ' + Q(peerAtspM, '%') + '보다 낮아, 세터의 분배를 다른 쪽으로 돌리면 마무리 확률이 떨어집니다.');
+  } else if (pos === 'OP') {
+    var backPL = pct(row[PR.bas], row[PR.bat]);
+    if (isN(backPL) && isN(frontPL_O) && isN(peerBackP) && backPL <= peerBackP - 3) plan.push('후위 로테이션에서 블로킹을 사이드로 붙여도 손해가 적습니다 · 후위 성공률 ' + Q(backPL, '%') + '(동포지션 평균 ' + Q(peerBackP, '%') + ', 전위 ' + Q(frontPL_O, '%') + ')' + (frontPL_O - backPL >= 8 ? '로 전위와 격차가 큽니다.' : '로 전위 대비 낮은 편입니다.'));
+    if (isN(m.bs) && isN(peerBsM) && m.bs < peerBsM - 0.1) plan.push('네트 앞 부가 득점이 적은 편(세트당 블로킹 ' + Q(m.bs, '개') + ', 평균 ' + Q(peerBsM, '개') + ')이라, 공격 마무리 한 곳만 억제하면 득점원이 줄어듭니다.');
+    if (isN(m.ss) && m.ss < 0.15) plan.push('서브 압박이 약해(세트당 서브 ' + Q(m.ss, '개') + ') 상대 리시브 조직을 흔드는 힘이 크지 않으므로, 리시브를 안정적으로 올려 역공을 준비하는 접근이 유효합니다.');
+    if (isN(m.atsp) && isN(peerAtspM) && m.atsp <= peerAtspM - 3) plan.push('공격 성공률 ' + Q(m.atsp, '%') + '는 동포지션 평균 ' + Q(peerAtspM, '%') + '보다 낮아, 후위·오픈에 더블 블로킹을 세우면 이 팀 최대 득점원의 효율을 직접 떨어뜨릴 수 있습니다.');
+  } else if (pos === 'MB') {
+    var quickSL = pct(row[PR.sat], att);
+    if (isN(quickSL) && isN(peerQuickS) && quickSL <= peerQuickS - 5) plan.push('중앙 견제를 줄여도 되는 상대 · 속공 비중 ' + Q(quickSL, '%') + '는 평균 ' + Q(peerQuickS, '%') + '보다 낮아, 미들블로커를 사이드로 먼저 붙여도 중앙 손실이 작습니다.');
+    if (isN(m.bs) && isN(peerBsM) && m.bs <= peerBsM - 0.15) plan.push('중앙 블로킹이 평균 이하(세트당 ' + Q(m.bs, '개') + ', 평균 ' + Q(peerBsM, '개') + ')여서, 공격 루트를 중앙으로 모으면 득점 기대가 올라갑니다.');
+    if (isN(PM.bsp(row)) && isN(peerBspM) && PM.bsp(row) <= peerBspM - 5) plan.push('블로킹 성공률 ' + Q(PM.bsp(row), '%') + '(평균 ' + Q(peerBspM, '%') + ')로, 이 선수가 읽는 코스를 피해 다른 각도로 때리면 블로킹 시도 자체가 무력화됩니다.');
+    if (isN(PM.quickpct(row)) && isN(peerQuickP) && PM.quickpct(row) <= peerQuickP - 8) plan.push('속공 성공률 ' + Q(PM.quickpct(row), '%') + '(평균 ' + Q(peerQuickP, '%') + ')로 중앙 위협이 약해, 상대는 중앙 블로커를 사이드로 먼저 붙이고 오픈·후위 코스를 더블 블로킹으로 묶을 수 있습니다.');
+  } else if (pos === 'S') {
+    var tRSP = teamRouteSums(row[PR.tcode], sc), tTotP = sum(POS_ROUTES.map(function (x) { return tRSP[x.at] || 0; }));
+    var lgp = leagueRouteShare(sc, S.gender) || {};
+    var openShareP = tTotP ? pct(tRSP[PR.oat] || 0, tTotP) : null;
+    var lgOpen = lgp['오픈'];
+    if (isN(openShareP)) plan.push('배분 예측이 가능한 구조 · 오픈 비중 ' + Q(openShareP, '%') + (isN(lgOpen) ? '(리그 평균 ' + Q(lgOpen, '%') + ', ' + DQ(openShareP, lgOpen, '%p', 1) + ')' : '') + '로, 상대는 오픈 상황의 블로킹 배치를 미리 준비할 수 있습니다.');
+    if (isN(PM.setpct(row)) && PM.setpct(row) < 50) plan.push('세트 성공률 ' + Q(PM.setpct(row), '%') + '는 연결 실패가 잦다는 뜻으로, 서브·블로킹 압박으로 세트 시도를 흔들면 공격 자체가 만들어지지 않습니다.');
+    if (isN(m.ds)) plan.push('디그 세트당 ' + Q(m.ds, '개') + '로 수비 후 연결 부담이 큰 편이라, 공격을 오래 끌면 세터 쪽에서 먼저 흔들릴 수 있습니다.');
+  }
+  if (!plan.length) plan.push('공식 지표상 동포지션 평균을 뚜렷이 밑도는 항목이 없어, 개인 견제보다 팀 단위 서브 압박·더블 블로킹으로 볼륨을 줄이는 접근이 현실적입니다.');
+
+  /* 9. 기용·성장 전망 · 3시즌 실적 기울기와 팀 내 경쟁 실적만으로 계산 */
+  var depth = posDepthOf(p, sc), myIdx = -1;
+  for (var di = 0; di < depth.length; di++) if (String(depth[di].p.p) === String(p.p)) { myIdx = di; break; }
+  var rivals = depth.filter(function (x) { return String(x.p.p) !== String(p.p) && (x.s || 0) >= 10; });
+  var histF = posSeasonHist(p), hkF = Object.keys(histF).sort().slice(-3);
+  var setTrend = null;
+  if (hkF.length >= 2) setTrend = histF[hkF[hkF.length - 1]].set - histF[hkF[0]].set;
+  var roleFc;
+  if (myIdx === 0 && setTrend != null && setTrend >= 0 && (!rivals.length || (rivals[0].s || 0) <= (s || 0) * 0.8)) roleFc = '주전 고정';
+  else if (myIdx === 0) roleFc = '주전 경쟁 유지';
+  else if (myIdx > 0) roleFc = (setTrend != null && setTrend <= -20 ? '기용 축소·로테이션 전환 리스크' : '로테이션·백업 경쟁');
+  else roleFc = '표본 부족으로 단정 보류';
+  var fcBits = [];
+  if (depth.length) {
+    fcBits.push('팀 내 ' + posKo(pos) + ' 기용 순위는 ' + (myIdx >= 0 ? (myIdx + 1) + '/' + depth.length + '번째(출전 세트 ' + NQ(s, '세트') + ')' : '이번 시즌 출전 기록 없음') +
+      (rivals.length ? ', 경쟁자는 ' + rivals.slice(0, 2).map(function (x) { return nmText(x.p.p, x.p.n) + ' ' + NQ(x.s, '세트') + '·세트당 ' + Q(x.pps, '점'); }).join(' / ') : '') + '입니다.');
+  }
+  if (setTrend != null) fcBits.push('3시즌 출전 세트는 ' + NQ(histF[hkF[0]].set) + '→' + NQ(histF[hkF[hkF.length - 1]].set) + '(' + (setTrend >= 0 ? '+' : '') + setTrend + ')로 ' +
+    (setTrend >= 30 ? '기용이 크게 늘었고' : (setTrend <= -30 ? '기용이 크게 줄었고' : '기용 폭은 비슷하고')) + ', 세트당 득점은 ' + Q(posHistVal(histF[hkF[0]], 'pps'), '점') + '→' + Q(posHistVal(histF[hkF[hkF.length - 1]], 'pps'), '점') + '입니다.');
+  var keepK = pos === 'S' ? '세트 성공률 ' + Q(PM.setpct(row), '%') : (pos === 'MB' ? '세트당 블로킹 ' + Q(m.bs, '개') : (pos === 'OH' ? '리시브 효율 ' + Q(m.rseff, '%') : '세트당 득점 ' + Q(m.pps, '점')));
+  fcBits.push('전망은 ' + roleFc + ' 쪽이며, 다음 시즌에도 같은 기여를 유지하려면 출전 세트 ' + NQ(s, '세트') + ' 이상과 ' + keepK + ' 수준의 유지가 조건입니다. 기울기와 기용 실적만 계산한 전망이며 확률값은 만들지 않았습니다.');
+
+  if (mech.length) out.push('<p><span class="vb" style="color:var(--primary-2)">전술 메커니즘</span> ' + mech.join(' ') + '</p>');
+  if (plan.length) out.push('<p><span class="vb" style="color:var(--warn-ink)">공략 포인트</span> ' + plan.join(' ') + '</p>');
+  if (fcBits.length) out.push('<p><span class="vb" style="color:var(--teal-ink)">기용·성장 전망</span> ' + fcBits.join(' ') + '</p>');
+
+  /* 10. 종합 판정 */
   var marks = [];
   if (pos === 'S') {
     marks.push(['세트/세트', rkOf(PM.setps)], ['세트 성공률', rkOf(PM.setpct)], ['디그/세트', rkOf(PM.ds)], ['블로킹/세트', rkOf(PM.bs)], ['서브/세트', rkOf(PM.ss)]);
@@ -4582,6 +5184,7 @@ function gmCoreHtml() {
       h.push('</div>');
     }
   }
+  h.push(matchPreviewHtml(g, prob, season));
   if (GM.err) h.push('<div class="mini-note" style="color:var(--warn-ink)">' + esc(GM.err) + '</div>');
   return h.join('');
 }
@@ -4906,8 +5509,8 @@ function teamAiReport(code, sc) {
       byPos[pp.pos] += (r[PR.point] || 0);
     });
     var posBits = ['OP', 'OH', 'MB', 'S'].map(function (k) { return k + ' ' + (totalPts ? f2(pct(byPos[k], totalPts)) : '0.00') + '%'; });
-    out.push('<p><span class="vb" style="color:var(--primary-2)">득점 분포</span> 최다 득점 ' + esc(top[PR.pname]) + ' ' + num(top[PR.point]) + '점(' + (isN(share) ? f2(share) : '0.00') + '%)' +
-      (second ? ', 2위 ' + esc(second[PR.pname]) + ' ' + num(second[PR.point]) + '점(' + (isN(share2) ? f2(share2) : '0.00') + '%)' : '') +
+    out.push('<p><span class="vb" style="color:var(--primary-2)">득점 분포</span> 최다 득점 ' + nmHtml(top[PR.pcode], top[PR.pname]) + ' ' + num(top[PR.point]) + '점(' + (isN(share) ? f2(share) : '0.00') + '%)' +
+      (second ? ', 2위 ' + nmHtml(second[PR.pcode], second[PR.pname]) + ' ' + num(second[PR.point]) + '점(' + (isN(share2) ? f2(share2) : '0.00') + '%)' : '') +
       ', 상위 2명 합계 ' + (isN(share) && isN(share2) ? f2(share + share2) : '0.00') + '%. 포지션별 득점 비중은 ' + posBits.join(' · ') + '입니다. ' +
       (isN(share) && share >= 28 ? '특정 공격수 의존도가 높아 상대 블로킹이 몰릴 경우 분산이 필요합니다.' : '득점 분포가 분산되어 상대 블로킹이 표적을 좁히기 어렵습니다.') + '</p>');
   }
@@ -4953,7 +5556,96 @@ function teamAiReport(code, sc) {
     if (bits3.length) out.push('<p><span class="vb" style="color:var(--ink)">3시즌 추이</span> ' + seasonShort(codes3[0]) + ' 기준 ' + bits3.join(' · ') + '입니다.</p>');
   }
 
-  /* 8. 강점·과제 */
+  /* 8. 승리 공식 · 붕괴 시나리오 · 세트 전개와 승패 경기 지표 분해를 교차한다 */
+  var TQ = fmtQ;
+  var spX = setPatternOf(code, sc, g);
+  var splitX = teamGameSplits(code, sc, g);
+  function routeShareOf(c) {
+    var t = teamRouteSums(c, sc), tt = sum(POS_ROUTES.map(function (x) { return t[x.at] || 0; }));
+    return tt ? pct(t[PR.oat] || 0, tt) : null;
+  }
+  function rankOf(fn, val) {
+    var vals = stdRows(sc, g).map(function (r) { return fn(r[1]); }).filter(isN);
+    if (!isN(val) || !vals.length) return null;
+    return { rank: vals.filter(function (v) { return v > val; }).length + 1, of: vals.length };
+  }
+  if (spX.games) {
+    var tW = [];
+    if (spX.w30) tW.push('3-0 ' + spX.w30);
+    if (spX.w31) tW.push('3-1 ' + spX.w31);
+    if (spX.w32) tW.push('3-2 ' + spX.w32);
+    var tL = [];
+    if (spX.l03) tL.push('0-3 ' + spX.l03);
+    if (spX.l13) tL.push('1-3 ' + spX.l13);
+    if (spX.l23) tL.push('2-3 ' + spX.l23);
+    var pw = '종료 ' + spX.games + '경기의 세트 전개는 승리 ' + (tW.length ? tW.join('·') : '없음') + '경기, 패배 ' + (tL.length ? tL.join('·') : '없음') + '경기입니다.';
+    var pp = [];
+    if (spX.s1) pp.push('1세트 승률 ' + TQ(pct(spX.s1w, spX.s1), '%') + '(' + spX.s1w + '/' + spX.s1 + ')');
+    if (spX.dw + spX.dl) pp.push('듀스 세트 ' + spX.dw + '승 ' + spX.dl + '패');
+    if (spX.cw + spX.cl) pp.push('2점차 접전 세트 ' + spX.cw + '승 ' + spX.cl + '패');
+    if (spX.s5) pp.push('5세트 ' + spX.s5w + '승 ' + (spX.s5 - spX.s5w) + '패');
+    if (pp.length) pw += ' ' + pp.join(' · ') + '입니다.';
+    if (spX.sets) pw += ' 세트 총점 ' + num(spX.ptsFor) + '-' + num(spX.ptsAg) + '로 세트당 ' + TQ(spX.ptsFor / spX.sets, '점') + ' 득점·' + TQ(spX.ptsAg / spX.sets, '점') + ' 실점입니다.';
+    out.push('<p><span class="vb" style="color:var(--primary-2)">승리 공식</span> ' + pw + '</p>');
+  }
+  if (splitX.nW >= 2 && splitX.nL >= 2) {
+    var cmpX = [
+      { k: '리시브 효율', w: splitX.w.rseff, l: splitX.l.rseff, u: '%', dec: 2 },
+      { k: '오픈 비중', w: splitX.w.openShare, l: splitX.l.openShare, u: '%', dec: 2 },
+      { k: '공격 효율', w: splitX.w.eff, l: splitX.l.eff, u: '%', dec: 2 },
+      { k: '블로킹 성공률', w: splitX.w.blockEff, l: splitX.l.blockEff, u: '%', dec: 2 },
+      { k: '세트당 서브', w: splitX.w.ss, l: splitX.l.ss, u: '개', dec: 2 },
+      { k: '세트당 범실', w: splitX.w.err, l: splitX.l.err, u: '개', dec: 1 }
+    ].map(function (d) { d.gap = (isN(d.w) && isN(d.l)) ? d.w - d.l : null; return d; })
+      .filter(function (d) { return isN(d.gap); }).sort(function (a, b) { return Math.abs(b.gap) - Math.abs(a.gap); });
+    if (cmpX.length) {
+      var sg = '같은 기간 승리 ' + splitX.nW + '경기와 패배 ' + splitX.nL + '경기의 평균을 갈라 보면, ' +
+        cmpX.slice(0, 2).map(function (d) { return d.k + ' ' + TQ(d.w, d.u, d.dec) + '(승) vs ' + TQ(d.l, d.u, d.dec) + '(패), 차 ' + (d.gap >= 0 ? '+' : '') + d.gap.toFixed(d.dec) + (d.u === '%' ? '%p' : d.u); }).join(' / ') + '입니다.';
+      var rseffG = splitX.w.rseff - splitX.l.rseff, openG = splitX.w.openShare - splitX.l.openShare, bsG = splitX.w.bs - splitX.l.bs;
+      var style = [];
+      if (isN(rseffG) && rseffG >= 2 && isN(openG) && openG <= -2) style.push('리시브가 버티고 오픈 의존이 낮아지는 경기에서 이기는 리시브 기반형');
+      if (isN(bsG) && bsG >= 1) style.push('블로킹 우위가 승리와 함께 나타나는 네트 장악형');
+      if (!style.length && isN(splitX.w.ss) && isN(splitX.l.ss) && splitX.w.ss - splitX.l.ss >= 0.5) style.push('서브로 상대 리시브를 흔드는 서브 압박형');
+      sg += ' ' + (style.length ? '이 팀의 승리 패턴은 ' + style.join(' · ') + '입니다.' : '승패를 가르는 단일 지표가 뚜렷하지 않아 경기별 편차가 큰 편입니다.');
+      out.push('<p><span class="vb" style="color:var(--primary-2)">승리 조건</span> ' + sg + '</p>');
+    }
+  } else if (spX.games) {
+    out.push('<p><span class="vb" style="color:var(--primary-2)">승리 조건</span> 승리 ' + splitX.nW + '경기·패배 ' + splitX.nL + '경기로 한쪽 표본이 2경기 미만이라 승패 지표 분해는 단정하지 않고, 위 세트 전개 수치만 제시합니다.</p>');
+  }
+  if (spX.games) {
+    var openAn = routeShareOf(code), openRk = rankOf(routeShareOf, openAn);
+    var rsRk = teamRankVal(code, sc, g, function (x) { return x.rseff; });
+    var atfP2 = pct(m.atf, m.att), ateP2 = pct(m.ate, m.att);
+    var cb = [];
+    if (rsRk) cb.push('리시브 효율 ' + TQ(m.rseff, '%') + '(리그 ' + rsRk.rank + '/' + rsRk.of + '위)');
+    if (isN(openAn)) cb.push('오픈 비중 ' + TQ(openAn, '%') + (openRk ? '(리그 ' + openRk.rank + '/' + openRk.of + '위)' : ''));
+    if (isN(atfP2)) cb.push('공격 실점 중 차단 ' + TQ(atfP2, '%') + ', 범실 ' + TQ(ateP2, '%'));
+    var chain = '리그 지표는 ' + cb.join(' · ') + '입니다. ';
+    var cms2 = [
+      { k: '리시브 효율', w: splitX.w.rseff, l: splitX.l.rseff, u: '%' },
+      { k: '오픈 비중', w: splitX.w.openShare, l: splitX.l.openShare, u: '%' },
+      { k: '공격 효율', w: splitX.w.eff, l: splitX.l.eff, u: '%' },
+      { k: '블로킹 성공률', w: splitX.w.blockEff, l: splitX.l.blockEff, u: '%' },
+      { k: '세트당 서브', w: splitX.w.ss, l: splitX.l.ss, u: '개' },
+      { k: '세트당 범실', w: splitX.w.err, l: splitX.l.err, u: '개' }
+    ].filter(function (x) { return isN(x.w) && isN(x.l); });
+    cms2.forEach(function (x) { x.g = x.w - x.l; });
+    cms2.sort(function (a, b) { return Math.abs(b.g) - Math.abs(a.g); });
+    if (splitX.nL && cms2.length) {
+      var c1 = cms2[0], c2b = cms2[1] || null;
+      chain += '패배 ' + splitX.nL + '경기와 승리 ' + splitX.nW + '경기를 나눠 보면 ' + c1.k + ' ' + TQ(c1.l, c1.u) + ' vs ' + TQ(c1.w, c1.u) +
+        (c2b ? ', ' + c2b.k + ' ' + TQ(c2b.l, c2b.u) + ' vs ' + TQ(c2b.w, c2b.u) : '') + '입니다. ';
+      var recvDrop = isN(splitX.w.rseff) && isN(splitX.l.rseff) && splitX.l.rseff < splitX.w.rseff;
+      var openUp = isN(splitX.w.openShare) && isN(splitX.l.openShare) && splitX.l.openShare > splitX.w.openShare;
+      if (recvDrop && openUp) chain += '→ 붕괴 고리는 리시브 흔들림 → 오픈 의존 상승 → 차단·범실 증가이며, 상대는 서브 압박으로 이 고리를 먼저 밟을 수 있습니다.';
+      else chain += '→ 패배 경기에서 가장 크게 무너진 축은 ' + c1.k + '이고, 상대는 이 축을 먼저 흔드는 서브·블로킹 배치로 접근할 수 있습니다.';
+    } else {
+      chain += '→ 리시브가 흔들리면 오픈 의존이 올라가고 차단·범실로 실점이 늘어나는 고리가 이 팀의 위험 경로입니다.';
+    }
+    out.push('<p><span class="vb" style="color:var(--warn-ink)">붕괴 시나리오</span> ' + chain + '</p>');
+  }
+
+  /* 9. 강점·과제 */
   var strengths = [], weak = [];
   if (isN(L.atsp)) {
     if (m.atsp >= L.atsp + 3) strengths.push('공격 성공률 ' + f2(m.atsp) + '%(리그 평균 ' + f2(L.atsp) + '%, ' + dlt(m.atsp, L.atsp, '%p', 2) + ')');
@@ -4978,7 +5670,56 @@ function teamAiReport(code, sc) {
   out.push('<p><span class="vb" style="color:var(--success-ink)">강점</span> ' + (strengths.length ? strengths.join(', ') + '.' : '공식 지표상 리그 평균을 뚜렷이 넘는 항목이 없습니다.') + '</p>');
   out.push('<p><span class="vb" style="color:var(--warn-ink)">과제</span> ' + (weak.length ? weak.join(', ') + '.' : '공식 지표상 리그 평균을 크게 밑도는 항목이 없습니다.') + '</p>');
 
-  /* 9. 최근 흐름 */
+  /* 10. 전력 전망 · 순위·승점 격차·남은 경기·3시즌 궤적으로 경쟁력을 가늠한다 */
+  var FXQ = fmtQ;
+  var allX = schedRows(sc, g);
+  var mineX = allX.filter(function (x) { return String(x.h) === String(code) || String(x.a) === String(code); });
+  var remainX = mineX.filter(function (x) { return phaseOf(x) === 'sched'; }).length;
+  var playedX = mineX.filter(function (x) { return played(x); }).length;
+  var stdX = stdRows(sc, g);
+  var myRowX = stdX.filter(function (r) { return r[1] === code; })[0];
+  if (myRowX) {
+    var ptsX = myRowX[5], ppg = (isN(ptsX) && playedX) ? ptsX / playedX : null;
+    var leadX = stdX[0], thirdX = stdX[2];
+    var fcX = [];
+    fcX.push('현재 ' + myRowX[0] + '위·승점 ' + num(ptsX) + '(' + playedX + '경기, 경기당 ' + FXQ(ppg, '점') + ')이고');
+    if (leadX && String(leadX[1]) !== String(code) && isN(ptsX) && isN(leadX[5])) {
+      var g1 = ptsX - leadX[5];
+      fcX.push('선두 ' + teamName(leadX[1]) + josaWa(teamName(leadX[1])) + '는 ' + Math.abs(g1) + '점 ' + (g1 > 0 ? '앞서고' : '뒤지고'));
+    } else if (leadX && String(leadX[1]) === String(code)) {
+      fcX.push('리그 선두를 지키는 위치이고');
+    }
+    if (thirdX && String(thirdX[1]) !== String(code) && isN(ptsX) && isN(thirdX[5])) {
+      var g3 = ptsX - thirdX[5];
+      fcX.push('3위 ' + teamName(thirdX[1]) + '(플레이오프 마지노선)' + josaWa(teamName(thirdX[1])) + '는 ' + Math.abs(g3) + '점 ' + (g3 > 0 ? '앞' : '뒤'));
+    } else if (thirdX && String(thirdX[1]) === String(code)) {
+      fcX.push('3위(플레이오프 마지노선) 자리이고');
+    }
+    if (remainX) fcX.push('남은 ' + remainX + '경기에서 얻을 수 있는 최대 승점은 ' + (remainX * 3) + '점(승리 1경기 3점 기준)');
+    var fcTxt = fcX.join(', ') + '.';
+    var codes3X = recentSeasons(), trail = [];
+    codes3X.forEach(function (c) {
+      var rr3 = stdRows(c, g).filter(function (x) { return x[1] === code; })[0];
+      var mm3 = teamMetrics(code, c, g);
+      if (!rr3 && !mm3) return;
+      trail.push(seasonShort(c) + ' ' + (rr3 ? rr3[0] + '위' : '순위 기록 없음') + (mm3 && isN(mm3.atsp) ? '·공격 ' + FXQ(mm3.atsp, '%') : '') +
+        (mm3 && isN(mm3.bs) ? '·블로킹 ' + FXQ(mm3.bs, '개') : '') + (mm3 && isN(mm3.rseff) ? '·리시브 ' + FXQ(mm3.rseff, '%') : ''));
+    });
+    if (trail.length >= 2) fcTxt += ' 3시즌 궤적은 ' + trail.join(' → ') + '입니다.';
+    var outlook;
+    if (myRowX[0] === 1) outlook = '선두 사수 조건은 경기당 승점 ' + FXQ(ppg, '점') + ' 이상 유지와 2위와의 맞대결 승점 확보입니다.';
+    else if (myRowX[0] <= 3) outlook = '포스트시즌권(3위 이내) 안에 있어, 남은 경기에서 경기당 승점 ' + FXQ(ppg, '점') + ' 수준을 유지하면 순위 경쟁에서 밀리지 않습니다.';
+    else outlook = '포스트시즌권 밖이므로, 남은 ' + remainX + '경기에서 승점 3점 경기를 얼마나 쌓느냐가 순위를 뒤집는 조건입니다.';
+    var weakX = (typeof weak !== 'undefined' && weak && weak.length) ? ' 보완 과제는 ' + weak.join(', ') + '입니다.' : '';
+    var trendX = '';
+    if (codes3X.length >= 2) {
+      var m1x = teamMetrics(code, codes3X[codes3X.length - 1], g), m0x = teamMetrics(code, codes3X[0], g);
+      if (m1x && m0x && isN(m1x.atsp) && isN(m0x.atsp)) trendX = '최근 3개년 공격 성공률은 ' + FXQ(m1x.atsp, '%') + '→' + FXQ(m0x.atsp, '%') + '(' + dltQ(m0x.atsp, m1x.atsp, '%p', 2) + ')로 ' + (m0x.atsp >= m1x.atsp ? '상승' : '하락') + ' 흐름입니다.';
+    }
+    out.push('<p><span class="vb" style="color:var(--primary-2)">전력 전망</span> ' + fcTxt + ' ' + trendX + ' ' + outlook + weakX + ' 수치·격차·남은 경기에서 계산한 전망이며 확률값은 만들지 않았습니다.</p>');
+  }
+
+  /* 11. 최근 흐름 */
   var forms = [];
   schedRows(sc, g).filter(function (x) { return played(x) && (x.h === code || x.a === code); })
     .sort(function (a, b) { return (b.d || '').localeCompare(a.d || ''); }).slice(0, 5).forEach(function (x) {
@@ -4988,7 +5729,7 @@ function teamAiReport(code, sc) {
     });
   out.push('<p><span class="vb" style="color:var(--primary-2)">최근 흐름</span> ' + (forms.length ? forms.reverse().join(' → ') + ' (최근 5경기 세트 스코어)' : '종료된 경기 없음') +
     '. KOVO 공식 기록 기반 계산이며 추정치는 없습니다.</p>');
-  return out.join('');
+  return cleanRp(out.join(''));
 }
 
 function h2hMatrix(sc, g) {
@@ -7557,7 +8298,7 @@ function renderAI() {
     '<div class="chat" id="chat-log">' + (S.chat.length ? S.chat : [{ me: false, t: 'KOVO 공식 데이터로 답합니다. 선수·구단·경기·순위·이력/신분·용어를 물어보세요. 선수 분석은 현역·군입대 선수만 다룹니다.\n예) "케트진스키 기록", "대한항공 전력", "이번 시즌 순위", "다음 경기", "군입대 선수", "공격 효율 뜻"' }]).map(function (m) {
       return '<div class="msg ' + (m.me ? 'me' : 'bot') + '">' + esc(m.t) + '</div>';
     }).join('') + '</div>' +
-    '<div class="quick">' + ['오늘 경기', '다음 경기', '7개 구단 순위', '득점 1위', '공격 효율 1위', '세트당 블로킹 1위', '선수 비교', '대한항공 취약점', 'OH 추천', '3개년 성장 선수', '군입대 선수', '공격 효율 뜻'].map(function (q) {
+    '<div class="quick">' + ['오늘 경기', '다음 경기', '7개 구단 순위', '득점 1위', '공격 효율 1위', '세트당 블로킹 1위', '선수 비교', '대한항공 취약점', 'OH 추천', '3개년 성장 선수', '군입대 선수', '동명이인 선수', '공격 효율 뜻'].map(function (q) {
       return '<button data-ask="' + esc(q) + '">' + esc(q) + '</button>';
     }).join('') + '</div>' +
     '<div class="chat-input-row"><input class="chat-input" id="chat-input" placeholder="질문 입력"><button class="btn primary" id="chat-send">전송</button></div></div>');
@@ -7575,6 +8316,16 @@ function aiAnswerCore(q) {
     return aiFactsText();
   }
 
+  /* 동명이인 전수 — 이름이 같은 현역·군입대 선수를 소속·포지션과 함께 구분한다 */
+  if (/동명이인|같은 ?이름|이름이 ?같/.test(q)) {
+    var gGroups = {}, gOrder = [];
+    scopeList(S.gender).forEach(function (p) { if (!gGroups[p.n]) { gGroups[p.n] = []; gOrder.push(p.n); } gGroups[p.n].push(p); });
+    var dupNames = gOrder.filter(function (n) { return gGroups[n].length > 1; });
+    return '■ 동명이인 ' + dupNames.length + '개 이름 · ' + seasonName(S.season) + ' ' + gLabel(S.gender) + ' 현역·군입대\n' +
+      (dupNames.length ? dupNames.map(function (n) { return gGroups[n].map(aiPlayerCard).join('\n'); }).join('\n') : '해당 성별 명부에 동명이인이 없습니다.') +
+      '\n※ 앱은 선수를 이름이 아니라 KOVO 고유 코드로 구분합니다. 리포트·매치업에서 같은 이름이면 소속·포지션을 함께 표기합니다.';
+  }
+
   /* 용어 */
   var term = TERMS.filter(function (t) { return q.indexOf(t[0].replace(/\(.*\)/, '')) >= 0 && t[0].length > 1; })[0] ||
     TERMS.filter(function (t) { return t[0] === q; })[0];
@@ -7590,41 +8341,71 @@ function aiAnswerCore(q) {
       (list.length > 25 ? '\n… 외 ' + (list.length - 25) + '명' : '');
   }
 
-  /* 선수 비교 (두 선수 세부 지표 대조) */
+  /* 선수 비교 (두 선수 세부 지표 대조) · 이름이 같으면 소속·포지션으로 먼저 특정한다 */
   if (/비교|대조|vs|VS/.test(q) || /비교/.test(q)) {
-    var named = [];
+    var named = [], nameGroups = {}, nameOrder = [];
     (KD.players || []).forEach(function (p) {
-      if (p.n && p.n.length >= 2 && q.indexOf(p.n) >= 0 && inScope(p) && named.indexOf(p) < 0 && named.filter(function (x) { return x.n === p.n; }).length === 0) named.push(p);
+      if (!(p.n && p.n.length >= 2 && q.indexOf(p.n) >= 0 && inScope(p))) return;
+      if (!nameGroups[p.n]) { nameGroups[p.n] = []; nameOrder.push(p.n); }
+      nameGroups[p.n].push(p);
+    });
+    nameOrder.forEach(function (nm) {
+      var grp = nameGroups[nm];
+      if (grp.length === 1) { named.push(grp[0]); return; }
+      var pk = aiPickPlayer(grp, q);
+      if (pk) named.push(pk); else grp.slice(0, 2).forEach(function (x) { named.push(x); });
     });
     if (named.length >= 2) {
       named = named.slice(0, 3);
-      var rowsC = [['득점', function (m) { return num(m.point); }], ['세트당 득점', function (m) { return f2(m.pps); }],
-        ['공격 성공률', function (m) { return f2(m.atsp) + '%'; }], ['공격 효율', function (m) { return f2(m.eff) + '%'; }],
-        ['세트당 블로킹', function (m) { return f2(m.bs); }], ['세트당 서브', function (m) { return f2(m.ss); }],
-        ['세트당 디그', function (m) { return f2(m.ds); }], ['리시브 효율', function (m) { return f2(m.rseff) + '%'; }],
-        ['세트당 세트', function (m) { return f2(m.setps); }], ['범실', function (m) { return num(m.err); }]];
-      var out = ['■ 선수 비교 — ' + seasonName(S.season) + ' ' + gLabel(named[0].t && (KD.teams[named[0].t] || {}).g === 'W' ? 'W' : 'M')];
-      var ms = named.map(function (p) {
-        var r = statOf(p.p) || statOf(p.p, S.season);
-        return r ? playerMetric(r) : null;
-      });
+      var rowsC = [['득점', function (m) { return numQ(m.point, '점'); }], ['세트당 득점', function (m) { return fmtQ(m.pps, '점'); }],
+        ['공격 성공률', function (m) { return fmtQ(m.atsp, '%'); }], ['공격 효율', function (m) { return fmtQ(m.eff, '%'); }],
+        ['세트당 블로킹', function (m) { return fmtQ(m.bs, '개'); }], ['세트당 서브', function (m) { return fmtQ(m.ss, '개'); }],
+        ['세트당 디그', function (m) { return fmtQ(m.ds, '개'); }], ['리시브 효율', function (m) { return fmtQ(m.rseff, '%'); }],
+        ['세트당 세트', function (m) { return fmtQ(m.setps, '개'); }], ['범실', function (m) { return numQ(m.err, '개'); }]];
+      var out = ['■ 선수 비교 · ' + seasonName(S.season) + ' ' + gLabel(playerGender(named[0]) || 'M')];
+      var statsC = named.map(function (p) { return statAnyOf(p); });
+      var ms = statsC.map(function (sa) { return sa ? playerMetric(sa.r) : null; });
       named.forEach(function (p, i) {
-        out.push('· ' + p.n + ' (' + (p.tn || teamName(p.t)) + ' · ' + posKo(p.pos) + ' · #' + num(p.no) + ') ' + (ms[i] ? ms[i].g + '경기 ' + ms[i].s + '세트' : '출전 기록 없음'));
+        var sa = statsC[i];
+        out.push('· ' + p.n + (dupPeersOf(p.p, p.n).length ? ' [동명이인]' : '') + ' (' + (p.tn || teamName(p.t)) + ' · ' + posKo(p.pos) + ' · #' + num(p.no) + ' · ' + (p.birth || '생년 미공시') + ') ' + (ms[i] ? num(sa.r[PR.g]) + '경기 ' + num(sa.r[PR.s]) + '세트' : '출전 기록 없음'));
       });
       rowsC.forEach(function (d) {
-        out.push(d[0].padEnd(8, ' ') + ' ' + ms.map(function (m, i) { return (m ? d[1](m) : '—'); }).join('  |  '));
+        out.push(d[0].padEnd(8, ' ') + ' ' + ms.map(function (m) { return (m ? d[1](m) : '기록 없음'); }).join('  |  '));
       });
       named.forEach(function (p, i) {
         if (!ms[i]) return;
+        var savedG2 = S.gender; S.gender = playerGender(p) || S.gender;
         var peers = positionPeers(p.pos, S.season);
         var arr = peers.map(function (x) { return x[PR.atsp]; }).filter(isN);
         var rk = pctRank(ms[i].atsp, arr);
-        var rep = scoutReport(p, statOf(p.p) || statOf(p.p, S.season), S.season).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
-        out.push('— ' + p.n + ' 진단: ' + rep.slice(0, 620) + (rk != null ? ' (동포지션 공격 성공률 상위 ' + rk + '%)' : ''));
+        var rep = scoutReport(p, statsC[i].r, statsC[i].sc).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+        S.gender = savedG2;
+        out.push('· ' + nmText(p.p, p.n) + ' 진단: ' + rep.slice(0, 1300) + (rk != null ? ' (동포지션 공격 성공률 상위 ' + rk + '%)' : ''));
       });
       return out.join('\n');
     }
-    if (/선수 비교/.test(q)) return '비교할 두 선수 이름을 함께 적어 주세요.\n예) "송희채 정지석 비교", "케트진스키 vs 레오 비교"\n현역·군입대 선수만 비교합니다.';
+    if (/선수 비교/.test(q)) return '비교할 두 선수 이름을 함께 적어 주세요.\n예) "송희채 정지석 비교", "케트진스키 vs 레오 비교"\n현역·군입대 선수만 비교하며, 이름이 같은 선수가 있으면 구단을 함께 적어 주세요.';
+  }
+
+
+  /* 두 구단 매치업 프리뷰 · 두 팀 이름이 함께 나오면 전술 프리뷰를 교차 분석해 답한다 */
+  var tmHits = [];
+  Object.keys(KD.teams).forEach(function (c) {
+    var t = KD.teams[c];
+    if (!t || (t.g !== 'M' && t.g !== 'W')) return;
+    if ((t.n && t.n.length >= 2 && q.indexOf(t.n) >= 0) || (t.f && t.f.length >= 2 && q.indexOf(t.f) >= 0)) tmHits.push(c);
+  });
+  if (tmHits.length >= 2 && /예측|승부처|프리뷰|상성|매치업|이길|이겨|누가|대결|vs|VS|전망/.test(q)) {
+    var ggM = (KD.teams[tmHits[0]] || {}).g || g, opp = null;
+    for (var mi = 1; mi < tmHits.length; mi++) if ((KD.teams[tmHits[mi]] || {}).g === ggM) { opp = tmHits[mi]; break; }
+    if (opp) {
+      var probM = pairProb(tmHits[0], opp, S.season, ggM);
+      var gM = { h: tmHits[0], a: opp, g: ggM === 'W' ? '2' : '1' };
+      var txtM = matchPreviewText(gM, probM, S.season);
+      var headM = '■ ' + teamName(tmHits[0]) + ' vs ' + teamName(opp) + ' · ' + seasonName(S.season) + ' ' + gLabel(ggM);
+      if (isN(probM)) headM += '\n세트 승률 결합 모델: ' + teamName(tmHits[0]) + ' ' + (probM * 100).toFixed(1) + '% · ' + teamName(opp) + ' ' + ((1 - probM) * 100).toFixed(1) + '% (공식 지표 아님)';
+      return headM + '\n' + (txtM || '이 시즌 두 구단 공식 기록이 없어 프리뷰를 산출하지 못했습니다.');
+    }
   }
 
   /* 구단 취약점·전력 진단 */
@@ -7652,7 +8433,7 @@ function aiAnswerCore(q) {
       });
     }
     S.gender = saved2;
-    return out2.join('\n') + '\n— ' + rpt.slice(0, 1800);
+    return out2.join('\n') + '\n— ' + rpt.slice(0, 2600);
   }
 
   /* 포지션/조건 추천 */
@@ -7693,32 +8474,33 @@ function aiAnswerCore(q) {
       '\n※ 두 시즌 모두 20세트 이상 출전한 현역·군입대 선수만 비교합니다.';
   }
 
-  /* 선수 — 선수 분석 범위(현역·군입대) 안에서만 답한다 */
+  /* 선수 · 선수 분석 범위(현역·군입대) 안에서만 답한다. 이름이 같으면 소속으로 특정한다 */
   var hitAll = (KD.players || []).filter(function (p) { return p.n && q.indexOf(p.n) >= 0 && p.n.length >= 2; });
   var candidates = hitAll.filter(inScope);
   if (!candidates.length && hitAll.length) {
-    return '■ ' + hitAll[0].n + ' — KOVO 공식 등록 현역·군입대 선수 명부에 없습니다.\n선수 분석은 현역 등록·군입대 선수만 다루므로 해당 선수의 기록·이력은 표시하지 않습니다.';
+    return '■ ' + hitAll[0].n + ' · KOVO 공식 등록 현역·군입대 선수 명부에 없습니다.\n선수 분석은 현역 등록·군입대 선수만 다루므로 해당 선수의 기록·이력은 표시하지 않습니다.';
   }
   if (candidates.length) {
-    var p = candidates.filter(function (x) { return (x.st === 'active'); })[0] || candidates[0];
-    var r = statOf(p.p), rSeason = S.season;
-    if (!r) {
-      for (var si = 0; si < KD.seasons.length; si++) {
-        var rr2 = statOf(p.p, KD.seasons[si].c);
-        if (rr2) { r = rr2; rSeason = KD.seasons[si].c; break; }
-      }
-    }
-    var out = ['■ ' + p.n + (p.dup ? ' (동명이인 ' + candidates.length + '명 존재 — 고유코드 ' + p.p + ')' : '') + ' — ' + statusText(p)];
-    out.push('소속 ' + (p.tn || teamName(p.t)) + ' · ' + posKo(p.pos) + ' · #' + num(p.no) + ' · ' + (p.birth ? p.birth + ' · ' + ageText(p.birth) : '생년 미공시') + (p.nat ? ' · ' + p.nat : ''));
+    var picked = aiPickPlayer(candidates, q);
+    if (!picked) return aiNameAmbiguous(candidates);
+    var p = picked;
+    var saP = statAnyOf(p);
+    var r = saP ? saP.r : null, rSeason = saP ? saP.sc : S.season;
+    var savedGP = S.gender;
+    S.gender = playerGender(p) || S.gender;
+    var sameNameP = candidates.filter(function (x) { return x.n === p.n && String(x.p) !== String(p.p); });
+    var out = ['■ ' + nmText(p.p, p.n) + ' · ' + statusText(p)];
+    out.push('소속 ' + (p.tn || teamName(p.t)) + ' · ' + posKo(p.pos) + ' · #' + num(p.no) + ' · ' + (p.birth ? p.birth + ' · ' + ageText(p.birth) : '생년 미공시') + (p.nat ? ' · ' + p.nat : '') + ' · 고유코드 ' + p.p);
     if (p.hs || p.univ) out.push('출신 ' + [p.hs, p.univ].filter(Boolean).join(' · '));
-    if (candidates.length > 1) {
-      out.push('· 동명이인 ' + candidates.length + '명 (생년·출신교·소속·등번호·코드로 구분):');
-      candidates.slice(0, 6).forEach(function (x) { out.push('  - ' + x.n + ' / ' + (x.birth || '생년 미공시') + (korAge(x.birth) ? '(' + ageText(x.birth,{short:1}) + ')' : '') + ' / ' + (x.hs || '출신교 미공시') + ' / ' + (x.tn || teamName(x.t)) + ' / #' + num(x.no) + ' / ' + statusText(x) + ' / 코드 ' + x.p); });
+    if (sameNameP.length) {
+      out.push('· 같은 이름 선수 ' + sameNameP.length + '명 더 있음(소속·포지션·생년·코드로 구분):');
+      sameNameP.slice(0, 6).forEach(function (x) { out.push('  - ' + x.n + ' / ' + (x.tn || teamName(x.t)) + ' / ' + posKo(x.pos) + ' / #' + num(x.no) + ' / ' + (x.birth || '생년 미공시') + ' / ' + statusText(x) + ' / 코드 ' + x.p); });
+      out.push('  ※ 이 답변은 ' + (p.tn || teamName(p.t)) + ' ' + p.n + ' 기준입니다. 다른 선수를 보려면 "' + p.n + ' ' + (sameNameP[0].tn || teamName(sameNameP[0].t)) + ' 기록"처럼 소속을 함께 적어 주세요.');
     }
     if (r) {
       var m = playerMetric(r);
-      out.push(seasonName(rSeason) + ' 정규리그: ' + num(r[PR.g]) + '경기 ' + num(r[PR.s]) + '세트 · ' + num(r[PR.point]) + '득점 · 공격 성공률 ' + f2(m.atsp) + '% · 효율 ' + f2(m.eff) + '% · 세트당 블로킹 ' + f2(m.bs) + ' · 서브 ' + f2(m.ss) + ' · 리시브 효율 ' + f2(m.rseff) + '%');
-      out.push('세부: 세트당 득점 ' + f2(m.pps) + ' · 세트당 디그 ' + f2(m.ds) + ' · 세트당 세트 ' + f2(m.setps) + ' · 범실 ' + num(r[PR.err]) + ' · 공격 시도 ' + num(r[PR.att]) + '(성공 ' + num(r[PR.ats]) + ' / 차단 ' + num(r[PR.atf]) + ' / 범실 ' + num(r[PR.ate]) + ')');
+      out.push(seasonName(rSeason) + ' 정규리그: ' + num(r[PR.g]) + '경기 ' + num(r[PR.s]) + '세트 · ' + num(r[PR.point]) + '득점 · 공격 성공률 ' + fmtQ(m.atsp, '%') + ' · 효율 ' + fmtQ(m.eff, '%') + ' · 세트당 블로킹 ' + fmtQ(m.bs, '개') + ' · 서브 ' + fmtQ(m.ss, '개') + ' · 리시브 효율 ' + fmtQ(m.rseff, '%'));
+      out.push('세부: 세트당 득점 ' + fmtQ(m.pps, '점') + ' · 세트당 디그 ' + fmtQ(m.ds, '개') + ' · 세트당 세트 ' + fmtQ(m.setps, '개') + ' · 범실 ' + numQ(r[PR.err], '개') + ' · 공격 시도 ' + num(r[PR.att]) + '(성공 ' + num(r[PR.ats]) + ' / 차단 ' + num(r[PR.atf]) + ' / 범실 ' + num(r[PR.ate]) + ')');
       out.push('공통 데이터: 공격 ' + num(r[PR.ats]) + '/' + num(r[PR.att]) + ' · 서브 ' + num(r[PR.ss]) + '/' + num(r[PR.st]) + ' · 블로킹 ' + num(r[PR.bs]) + '/' + num(r[PR.bt]) + ' · 리시브 ' + num(r[PR.rs]) + '/' + num(r[PR.rt]) + ' · 디그 ' + num(r[PR.ds]) + '/' + num(r[PR.dt]) + ' · 세트(연결) ' + num(r[PR.sets]) + '/' + num(r[PR.sett]) + ' (성공/시도)');
       var peers0 = positionPeers(p.pos, rSeason);
       var at0 = peers0.map(function (x) { return x[PR.atsp]; }).filter(isN);
@@ -7726,15 +8508,17 @@ function aiAnswerCore(q) {
       if (rk0 != null) out.push('동포지션(' + posKo(p.pos) + ' ' + peers0.length + '명) 공격 성공률 상위 ' + rk0 + '%');
       var routes0 = [['오픈', PR.oat], ['시간차', PR.tat], ['이동', PR.mat], ['후위', PR.bat], ['속공', PR.sat], ['퀵오픈', PR.csat]];
       var tot0 = sum(routes0.map(function (x) { return r[x[1]] || 0; }));
-      if (tot0) out.push('공격 루트: ' + routes0.filter(function (x) { return r[x[1]]; }).map(function (x) { return x[0] + ' ' + f2(pct(r[x[1]], tot0)) + '%'; }).join(' · '));
+      if (tot0) out.push('공격 루트: ' + routes0.filter(function (x) { return r[x[1]]; }).map(function (x) { return x[0] + ' ' + fmtQ(pct(r[x[1]], tot0), '%'); }).join(' · '));
     } else out.push('최근 시즌 공식 출전 기록이 없습니다.');
     if (p.ev && p.ev.length) out.push('최근 이력: ' + p.ev[p.ev.length - 1][1]);
     var rep = scoutReport(p, r, rSeason).replace(/<[^>]+>/g, '');
-    out.push('— ' + rep.replace(/\s+/g, ' ').slice(0, 1800));
+    S.gender = savedGP;
+    out.push('· ' + rep.replace(/\s+/g, ' ').slice(0, 2600));
     return out.join('\n');
   }
 
   /* 구단 */
+
   var tc = null;
   Object.keys(KD.teams).forEach(function (c) {
     var t = KD.teams[c];
@@ -7747,7 +8531,7 @@ function aiAnswerCore(q) {
     var head = '■ ' + teamFull(tc) + ' — ' + seasonName(S.season) + ' ' + gLabel(tg);
     var body = teamAiReport(tc, S.season).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     S.gender = saved;
-    return head + '\n' + body.slice(0, 700);
+    return head + '\n' + body.slice(0, 2600);
   }
 
   /* 오늘/다음 경기 */
@@ -7936,7 +8720,7 @@ function renderFooter() {
   f.className = 'footer-note';
   f.innerHTML = '데이터: KOVO 공식 API(실측) · ' + (KD.meta || {}).season_count + '개 시즌 · ' + (KD.meta || {}).player_count + '명 선수 · 박스스코어 ' + (KD.meta || {}).box_count + '경기 · 생성 ' + esc((KD.gen || '').replace('T', ' ').slice(0, 16)) +
     '<br>공식 기록·실시간 값만 표시 · 기대승률은 계산 모델.' +
-    '<br><span style="color:var(--faint)">자동 갱신: 실시간 ' + (TICK_LIVE / 1000) + '초 · 일정·뉴스 ' + (TICK_MAIN / 1000) + '초 · 최근 실시간 ' + esc(S.lastLive || '—') + ' · 최근 동기화 ' + esc(S.lastCheck || '—') + '</span>';
+    '<br><span style="color:var(--faint)">자동 갱신: 실시간 ' + (TICK_LIVE / 1000) + '초 · 일정·뉴스 ' + (TICK_MAIN / 1000) + '초 · 최근 실시간 ' + esc(S.lastLive || '확인 전') + ' · 최근 동기화 ' + esc(S.lastCheck || '확인 전') + '</span>';
 }
 
 /* ---------- 모달 ---------- */
@@ -8595,19 +9379,19 @@ document.addEventListener('visibilitychange', function () {
       return best ? { r: best, v: bv } : null;
     }
     var tPt = topBy(rows, function (r) { return r[PR.point]; });
-    if (tPt) out.push({ tag: gTxt + ' 팩트', text: seasonShort(sc) + ' 득점 1위 ' + tPt.r[PR.pname] + '(' + teamName(tPt.r[PR.tcode]) + ') — ' + num(tPt.v) + '득점 (' + num(tPt.r[PR.g]) + '경기 ' + num(tPt.r[PR.s]) + '세트)' });
+    if (tPt) out.push({ tag: gTxt + ' 팩트', text: seasonShort(sc) + ' 득점 1위 ' + tPt.r[PR.pname] + '(' + teamName(tPt.r[PR.tcode]) + ') · ' + num(tPt.v) + '득점 (' + num(tPt.r[PR.g]) + '경기 ' + num(tPt.r[PR.s]) + '세트)' });
     var tAt = topBy(rows, function (r) { return r[PR.atsp]; }, function (r) { return (r[PR.att] || 0) >= 50; });
-    if (tAt) out.push({ tag: gTxt + ' 팩트', text: seasonShort(sc) + ' 공격 성공률 1위(50시도+) ' + tAt.r[PR.pname] + '(' + teamName(tAt.r[PR.tcode]) + ') — ' + f2(tAt.v) + '%' });
+    if (tAt) out.push({ tag: gTxt + ' 팩트', text: seasonShort(sc) + ' 공격 성공률 1위(50시도+) ' + tAt.r[PR.pname] + '(' + teamName(tAt.r[PR.tcode]) + ') · ' + f2(tAt.v) + '%' });
     var tBk = topBy(rows, function (r) { return per(r[PR.bs], r[PR.s]); });
-    if (tBk) out.push({ tag: gTxt + ' 팩트', text: seasonShort(sc) + ' 블로킹/세트 1위 ' + tBk.r[PR.pname] + '(' + teamName(tBk.r[PR.tcode]) + ') — 세트당 ' + f2(tBk.v) + '개' });
+    if (tBk) out.push({ tag: gTxt + ' 팩트', text: seasonShort(sc) + ' 블로킹/세트 1위 ' + tBk.r[PR.pname] + '(' + teamName(tBk.r[PR.tcode]) + ') · 세트당 ' + f2(tBk.v) + '개' });
     var tSv = topBy(rows, function (r) { return per(r[PR.ss], r[PR.s]); });
-    if (tSv) out.push({ tag: gTxt + ' 팩트', text: seasonShort(sc) + ' 서브/세트 1위 ' + tSv.r[PR.pname] + '(' + teamName(tSv.r[PR.tcode]) + ') — 세트당 ' + f2(tSv.v) + '개' });
+    if (tSv) out.push({ tag: gTxt + ' 팩트', text: seasonShort(sc) + ' 서브/세트 1위 ' + tSv.r[PR.pname] + '(' + teamName(tSv.r[PR.tcode]) + ') · 세트당 ' + f2(tSv.v) + '개' });
 
     var libRows = rows.filter(function (r) { var p = playerByCode(r[PR.pcode]); return p && p.pos === 'L'; });
     var tLibRs = topBy(libRows, function (r) { return pct((r[PR.rs] || 0) - (r[PR.rf] || 0), r[PR.rt]); }, function (r) { return (r[PR.rt] || 0) >= 30; });
-    if (tLibRs) out.push({ tag: '리베로 팩트', text: gTxt + ' 리베로 리시브 효율 1위(30시도+) ' + tLibRs.r[PR.pname] + '(' + teamName(tLibRs.r[PR.tcode]) + ') — ' + f2(tLibRs.v) + '%' });
+    if (tLibRs) out.push({ tag: '리베로 팩트', text: gTxt + ' 리베로 리시브 효율 1위(30시도+) ' + tLibRs.r[PR.pname] + '(' + teamName(tLibRs.r[PR.tcode]) + ') · ' + f2(tLibRs.v) + '%' });
     var tLibDg = topBy(libRows, function (r) { return per(r[PR.ds], r[PR.s]); });
-    if (tLibDg) out.push({ tag: '리베로 팩트', text: gTxt + ' 리베로 디그/세트 1위 ' + tLibDg.r[PR.pname] + '(' + teamName(tLibDg.r[PR.tcode]) + ') — 세트당 ' + f2(tLibDg.v) + '개' });
+    if (tLibDg) out.push({ tag: '리베로 팩트', text: gTxt + ' 리베로 디그/세트 1위 ' + tLibDg.r[PR.pname] + '(' + teamName(tLibDg.r[PR.tcode]) + ') · 세트당 ' + f2(tLibDg.v) + '개' });
 
     var actCnt = scopeList(g).length;
     out.push({ tag: '데이터', text: '탑재 데이터: V-리그 23시즌 5,002경기 · KOVO컵 22개 대회 · ' + gTxt + ' 현역/군입대 ' + actCnt + '명 (KOVO 공식 실측).' });
@@ -8793,7 +9577,10 @@ window.KOVO_DEBUG = {
   draftFor: draftFor, matchReason: matchReason, gameProb: gameProb, teamMetrics: teamMetrics,
   switchTab: switchTab, render: render, setGender: function (x) { S.gender = x; },
   syncOnce: syncOnce, refreshLive: refreshLive, refreshRoster: refreshRoster, refreshNews: refreshNews,
-  korAge: korAge
+  korAge: korAge, teamAiReport: teamAiReport, scoutReport: scoutReport, aiAnswerCore: aiAnswerCore,
+  leagueAvg: leagueAvg, teamRouteSums: teamRouteSums, routeTopOf: routeTopOf, teamRankVal: teamRankVal,
+  matchPreviewLines: matchPreviewLines, matchPreviewText: matchPreviewText,
+  teamGameSplits: teamGameSplits, setPatternOf: setPatternOf, nmText: nmText, dupPeersOf: dupPeersOf
 };
 
 })();
