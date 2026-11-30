@@ -833,6 +833,41 @@ table.setflow td.w{color:var(--primary-2)}
 .vcourt-feed-row .vf-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vcourt-feed-row .vf-sc{font-size:10.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:0 0 auto}
 
+/* 베스트 라인업 (야구 앱 우수 선수 라인업 방식) */
+.best-subtabs{display:flex;gap:6px;margin-bottom:10px}
+.best-subtab{flex:1;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.best-subtab.on{background:var(--primary);border-color:var(--primary);color:var(--on-accent)}
+.best-field{position:relative;width:100%;aspect-ratio:1 / 1.06;min-height:365px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#14532d;margin:8px 0}
+.best-field-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.best-fpos{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;width:82px;cursor:pointer;z-index:2;text-align:center}
+.best-fpos img,.best-fpos .bf-ph{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top center;border:2.5px solid #fff;background:#e2e8f0;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.best-fpos .bf-ph{display:flex;align-items:center;justify-content:center;font-size:14px;color:#334155;background:#f1f5f9}
+.best-fpos .bf-pos{font-size:9px;line-height:1.2;padding:1px 5px;border-radius:4px;background:rgba(15,23,42,.85);color:#fde047;border:1px solid rgba(255,255,255,.22)}
+.best-fpos .bf-nm{font-size:11px;line-height:1.2;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95);white-space:nowrap;max-width:86px;overflow:hidden;text-overflow:ellipsis}
+.best-fpos .bf-ps{font-size:9.5px;line-height:1.2;color:#e2e8f0;background:rgba(2,6,23,.72);padding:1px 5px;border-radius:4px;white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
+.best-fpos.lib{background:rgba(15,23,42,.72);border:1px solid rgba(248,113,113,.55);border-radius:10px;padding:4px 5px;width:86px}
+.best-fpos.lib .bf-pos{background:#991b1b;color:#fecaca}
+.best-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.best-tag{font-size:11px;padding:4px 8px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);color:var(--ink-2);cursor:pointer}
+.best-tag b{color:var(--ink)}
+.best-tag i{font-style:normal;color:var(--primary-2);margin-left:3px}
+.best-tb-grid{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:600px){.best-tb-grid{grid-template-columns:1fr 1fr}}
+.best-tb-card{border:1px solid var(--border);border-radius:11px;background:var(--surface-2);padding:9px 10px}
+.best-tb-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;font-size:13px;color:var(--ink)}
+.best-tb-head .th-l{display:inline-flex;align-items:center;gap:6px}
+.best-tb-row{display:flex;align-items:center;gap:7px;margin-top:5px}
+.best-tb-row .lb{flex:0 0 38px;font-size:10.5px;color:var(--muted);text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:3px 0}
+.best-tb-p{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:8px;background:var(--surface);border:1px solid var(--border);cursor:pointer}
+.best-tb-p img,.best-tb-p .bt-ph{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top center;border:2px solid var(--primary);flex:0 0 auto;background:#e2e8f0}
+.best-tb-p .bt-ph{display:flex;align-items:center;justify-content:center;font-size:12px;color:#334155}
+.best-tb-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.best-tb-body b{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.best-tb-body i{font-style:normal;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.best-tb-val{flex:0 0 auto;text-align:right;font-size:10px;color:var(--muted);line-height:1.25}
+.best-tb-val b{font-size:12.5px;color:var(--primary-2)}
+.best-tb-miss{flex:1;font-size:11.5px;color:var(--muted);padding:6px 8px}
+
 
 /* 상단 알림 배너 (1·2·3·4 통합형 전광판 · #v152-banner 내부 전용 격리) */
 @keyframes kovoLedPulse{0%,100%{opacity:1}50%{opacity:.35}}
@@ -2043,6 +2078,7 @@ var S = {
   team: '', pos: '', q: '', status: '', gLeague: '201', compare: false,
   cupSeason: (KD.cupSeasons[0] || {}).c || '', futSeason: (KD.futSeasons[0] || {}).c || '',
   newsKind: 'all', newsLimit: 25, lastCheck: '', lastLive: '',
+  teamsSub: 'detail',
   labTab: 'metrics', labLevel: 'all', labQ: '', labCat: '', labTerm: '', labTeams: [], labView: 'split', labPage: 1,
   lineupTeam: '', lineup: { S: '', OP: '', OH1: '', OH2: '', MB1: '', MB2: '', L: '' },
   chat: []
@@ -2607,7 +2643,7 @@ function leaderBlock() {
     ['세트당 디그', function (r) { return per(r[PR.ds], r[PR.s]); }, function (r) { return (r[PR.s] || 0) >= 15; }, '개'],
     ['리시브 효율', function (r) { return pct((r[PR.rs] || 0) - (r[PR.rf] || 0), r[PR.rt]); }, function (r) { return (r[PR.rt] || 0) >= 60; }, '%']
   ];
-  var h = ['<div class="section-label"><span>' + seasonShort(S.season) + ' ' + gLabel(S.gender) + ' 부문 리더</span><span>최소 표본 적용</span></div><div class="leader-grid">'];
+  var h = ['<div class="section-label"><span>' + seasonShort(S.season) + ' ' + gLabel(S.gender) + ' 부문 리더</span><button class="btn" style="height:26px;font-size:11px;padding:0 9px" data-goto-best="1">베스트 라인업 →</button></div><div class="leader-grid">'];
   defs.forEach(function (d) {
     var list = leaderBoard(rows, d[1], d[2]).slice(0, 5);
     h.push('<div class="leader-card"><div class="leader-title"><span>' + d[0] + '</span><span>' + d[3] + '</span></div>');
@@ -4311,9 +4347,222 @@ function h2hTable(mx) {
   return h.join('');
 }
 
+/* ---------- 베스트 라인업 (전체 포지션별 베스트 7 + 구단별 우수 선수) ---------- */
+function bestTeamColor(c) {
+  return {
+    '1001':'#008bd0','1002':'#004b93','1004':'#0052a5','1005':'#e6002d','1006':'#ffbc00','1008':'#ff5a00','1009':'#0067b1',
+    '2001':'#e6007e','2002':'#003c7e','2003':'#008b5e','2004':'#00a39e','2005':'#c8102e','2006':'#004c98','2007':'#2563eb'
+  }[String(c)] || '#2563eb';
+}
+function bestPlayerPool(sc, g) {
+  var rows = prRows(sc, g);
+  var list = [];
+  rows.forEach(function (r) {
+    var p = playerByCode(r[PR.pcode]);
+    if (!p || !inScope(p)) return;
+    if ((r[PR.s] || 0) <= 0) return;
+    list.push({ p: p, r: r });
+  });
+  return list;
+}
+function bestMinSets(pool) {
+  var maxS = 0;
+  pool.forEach(function (x) { if ((x.r[PR.s] || 0) > maxS) maxS = x.r[PR.s] || 0; });
+  if (maxS <= 3) return 1;
+  return Math.max(3, Math.min(15, Math.floor(maxS * 0.4)));
+}
+function bestPosScore(x, slot) {
+  var r = x.r, s = Math.max(1, r[PR.s] || 1);
+  var pt = r[PR.point] || 0;
+  var pps = pt / s;
+  var att = r[PR.att] || 0, ats = r[PR.ats] || 0, atf = r[PR.atf] || 0, ate = r[PR.ate] || 0;
+  var eff = att > 0 ? ((ats - atf - ate) / att) * 100 : 0;
+  var atsp = r[PR.atsp] || 0;
+  var bps = (r[PR.bs] || 0) / s;
+  var dps = (r[PR.ds] || 0) / s;
+  var setsps = (r[PR.sets] || 0) / s;
+  var sett = r[PR.sett] || 0, sets = r[PR.sets] || 0;
+  var setPct = sett > 0 ? (sets / sett) * 100 : 0;
+  var rt = r[PR.rt] || 0, rs = r[PR.rs] || 0, rf = r[PR.rf] || 0;
+  var rseff = rt > 0 ? ((rs - rf) / rt) * 100 : 0;
+  if (slot === 'OP') return pt * 0.25 + pps * 3.0 + eff * 0.25 + atsp * 0.15;
+  if (slot === 'OH') return pt * 0.22 + pps * 2.5 + eff * 0.2 + rseff * 0.15 + bps * 2.0;
+  if (slot === 'MB') return bps * 22 + pt * 0.18 + eff * 0.15;
+  if (slot === 'S') return sets * 0.04 + setsps * 1.5 + setPct * 0.25 + dps * 1.5;
+  if (slot === 'L') return rseff * 0.65 + dps * 7.5 + (rt > 0 ? Math.min(rt, 200) * 0.05 : 0);
+  return pt;
+}
+function bestPosMetricText(x, slot, shortMode) {
+  var r = x.r, s = Math.max(1, r[PR.s] || 1);
+  if (slot === 'S') {
+    var sett = r[PR.sett] || 0, sets = r[PR.sets] || 0;
+    var sp = sett > 0 ? (sets / sett) * 100 : 0;
+    return shortMode ? ('세트/S ' + f2(sets / s)) : ('세트 ' + f2(sets / s) + ' · 성공 ' + f1(sp) + '%');
+  }
+  if (slot === 'L') {
+    var rt = r[PR.rt] || 0, rs = r[PR.rs] || 0, rf = r[PR.rf] || 0;
+    var rse = rt > 0 ? ((rs - rf) / rt) * 100 : 0;
+    return shortMode ? ('리시브 ' + f1(rse) + '%') : ('리시브 ' + f1(rse) + '% · 디그 ' + f2((r[PR.ds] || 0) / s));
+  }
+  if (slot === 'MB') return shortMode ? ('블로킹 ' + f2((r[PR.bs] || 0) / s)) : ('블로킹 ' + f2((r[PR.bs] || 0) / s) + ' · ' + num(r[PR.point]) + '점');
+  return shortMode ? (num(r[PR.point]) + '점') : (num(r[PR.point]) + '점 · 공격 ' + f1(r[PR.atsp]) + '%');
+}
+function computeBestLineup(sc, g) {
+  var pool = bestPlayerPool(sc, g);
+  var minS = bestMinSets(pool);
+  var used = {};
+  function pick(posCode, scoreSlot) {
+    var minPt = (posCode === 'OP' || posCode === 'OH') ? 20 : (posCode === 'MB' ? 10 : 0);
+    var cand = pool.filter(function (x) {
+      return x.p.pos === posCode && !used[x.p.p] && (x.r[PR.s] || 0) >= minS && (x.r[PR.point] || 0) >= minPt;
+    });
+    if (!cand.length) cand = pool.filter(function (x) { return x.p.pos === posCode && !used[x.p.p] && (x.r[PR.s] || 0) >= minS; });
+    if (!cand.length) cand = pool.filter(function (x) { return x.p.pos === posCode && !used[x.p.p]; });
+    cand.sort(function (a, b) { return bestPosScore(b, scoreSlot) - bestPosScore(a, scoreSlot); });
+    if (cand.length) { used[cand[0].p.p] = 1; return cand[0]; }
+    return null;
+  }
+  var slots = {
+    OH1: pick('OH', 'OH'),
+    OH2: pick('OH', 'OH'),
+    MB1: pick('MB', 'MB'),
+    MB2: pick('MB', 'MB'),
+    OP: pick('OP', 'OP'),
+    S: pick('S', 'S'),
+    L: pick('L', 'L')
+  };
+  return { slots: slots, minS: minS, poolSize: pool.length };
+}
+window._bestImgErr = function(img) {
+  var d = document.createElement('div');
+  d.className = img.getAttribute('data-ph') || 'bf-ph';
+  d.style.borderColor = img.getAttribute('data-tc') || '#2563eb';
+  d.textContent = img.getAttribute('data-init') || '?';
+  img.replaceWith(d);
+};
+function bestAvatarHtml(p, tc, phCls) {
+  var init = esc(String((p && p.n) || '?').slice(0, 1));
+  if (!p || !p.img) return '<div class="' + phCls + '" style="border-color:' + esc(tc) + '">' + init + '</div>';
+  return '<img src="' + esc(p.img) + '" alt="" data-ph="' + phCls + '" data-tc="' + esc(tc) + '" data-init="' + init + '" style="border-color:' + esc(tc) + '" onerror="_bestImgErr(this)">';
+}
+function bestFieldHtml(lu) {
+  var coords = {
+    OH1: [18, 23, 'OH1', 'OH'],
+    MB1: [50, 21, 'MB1', 'MB'],
+    OP:  [82, 23, 'OP',  'OP'],
+    OH2: [18, 55, 'OH2', 'OH'],
+    S:   [50, 54, 'S',   'S'],
+    MB2: [82, 55, 'MB2', 'MB'],
+    L:   [50, 84, 'L',   'L']
+  };
+  var inner = '';
+  Object.keys(coords).forEach(function (k) {
+    var c = coords[k], item = lu.slots[k], isLib = k === 'L';
+    if (!item) {
+      inner += '<div class="best-fpos' + (isLib ? ' lib' : '') + '" style="left:' + c[0] + '%;top:' + c[1] + '%">' +
+        '<div class="bf-ph">—</div><span class="bf-pos">' + k + '</span><span class="bf-nm">미선정</span><span class="bf-ps">기록 없음</span></div>';
+      return;
+    }
+    var p = item.p;
+    var tc = bestTeamColor(p.t);
+    inner += '<div class="best-fpos' + (isLib ? ' lib' : '') + '" data-player="' + esc(p.p) + '" style="left:' + c[0] + '%;top:' + c[1] + '%">' +
+      bestAvatarHtml(p, tc, 'bf-ph') + '<span class="bf-pos">' + k + '</span><span class="bf-nm">' + esc(p.n) + '</span>' +
+      '<span class="bf-ps">' + esc(teamName(p.t)) + ' · ' + esc(bestPosMetricText(item, c[3], true)) + '</span></div>';
+  });
+  var svg = '<svg class="best-field-svg" viewBox="0 0 100 94" preserveAspectRatio="none">' +
+    '<rect x="0" y="0" width="100" height="94" fill="#14532d"/>' +
+    '<rect x="6" y="8" width="88" height="80" rx="2" fill="#c2410c" stroke="rgba(255,255,255,.85)" stroke-width="0.9"/>' +
+    '<line x1="6" y1="10" x2="94" y2="10" stroke="#fde047" stroke-width="1.4"/>' +
+    '<line x1="6" y1="37" x2="94" y2="37" stroke="rgba(255,255,255,.7)" stroke-width="0.7" stroke-dasharray="2.5 2"/>' +
+    '<text x="50" y="6.2" text-anchor="middle" font-size="3.1" fill="#fef08a">네트 (전위 ↑)</text>' +
+    '<text x="12" y="35" font-size="2.8" fill="rgba(255,255,255,.85)">3m 라인</text>' +
+    '</svg>';
+  return '<div class="best-field">' + svg + inner + '</div>';
+}
+function renderBestLineupView() {
+  var lu = computeBestLineup(S.season, S.gender);
+  var h = [];
+  /* 1. 전체 포지션별 베스트 7 */
+  h.push('<div class="card"><div class="card-head"><div class="card-title">전체 포지션별 베스트 라인업</div><span class="card-sub">' + esc(seasonShort(S.season)) + ' ' + gLabel(S.gender) + ' · 최소 ' + lu.minS + '세트</span></div>');
+  if (!lu.poolSize) {
+    h.push('<div class="empty">선택한 시즌에 공식 기록이 있는 선수가 없습니다.</div></div>');
+  } else {
+    h.push(bestFieldHtml(lu));
+    var order = [['OP', 'OP'], ['OH1', 'OH'], ['OH2', 'OH'], ['MB1', 'MB'], ['MB2', 'MB'], ['S', 'S'], ['L', 'L']];
+    h.push('<div class="best-tags">' + order.map(function (o) {
+      var it = lu.slots[o[0]];
+      if (!it) return '<span class="best-tag">' + o[0] + ' <b>—</b></span>';
+      return '<span class="best-tag" data-player="' + esc(it.p.p) + '">' + o[0] + ' <b>' + esc(it.p.n) + '</b><i>' + esc(bestPosMetricText(it, o[1], false)) + '</i></span>';
+    }).join('') + '</div>');
+    h.push('<div class="mini-note">KOVO 공식 등록·현역 선수 기준 · 포지션별 공식 지표(OP/OH 득점·공격효율·리시브, MB 블로킹·득점, S 세트, L 리시브효율·디그) 산출 · 중복 배치 없음</div></div>');
+  }
+
+  /* 2. 각 팀별 우수 선수 */
+  var teams = genderTeams(S.gender);
+  var pool = bestPlayerPool(S.season, S.gender);
+  var minS = lu.minS;
+  h.push('<div class="card" style="margin-top:12px"><div class="card-head"><div class="card-title">각 팀별 우수 선수</div><span class="card-sub">구단별 공격 · 수비/세터 베스트</span></div><div class="best-tb-grid">');
+  teams.forEach(function (t) {
+    var st = stdRows(S.season, S.gender).filter(function (r) { return r[1] === t.c; })[0];
+    var tp = pool.filter(function (x) { return x.p.t === t.c; });
+    var atkPool = tp.filter(function (x) { return x.p.pos !== 'L' && x.p.pos !== 'S' && (x.r[PR.s] || 0) >= minS; });
+    if (!atkPool.length) atkPool = tp.filter(function (x) { return x.p.pos !== 'L' && x.p.pos !== 'S'; });
+    atkPool.sort(function (a, b) { return ((b.r[PR.point] || 0) - (a.r[PR.point] || 0)) || (bestPosScore(b, b.p.pos) - bestPosScore(a, a.p.pos)); });
+    var atk = atkPool[0] || null;
+
+    var defPool = tp.filter(function (x) { return x.p.pos === 'L' && (x.r[PR.s] || 0) >= minS; });
+    if (!defPool.length) defPool = tp.filter(function (x) { return x.p.pos === 'L'; });
+    defPool.sort(function (a, b) { return bestPosScore(b, 'L') - bestPosScore(a, 'L'); });
+    var def = defPool[0] || null;
+    var defLabel = '리베로';
+    if (!def) {
+      var sPool = tp.filter(function (x) { return x.p.pos === 'S'; }).sort(function (a, b) { return bestPosScore(b, 'S') - bestPosScore(a, 'S'); });
+      def = sPool[0] || null;
+      defLabel = '세터';
+    }
+
+    function pRow(item, kind) {
+      if (!item) return '<div class="best-tb-miss">공식 기록 보유 선수 없음</div>';
+      var p = item.p, r = item.r, tc = bestTeamColor(p.t), s = Math.max(1, r[PR.s] || 1);
+      var meta = '#' + num(p.no) + ' ' + posKo(p.pos) + ' · ' + num(r[PR.g]) + '경기';
+      var valHtml = '';
+      if (kind === 'atk') {
+        meta += ' · 공격 ' + f1(r[PR.atsp]) + '%';
+        valHtml = '<span class="best-tb-val">득점<br><b>' + num(r[PR.point]) + '</b></span>';
+      } else if (p.pos === 'L') {
+        var rt = r[PR.rt] || 0, rs = r[PR.rs] || 0, rf = r[PR.rf] || 0;
+        var rse = rt > 0 ? ((rs - rf) / rt) * 100 : 0;
+        meta += ' · 디그 ' + f2((r[PR.ds] || 0) / s);
+        valHtml = '<span class="best-tb-val">리시브<br><b>' + f1(rse) + '%</b></span>';
+      } else {
+        var sett = r[PR.sett] || 0, sets = r[PR.sets] || 0;
+        var sp = sett > 0 ? (sets / sett) * 100 : 0;
+        meta += ' · 성공 ' + f1(sp) + '%';
+        valHtml = '<span class="best-tb-val">세트/S<br><b>' + f2(sets / s) + '</b></span>';
+      }
+      return '<div class="best-tb-p" data-player="' + esc(p.p) + '">' + bestAvatarHtml(p, tc, 'bt-ph') +
+        '<div class="best-tb-body"><b>' + esc(p.n) + '</b><i>' + esc(meta) + '</i></div>' + valHtml + '</div>';
+    }
+    h.push('<div class="best-tb-card"><div class="best-tb-head"><span class="th-l">' + emblem(t.c, 'sm') + esc(t.n) + '</span>' +
+      (st ? '<span class="badge soon">' + st[0] + '위</span>' : '') + '</div>' +
+      '<div class="best-tb-row"><span class="lb">공격</span>' + pRow(atk, 'atk') + '</div>' +
+      '<div class="best-tb-row"><span class="lb">' + defLabel + '</span>' + pRow(def, 'def') + '</div></div>');
+  });
+  h.push('</div><div class="mini-note">구단별 공격(득점 1위)과 리베로(리시브·디그 1위, 미보유 시 세터) 우수 선수입니다. 누르면 상세 프로필이 열립니다.</div></div>');
+  return h.join('');
+}
+
 function renderTeams() {
   var teams = genderTeams(S.gender);
   var h = [];
+  h.push('<div class="best-subtabs">' +
+    '<button class="best-subtab ' + (S.teamsSub !== 'best' ? 'on' : '') + '" data-teams-sub="detail">구단 전력 · 로스터</button>' +
+    '<button class="best-subtab ' + (S.teamsSub === 'best' ? 'on' : '') + '" data-teams-sub="best">베스트 라인업</button>' +
+    '</div>');
+  if (S.teamsSub === 'best') {
+    h.push(renderBestLineupView());
+    return h.join('');
+  }
   h.push('<div class="team-grid">' + teams.map(function (t) {
     return '<div class="team-card ' + (S.team === t.c ? 'on' : '') + '" data-team="' + esc(t.c) + '">' +
       (t.e ? '<img src="' + esc(t.e) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') +
@@ -7069,6 +7318,8 @@ document.addEventListener('click', function (e) {
   }
   var tm = t.closest('[data-team]');
   if (tm) { S.team = tm.getAttribute('data-team'); if (S.tab !== 'teams') { switchTab('teams'); } render(); return; }
+  var tsbtn = t.closest('[data-teams-sub]'); if (tsbtn) { S.teamsSub = tsbtn.getAttribute('data-teams-sub'); SCROLL_TOP_ONCE = true; render(); return; }
+  var gbbtn = t.closest('[data-goto-best]'); if (gbbtn) { S.teamsSub = 'best'; switchTab('teams'); return; }
   var chip = t.closest('.chip,[data-labtab],[data-lablevel],[data-labcat],[data-labview],[data-pos],[data-status],[data-gleague],[data-newskind]');
   if (chip) {
     if (chip.hasAttribute('data-pos')) { S.pos = chip.getAttribute('data-pos'); render(); return; }
