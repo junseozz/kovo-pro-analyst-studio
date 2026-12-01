@@ -2255,7 +2255,7 @@ function teamKeyPlayers(code, sc, gg) {
 }
 function matchReason(g, prob, sc) {
   sc = sc || S.season;
-  var gg = String(g && g.g) === '2' ? 'W' : (String(g && g.g) === '1' ? 'M' : S.gender);
+  var gg = gameGender(g);
   var hm = teamMetrics(g.h, sc, gg), am = teamMetrics(g.a, sc, gg);
   if (!hm && !am) return null;
   var hk = teamKeyPlayers(g.h, sc, gg), ak = teamKeyPlayers(g.a, sc, gg);
@@ -2462,7 +2462,7 @@ function gameProb(g, season) {
   var sc = gScore(g), ph = phaseOf(g);
   if (ph === 'done') return null;
   var L = liveOf(g);
-  var gg = String(g && g.g) === '2' ? 'W' : (String(g && g.g) === '1' ? 'M' : S.gender);
+  var gg = gameGender(g);
   var pH = pairProb(g.h, g.a, season || S.season, gg);
   if (!isN(pH)) return null;
   var w = sc;
@@ -4687,7 +4687,17 @@ function fetchJSON(url, ms) {
     }, function (e) { if (!done) { done = true; clearTimeout(timer); rej(e); } });
   });
 }
-function gameGenderCode(g) { return String(g.g || (S.gender === 'M' ? '1' : '2')) === '2' ? '2' : '1'; }
+/* 경기 자체의 성별 — g.g가 비어 있으면 소속 구단 성별로 판별한다.
+   남자부 화면 상태에서 여자부 경기를 열어도 승률·기록이 여자부 데이터로 계산되도록 한다. */
+function gameGender(g) {
+  if (!g) return S.gender;
+  if (String(g.g) === '2') return 'W';
+  if (String(g.g) === '1') return 'M';
+  var t = (KD.teams || {})[g.h] || (KD.teams || {})[g.a] || null;
+  if (t && (t.g === 'W' || t.g === 'M')) return t.g;
+  return S.gender;
+}
+function gameGenderCode(g) { return gameGender(g) === 'W' ? '2' : '1'; }
 function detailKey(season, g) { return season + '|' + g.lc + '|' + g.n; }
 
 function fetchGameDetail(season, g) {
@@ -5252,7 +5262,7 @@ function gmFlowHtml(g, season) {
   var ch = 0, ca = 0;
   rows.forEach(function (r) { r.ch = (ch += nz(r.h)); r.ca = (ca += nz(r.a)); });
   /* 세트 승수와 승률 */
-  var pH = pairProb(g.h, g.a, season);
+  var pH = pairProb(g.h, g.a, season, gameGender(g));
   var w = [0, 0];
   rows.forEach(function (r) {
     if (r.done) { if (nz(r.h) > nz(r.a)) w[0]++; else if (nz(r.a) > nz(r.h)) w[1]++; }
@@ -5351,10 +5361,60 @@ function routeCell(m, r) {
 }
 
 /* 선수 세부 기록 */
+/* KOVO가 경기별 박스스코어를 공시하지 않은 경기는 같은 대회의 공식 누적 기록을 그대로 쓴다(추정·합성 없음) */
+function tourPlayersOf(season, gg) {
+  var d = null;
+  if ((KD.fut || {})[season]) d = (KD.fut[season] || {})[gg] || null;
+  else if ((KD.cup || {})[season]) d = (KD.cup[season] || {})[gg] || null;
+  return (d && d.players) || [];
+}
+function gmTourPlayersHtml(g) {
+  var season = GM.season, gg = gameGender(g);
+  var all = tourPlayersOf(season, gg);
+  if (!all.length) return '';
+  var rows = all.filter(function (r) { return String(r[2]) === String(g.h) || String(r[2]) === String(g.a); });
+  if (!rows.length) return '';
+  var h = ['<div class="sec-head"><span class="t">대회 누적 선수 기록</span><span class="card-sub">KOVO 공식 · ' + rows.length + '명</span></div>'];
+  [[g.h, '홈'], [g.a, '원정']].forEach(function (side) {
+    var rs = rows.filter(function (r) { return String(r[2]) === String(side[0]); });
+    if (!rs.length) return;
+    rs.sort(function (a, b) { return nz(b[7]) - nz(a[7]); });
+    h.push('<div class="card-sub" style="margin:6px 0 4px">' + esc(teamName(side[0])) + ' · ' + rs.length + '명</div>');
+    h.push('<div class="tbl-wrap"><table class="data gm-ptbl"><thead><tr><th>선수</th><th>경기</th><th>세트</th><th>득점</th><th>공격<br>(성/시)</th><th>성공률</th>' +
+      '<th>블로킹<br>(성/시)</th><th>서브<br>(성/시)</th><th>디그<br>(성/시)</th><th>세트<br>(성/시)</th><th>리시브<br>(정확/시)</th><th>범실</th></tr></thead><tbody>');
+    rs.forEach(function (r) {
+      var pl = playerByCode(r[0]);
+      var nm = esc(r[1] || (pl && pl.n) || '—');
+      var tag = (pl && pl.dup) ? ' <span class="tag dup">동명</span>' : '';
+      h.push('<tr data-player="' + esc(r[0] || '') + '"><td class="nm">' + nm + tag + '</td>' +
+        '<td>' + num(r[5]) + '</td>' +
+        '<td>' + num(r[6]) + '</td>' +
+        '<td>' + num(r[7]) + '</td>' +
+        '<td>' + routeShort(r[8], r[9]) + '</td>' +
+        '<td>' + (isN(r[12]) ? f2(r[12]) : '·') + '</td>' +
+        '<td>' + routeShort(r[16], r[17]) + '</td>' +
+        '<td>' + routeShort(r[13], r[14]) + '</td>' +
+        '<td>' + routeShort(r[18], r[19]) + '</td>' +
+        '<td>' + routeShort(r[21], r[22]) + '</td>' +
+        '<td>' + routeShort(r[24], r[25]) + '</td>' +
+        '<td>' + num(r[27]) + '</td></tr>');
+    });
+    h.push('</tbody></table></div>');
+  });
+  return h.join('');
+}
 function gmPlayersHtml(data, g) {
   var players = data.players || [];
   if (!players.length) {
-    return '<div class="sec-head"><span class="t">선수별 세부 기록</span></div><div class="hint">선수 기록이 아직 공시되지 않았습니다' + (phaseOf(g) === 'sched' ? ' (경기 예정)' : '') + '.</div>';
+    var tn = GM.season;
+    var why = ((KD.fut || {})[tn] || (KD.cup || {})[tn])
+      ? '이 경기의 선수별 박스스코어는 KOVO 공식 API에 공시되지 않았습니다.'
+      : ('선수 기록이 아직 공시되지 않았습니다' + (phaseOf(g) === 'sched' ? ' (경기 예정)' : '') + '.');
+    var tour = gmTourPlayersHtml(g);
+    if (!tour) return '<div class="sec-head"><span class="t">선수별 세부 기록</span></div><div class="hint">' + why + '</div>';
+    return '<div class="sec-head"><span class="t">선수별 세부 기록</span></div>' +
+      '<div class="hint">' + why + '</div>' +
+      '<div class="mini-note">아래 표는 이 경기가 아니라 같은 대회의 KOVO 공식 누적 기록입니다(경기별 기록 미공시).</div>' + tour;
   }
   var colW = [128, 44, 40, 52, 50, 50, 46, 46, 44, 46, 44, 48, 78, 64, 52, 56, 58, 40];
   var colGroup = '<colgroup>' + colW.map(function (w) { return '<col style="width:' + w + 'px">'; }).join('') + '</colgroup>';
