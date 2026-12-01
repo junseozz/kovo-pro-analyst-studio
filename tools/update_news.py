@@ -122,10 +122,13 @@ def main():
         merged.append(it)
 
     def ts(x):
-        try:
-            return datetime.datetime.strptime((x.get("d") or "")[:25].strip(), "%a, %d %b %Y %H:%M:%S").timestamp()
-        except Exception:
-            return 0
+        s = (x.get("d") or "").strip()
+        for fmt, ln in (("%Y-%m-%d %H:%M", 16), ("%Y-%m-%d", 10), ("%a, %d %b %Y %H:%M:%S", 25)):
+            try:
+                return datetime.datetime.strptime(s[:ln].strip(), fmt).timestamp()
+            except Exception:
+                pass
+        return 0
     merged.sort(key=ts, reverse=True)
     cur["ext"] = merged[:600]
     kn = fetch_kovo()
