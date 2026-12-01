@@ -9,16 +9,17 @@ cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 STAMP="$(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M') KST"
+PY="$(command -v python3 || command -v python)"
 
-python -m pip install --quiet requests || echo "::warning::pip install requests 실패"
+"$PY" -m pip install --quiet requests || echo "::warning::pip install requests 실패"
 
 # 1회 동기화: KOVO 공식 일정·결과 → 뉴스 수집 → manifest 정합.
 # 공식 API 가 잠시 막혀도 뉴스·점검시각은 계속 갱신되도록 경고로 낮춘다.
 sync_once() {
-  python tools/auto_sync.py || echo "::warning::auto_sync.py 실패 — 기존 일정 유지"
-  python tools/update_news.py || echo "::warning::update_news.py 실패 — 기존 뉴스 유지"
-  python tools/verify_manifest.py --fix
-  python tools/verify_manifest.py   # 남은 불일치가 있으면 여기서 0이 아닌 종료코드가 된다
+  "$PY" tools/auto_sync.py || echo "::warning::auto_sync.py 실패 — 기존 일정 유지"
+  "$PY" tools/update_news.py || echo "::warning::update_news.py 실패 — 기존 뉴스 유지"
+  "$PY" tools/verify_manifest.py --fix
+  "$PY" tools/verify_manifest.py   # 남은 불일치가 있으면 여기서 0이 아닌 종료코드가 된다
 }
 
 status=0
