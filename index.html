@@ -1309,6 +1309,21 @@ table.setflow td.w{color:var(--primary-2)}
 .cd-tbl th,.cd-tbl td{padding:4px 1px;font-size:10.5px;white-space:nowrap;text-align:right;overflow:hidden;text-overflow:ellipsis}
 .cd-tbl th:first-child,.cd-tbl td:first-child{text-align:left;width:56px;word-break:keep-all}
 @media (max-width:360px){.cd-grid.four{grid-template-columns:repeat(3,1fr)}.cd-cell .cd-v{font-size:11.5px}}
+.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 2px}
+.rv-card{border:1px solid var(--border);border-radius:11px;background:var(--surface-2);padding:9px 10px;min-width:0}
+.rv-card.hl{border-color:var(--primary-line);background:var(--primary-soft)}
+.rv-grid .rv-card:only-child{grid-column:1/-1}
+.rv-card.hl .rv-v{color:var(--primary-2)}
+.rv-k{font-size:11px;color:var(--muted);line-height:1.4;word-break:keep-all}
+.rv-v{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.25;margin-top:2px}
+.rv-v .u{font-size:10.5px;color:var(--muted);margin-left:4px}
+.rv-s{font-size:10.5px;color:var(--faint);margin-top:2px;line-height:1.35}
+.rv-note{word-break:keep-all}
+.rv-tbl{table-layout:fixed}
+.rv-tbl th,.rv-tbl td{padding:6px 3px}
+.rv-tbl th:first-child,.rv-tbl td:first-child{width:38%}
+table.data.rv-tbl td.nm{word-break:keep-all;overflow-wrap:break-word}
+.rv-tbl th .d,.rv-tbl td .d{display:block;font-size:9.5px;color:var(--muted);line-height:1.4;white-space:normal;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1385,7 +1400,7 @@ table.setflow td.w{color:var(--primary-2)}
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.6.0 (KOVO 공식 API 실측 데이터) */
+/* KOVO PRO ANALYST STUDIO — v2.7.0 (KOVO 공식 API 실측 데이터) */
 var KD = JSON.parse(document.getElementById('kovo-data').textContent);
 var OWNER = 'junseozz', REPO = 'kovo-pro-analyst-studio', BRANCH = 'main';
 var CHECK_KEY = 'kovo_sync_checked_at';
@@ -1759,6 +1774,16 @@ function raceProb(need, p) {
   }
   return s;
 }
+/* 매치 승리 확률: 3세트 선취 경쟁 — 양 팀이 각각 필요한 세트 수를 함께 센다 */
+function raceWin(needH, needA, p) {
+  if (needH <= 0) return 1;
+  if (needA <= 0) return 0;
+  var q = 1 - p, s = 0;
+  for (var j = 0; j < needA; j++) {
+    s += binom(needH + j - 1, j) * Math.pow(p, needH) * Math.pow(q, j);
+  }
+  return s;
+}
 function binom(n, k) {
   var r = 1;
   for (var i = 1; i <= k; i++) r = r * (n - k + i) / i;
@@ -1774,9 +1799,9 @@ function matchProb(pHome, setsH, setsA, curH, curA, setNo) {
     var target = (setNo >= 5) ? 15 : 25;
     var q = solveQ(pHome, target);
     var pCur = setWinProb(curH, curA, target, q);
-    return pCur * raceProb(needH - 1, pHome) + (1 - pCur) * raceProb(needH, pHome);
+    return pCur * raceWin(needH - 1, needA, pHome) + (1 - pCur) * raceWin(needH, needA - 1, pHome);
   }
-  return raceProb(needH, pHome);
+  return raceWin(needH, needA, pHome);
 }
 
 /* ---------- SVG 차트 (막대 없음: 꺾은선) ---------- */
@@ -1842,7 +1867,9 @@ function lineChart(series, opt) {
         var k = i;
         var an2 = (i === 0 && s.pts.length > 1) ? 'start' : ((i === s.pts.length - 1 && s.pts.length > 1) ? 'end' : 'middle');
         var lx0 = X(i) + (an2 === 'start' ? 3 : (an2 === 'end' ? -3 : 0));
-        (cols[k] = cols[k] || []).push({ x: lx0, y: Y(p) - 7, t: vfmt(p, dec) + (s.suffix || opt.suffix || ''), c: s.color, dim: s.dim, an: an2 });
+        var ly0 = Y(p) - 7;
+        if (ly0 < pad.t + 9) ly0 = Y(p) + 13;
+        (cols[k] = cols[k] || []).push({ x: lx0, y: ly0, t: vfmt(p, dec) + (s.suffix || opt.suffix || ''), c: s.color, dim: s.dim, an: an2 });
       });
     });
     var top = pad.t + 8, bottom = H - pad.b - 1;
@@ -5298,6 +5325,7 @@ function gmFlowHtml(g, season) {
   if (isN(pH)) {
     var valid = rows.filter(function (r) { return isN(r.p); });
     if (valid.length) {
+      if (ph === 'live') h.push(gmRevHtml(g, pH, w, o));
       h.push('<div class="sec-head"><span class="t">' + (ph === 'live' ? '실시간 기대 승률 변화' : '세트별 기대 승률 변화') + '</span><span class="card-sub">양팀 %</span></div>');
       h.push(lineChart([
         { name: hn, color: colorOf(0), pts: valid.map(function (r) { return r.p; }) },
@@ -5310,6 +5338,86 @@ function gmFlowHtml(g, season) {
       h.push('</tbody></table></div><div class="mini-note">세트 승률 결합 모델값 · 공식 지표 아님</div>');
     }
   }
+  return h.join('');
+}
+
+/* ---------- 경기 중 역전 가능성 · 승률 변화 예측 (앱의 세트·매치 승률 모델을 그대로 사용) ---------- */
+function gmRevHtml(g, pH, w, o) {
+  if (!isN(pH) || !o || !o.sets) return '';
+  var wH = w[0], wA = w[1];
+  if (wH >= 3 || wA >= 3) return '';
+  var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
+  var setNo = wH + wA + 1, target = setNo >= 5 ? 15 : 25;
+  var cur = (o.cur >= 0 && o.sets[o.cur]) ? o.sets[o.cur] : null;
+  var inSet = !!(cur && isN(cur[0]) && isN(cur[1]));
+  var cH = inSet ? cur[0] : 0, cA = inSet ? cur[1] : 0;
+  var q = solveQ(pH, target);
+  var pNow = inSet ? matchProb(pH, wH, wA, cH, cA, setNo) : matchProb(pH, wH, wA, null, null, 0);
+  var sNow = inSet ? setWinProb(cH, cA, target, q) : pH;
+  if (!isN(pNow) || !isN(sNow)) return '';
+  var pSetH = matchProb(pH, wH + 1, wA, null, null, 0), pSetA = matchProb(pH, wH, wA + 1, null, null, 0);
+  var p2H = inSet ? matchProb(pH, wH, wA, cH + 2, cA, setNo) : null;
+  var p2A = inSet ? matchProb(pH, wH, wA, cH, cA + 2, setNo) : null;
+  var s2H = inSet ? setWinProb(cH + 2, cA, target, q) : null;
+  var s2A = inSet ? setWinProb(cH, cA + 2, target, q) : null;
+  function pc(v) { return (v * 100).toFixed(1) + '%'; }
+  function dl(v, base) { var d = (v - base) * 100; return (d > 0 ? '+' : (d < 0 ? '-' : '±')) + Math.abs(d).toFixed(1) + '%p'; }
+  function cell(v, base, extra) {
+    return '<td>' + pc(v) + '<span class="d">' + dl(v, base) + '</span>' + (extra ? '<span class="d">' + extra + '</span>' : '') + '</td>';
+  }
+  var setLead = wH > wA ? 0 : (wA > wH ? 1 : -1);
+  var curLead = inSet ? (cH > cA ? 0 : (cA > cH ? 1 : -1)) : -1;
+  var setWord = inSet ? '이 세트' : '다음 세트';
+  var h = [];
+  h.push('<div class="sec-head"><span class="t">역전 가능성 · 승률 변화 예측</span><span class="card-sub">세트 ' + wH + '-' + wA +
+    (setLead === 0 ? ' · ' + esc(hn) + ' 리드' : (setLead === 1 ? ' · ' + esc(an) + ' 리드' : ' · 동점')) +
+    (inSet ? ' · ' + setNo + '세트 ' + cH + '-' + cA : ' · 세트 간 휴식') + '</span></div>');
+  h.push('<div class="rv-grid">');
+  if (setLead >= 0) {
+    var trailN = setLead === 0 ? an : hn;
+    var trailP = setLead === 0 ? 1 - pNow : pNow;
+    var needN = 3 - (setLead === 0 ? wA : wH);
+    h.push('<div class="rv-card hl"><div class="rv-k">' + esc(trailN) + ' 경기 역전승 가능성</div>' +
+      '<div class="rv-v">' + pc(trailP) + '<span class="u">매치 승률</span></div>' +
+      '<div class="rv-s">세트 ' + wH + '-' + wA + ' 열세 · ' + needN + '세트 필요</div></div>');
+  } else if (curLead < 0) {
+    h.push('<div class="rv-card hl"><div class="rv-k">세트 스코어 동점 · 매치 승률</div>' +
+      '<div class="rv-v">' + pc(pNow) + ' : ' + pc(1 - pNow) + '</div>' +
+      '<div class="rv-s">' + (inSet ? '세트 · 현재 세트 모두 동점' : '다음 세트가 흐름을 가릅니다') + '</div></div>');
+  }
+  if (inSet && curLead >= 0) {
+    var sTrailN = curLead === 0 ? an : hn;
+    var sTrailP = curLead === 0 ? 1 - sNow : sNow;
+    h.push('<div class="rv-card' + (setLead >= 0 ? '' : ' hl') + '"><div class="rv-k">' + esc(sTrailN) + ' ' + setNo + '세트 역전 가능성</div>' +
+      '<div class="rv-v">' + pc(sTrailP) + '<span class="u">세트 승률</span></div>' +
+      '<div class="rv-s">현재 ' + cH + '-' + cA + ' · ' + target + '점제</div></div>');
+  }
+  h.push('</div>');
+  if (setLead >= 0) {
+    var tN = setLead === 0 ? an : hn, tP = setLead === 0 ? 1 - pNow : pNow;
+    var tWin = setLead === 0 ? 1 - pSetA : pSetH;
+    var tLose = setLead === 0 ? 1 - pSetH : pSetA;
+    h.push('<div class="mini-note rv-note">' + esc(tN) + '가 ' + setWord + '를 가져가면 매치 승률 ' + pc(tP) + ' → ' +
+      pc(tWin) + ' (' + dl(tWin, tP) + '), 내주면 ' + pc(tLose) + '.</div>');
+  } else if (curLead >= 0) {
+    var t2 = curLead === 0 ? an : hn, t2P = curLead === 0 ? 1 - pNow : pNow;
+    var t2Win = curLead === 0 ? 1 - pSetA : pSetH;
+    h.push('<div class="mini-note rv-note">' + esc(t2) + '가 ' + setWord + '를 가져가면 매치 승률 ' + pc(t2P) + ' → ' +
+      pc(t2Win) + ' (' + dl(t2Win, t2P) + ').</div>');
+  }
+  h.push('<div class="sec-head" style="margin-top:10px"><span class="t">시나리오별 매치 승률</span><span class="card-sub">현재 대비 증감</span></div>');
+  h.push('<div class="tbl-wrap"><table class="data dense rv-tbl"><thead><tr><th>시나리오</th>' +
+    '<th>홈<span class="d">' + esc(hn) + '</span></th><th>원정<span class="d">' + esc(an) + '</span></th></tr></thead><tbody>');
+  h.push('<tr><td class="nm">현재</td><td>' + pc(pNow) + '<span class="d">기준</span></td><td>' + pc(1 - pNow) + '<span class="d">기준</span></td></tr>');
+  h.push('<tr><td class="nm">' + esc(hn) + ' ' + setWord + ' 승리</td>' + cell(pSetH, pNow) + cell(1 - pSetH, 1 - pNow) + '</tr>');
+  h.push('<tr><td class="nm">' + esc(an) + ' ' + setWord + ' 승리</td>' + cell(pSetA, pNow) + cell(1 - pSetA, 1 - pNow) + '</tr>');
+  if (inSet) {
+    h.push('<tr><td class="nm">' + esc(hn) + ' 다음 2점 연속</td>' + cell(p2H, pNow, '세트 ' + pc(s2H) + ' ' + dl(s2H, sNow)) +
+      cell(1 - p2H, 1 - pNow, '세트 ' + pc(1 - s2H) + ' ' + dl(1 - s2H, 1 - sNow)) + '</tr>');
+    h.push('<tr><td class="nm">' + esc(an) + ' 다음 2점 연속</td>' + cell(p2A, pNow, '세트 ' + pc(s2A) + ' ' + dl(s2A, sNow)) +
+      cell(1 - p2A, 1 - pNow, '세트 ' + pc(1 - s2A) + ' ' + dl(1 - s2A, 1 - sNow)) + '</tr>');
+  }
+  h.push('</tbody></table></div>');
   return h.join('');
 }
 
