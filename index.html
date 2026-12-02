@@ -1411,6 +1411,14 @@ function photoOf(p) {
   if (code && EMBEDDED_PHOTOS[String(code)]) return EMBEDDED_PHOTOS[String(code)];
   return (typeof p === 'object' && p.img) ? p.img : '';
 }
+window._imgPh = function (el, init, cls) {
+  try {
+    var d = document.createElement(cls.indexOf('entry-ph') >= 0 || cls.indexOf('t3-ph') >= 0 ? 'span' : 'div');
+    d.className = cls;
+    d.textContent = init || '?';
+    if (el && el.parentNode) el.parentNode.replaceChild(d, el);
+  } catch (e) { if (el) el.style.display = 'none'; }
+};
 var OWNER = 'junseozz', REPO = 'kovo-pro-analyst-studio', BRANCH = 'main';
 var CHECK_KEY = 'kovo_sync_checked_at';
 /* 기본값은 KOVO 공식 API·GitHub. 점검/미러용으로만 window.KOVO_API_BASE·KOVO_GH_* 로 바꿀 수 있다. */
@@ -3455,7 +3463,7 @@ function renderPlayers() {
     var nation = p.nat && p.nat !== '한국' ? '<span class="tag ' + (/아시아|일본|중국|태국|대만|필리핀|베트남|인도네시아|이란|카타르/.test(p.nat) ? 'asia' : 'foreign') + '">' + esc(p.nat) + '</span>' : '';
     var dupInfo = p.dup ? [p.birth || '생년 미공시', p.hs || '출신교 미공시', r[PR.tsname] || p.tn || '', '#' + num(r[PR.bnum])].join(' · ') : '';
     h.push('<div class="p-row" data-player="' + esc(r[PR.pcode]) + '">' +
-      (photoOf(p) ? '<img class="p-photo" src="' + esc(photoOf(p)) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=\\"p-photo ph\\">' + esc(String(r[PR.pname]).slice(0, 1)) + '</div>\'">' : '<div class="p-photo ph">' + esc(String(r[PR.pname]).slice(0, 1)) + '</div>') +
+      (photoOf(p) ? '<img class="p-photo" src="' + esc(photoOf(p)) + '" alt="" loading="lazy" onerror="_imgPh(this,\'' + esc(String(r[PR.pname]).slice(0, 1)) + '\',\'p-photo ph\')">' : '<div class="p-photo ph">' + esc(String(r[PR.pname]).slice(0, 1)) + '</div>') +
       '<div class="p-main"><div class="p-name">' + esc(r[PR.pname]) + ' <span class="num">#' + num(r[PR.bnum]) + '</span>' + nation +
       (p.dup ? ' <span class="tag dup">동명</span>' : '') + (p.st && p.st !== 'active' ? ' ' + statusBadge(p) : '') + '</div>' +
       '<div class="p-sub">' + esc(r[PR.tsname]) + ' · ' + posKo(p.pos) + ' · ' + (p.birth ? p.birth.slice(0, 4) + '년 · ' + ageText(p.birth, {short:1}) : '생년 미공시') +
@@ -3521,7 +3529,7 @@ function openPlayer(pcode) {
 
   /* 1. 프로필 (간결) */
   h.push('<div class="p-hero">' +
-    (photoOf(p) ? '<img src="' + esc(photoOf(p)) + '" alt="" onerror="this.outerHTML=\'<div class=\\"ph2\\">' + esc(String(name || '?').slice(0, 1)) + '</div>\'">' : '<div class="ph2">' + esc(String(name || '?').slice(0, 1)) + '</div>') +
+    (photoOf(p) ? '<img src="' + esc(photoOf(p)) + '" alt="" onerror="_imgPh(this,\'' + esc(String(name || '?').slice(0, 1)) + '\',\'ph2\')">' : '<div class="ph2">' + esc(String(name || '?').slice(0, 1)) + '</div>') +
     '<div class="pi"><div class="pn">' + esc(name) + ' <span class="num" style="font-size:12px;color:var(--muted)">#' + num(p ? p.no : r[PR.bnum]) + '</span> ' + (p ? statusBadge(p) : '') + '</div>' +
     '<div class="pm">' + emblem(teamCode, 'sm') + ' ' + esc(p && p.tn ? p.tn : teamName(teamCode)) + ' · ' + posKo(p ? p.pos : '') + '</div>' +
     '<div class="pm">' + (p && p.birth ? esc(p.birth) + ' · ' + ageText(p.birth) : '생년월일 미공시') + (p && p.h ? ' · ' + num(p.h) + 'cm' : '') + (p && p.w ? ' ' + num(p.w) + 'kg' : '') + (p && p.nat ? ' · ' + esc(p.nat) : '') + '</div>' +
@@ -5032,7 +5040,7 @@ function gmEntryHtml(data, g) {
       var img = photoOf(po) || photoOf(p.pcode) || '';
       h.push('<tr' + (p.pcode ? ' data-player="' + esc(p.pcode) + '"' : '') + '>' +
         '<td class="c-no">' + num(p.bnum) + '</td>' +
-        '<td class="c-nm">' + (img ? '<img class="entry-ph" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="entry-ph ph">' + esc(String(p.pname).slice(0, 1)) + '</span>') +
+        '<td class="c-nm">' + (img ? '<img class="entry-ph" src="' + esc(img) + '" alt="" loading="lazy" onerror="_imgPh(this,\'' + esc(String(p.pname).slice(0, 1)) + '\',\'entry-ph ph\')">' : '<span class="entry-ph ph">' + esc(String(p.pname).slice(0, 1)) + '</span>') +
         '<span class="en">' + esc(p.pname) + '</span>' + (String(p.cap) === '1' ? ' <span class="tag">주장</span>' : '') + '</td>' +
         '<td class="c-pos">' + esc(posShort(p.pos || p.position || '')) + '</td>' +
         '<td class="c-pt">' + num(p.point) + '</td>' +
@@ -6102,7 +6110,7 @@ function renderTeams() {
     squad.forEach(function (r) {
       var pc = r[PR.pcode], p = playerByCode(pc) || {};
       var has = (r[PR.g] || 0) + (r[PR.s] || 0) > 0;
-      h.push('<div class="p-row" data-player="' + esc(pc) + '">' + (photoOf(p) ? '<img class="p-photo" src="' + esc(photoOf(p)) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=\\"p-photo ph\\">' + esc(String(p.n || '?').slice(0, 1)) + '</div>\'">' : '<div class="p-photo ph">' + esc(String(p.n || '?').slice(0, 1)) + '</div>') +
+      h.push('<div class="p-row" data-player="' + esc(pc) + '">' + (photoOf(p) ? '<img class="p-photo" src="' + esc(photoOf(p)) + '" alt="" loading="lazy" onerror="_imgPh(this,\'' + esc(String(p.n || '?').slice(0, 1)) + '\',\'p-photo ph\')">' : '<div class="p-photo ph">' + esc(String(p.n || '?').slice(0, 1)) + '</div>') +
         '<div class="p-main"><div class="p-name">' + esc(p.n || '—') + ' <span class="num">#' + num(p.no) + '</span>' + (p.dup ? ' <span class="tag dup">동명</span>' : '') + '</div>' +
         '<div class="p-sub">' + posKo(p.pos) + ' · ' + (p.birth ? p.birth + ' · ' + ageText(p.birth, {short:1}) : '생년 미공시') + (p.dup && p.hs ? ' · ' + esc(p.hs) : '') + ' · ' + (has ? num(r[PR.g]) + '경기 ' + num(r[PR.point]) + '득점' : '이번 시즌 출전 기록 없음') + '</div></div>' +
         '<div class="p-stat"><div class="small">' + (has ? ((r[PR.att] || 0) > 0 ? '공격 ' + f2(r[PR.atsp]) + '%' : '공격 시도 없음') : (p.nat && p.nat !== '한국' ? esc(p.nat) : '등록')) + '</div></div></div>');
@@ -6224,7 +6232,7 @@ function renderTeams() {
         var p = playerByCode(x.r[PR.pcode]) || {};
         var nm = p.n || x.r[PR.pname];
         h.push('<div class="t3-row" data-player="' + esc(x.r[PR.pcode]) + '">' +
-          (photoOf(p) ? '<img class="t3-ph" src="' + esc(photoOf(p)) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=\\"t3-ph ph\\">' + esc(String(nm).slice(0, 1)) + '</span>\'">' : '<span class="t3-ph ph">' + esc(String(nm).slice(0, 1)) + '</span>') +
+          (photoOf(p) ? '<img class="t3-ph" src="' + esc(photoOf(p)) + '" alt="" loading="lazy" onerror="_imgPh(this,\'' + esc(String(nm).slice(0, 1)) + '\',\'t3-ph ph\')">' : '<span class="t3-ph ph">' + esc(String(nm).slice(0, 1)) + '</span>') +
           '<span class="t3-rk">' + (i + 1) + '</span><span class="t3-nm">' + esc(nm) + '</span>' +
           '<span class="t3-v">' + x.v.toFixed(d[3]) + d[2] + '</span></div>');
       });
