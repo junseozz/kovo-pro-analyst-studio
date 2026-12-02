@@ -1499,9 +1499,13 @@ var PR = {
 };
 var PMAP = {};
 /* KOVO 공식 선수 상세(players/{pcode})에는 있으나 내장 선수 목록(KD.players)에 없는 선수.
-   퓨처스 대회 누적 명단에 나오는 선수 중 사진·포지션·등번호가 비어 있던 5명을
-   2026-12-02 KOVO 공식 API 응답 그대로 보강한다(추정·대체 사진 없음). */
+   퓨처스 대회 누적 명단에 나오는 선수 중 사진·포지션·등번호가 비어 있던 선수들을
+   2026-12-02 KOVO 공식 API 응답 그대로 보강한다(추정·대체 사진 없음).
+   문성준·석진욱은 API 상세의 사진 필드가 비어 있었지만 KOVO 공식 CDN에 해당 선수 코드의
+   사진 파일(webp·nukki)이 있어 그것을 그대로 쓴다. */
 var PEXTRA = {
+  '0000006': { p: '0000006', n: '문성준', t: '1001', tn: '대한항공', pos: 'As', no: 103, birth: '1980-02-02', nat: '한국', h: 195, w: 90, school: '동해광희중 / 동해광희고 / 홍익대학교', img: 'https://cdn.kovo.co.kr/kovo-prod/player/webp/0000006.webp', pextra: 1 },
+  '0000028': { p: '0000028', n: '석진욱', t: '1002', tn: '삼성화재', pos: 'OH', no: 14, birth: '1976-12-05', nat: '한국', h: 186, w: 82, school: '인하부중 / 인하부고 / 한양대', img: 'https://cdn.kovo.co.kr/kovo-prod/player/webp/0000028.webp', pextra: 1 },
   '1000584': { p: '1000584', n: '김영태', t: '1001', tn: '대한항공', pos: 'MB', no: 27, birth: '2002-06-04', nat: '한국', h: 194, w: 84, school: '순천대석초 / 순천팔마중 / 경북사대부고 / 경희대', img: 'https://cdn.kovo.co.kr/kovo-prod/player/webp/1000584.webp', pextra: 1 },
   '1000579': { p: '1000579', n: '강건희', t: '1009', tn: '우리카드', pos: 'MB', no: 21, birth: '2003-03-02', nat: '한국', h: 198, w: 88, school: '학산초 / 인하사대부중 / 인하사대부고 / 명지대', img: 'https://cdn.kovo.co.kr/kovo-prod/player/webp/1000579.webp', pextra: 1 },
   '1000474': { p: '1000474', n: '진욱재', t: '1008', tn: 'OK저축은행', pos: 'MB', no: 21, birth: '2001-10-04', nat: '한국', h: 195, w: 85, school: '송산고 / 조선대', img: 'https://cdn.kovo.co.kr/kovo-prod/player/webp/1000474.webp', pextra: 1 },
