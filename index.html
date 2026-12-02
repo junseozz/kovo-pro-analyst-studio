@@ -194,6 +194,9 @@ table.gm-ptbl th:first-child,table.gm-ptbl td:first-child{position:sticky;left:0
 table.gm-ptbl th:first-child{z-index:3}
 table.gm-ptbl th:nth-child(2),table.gm-ptbl td:nth-child(2){text-align:center}
 table.gm-ptbl td.nm{max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.gm-ptbl td.nm .entry-ph{margin-right:4px}
+table.gm-ptbl td.nm .pmeta{font-size:9.5px;color:var(--muted);margin-left:4px}
+table.entry-tbl th{white-space:nowrap}
 table.gm-ptbl td.nm .rk-sub{white-space:normal;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
 table.data tr:last-child td{border-bottom:none}
 table.data td.pos{color:var(--up)}
@@ -1495,6 +1498,16 @@ var PR = {
   bsp: 52, ssp: 53, dsp: 54, setsp: 55, rsp: 56, sasp: 57
 };
 var PMAP = {};
+/* KOVO 공식 선수 상세(players/{pcode})에는 있으나 내장 선수 목록(KD.players)에 없는 선수.
+   퓨처스 대회 누적 명단에 나오는 선수 중 사진·포지션·등번호가 비어 있던 5명을
+   2026-12-02 KOVO 공식 API 응답 그대로 보강한다(추정·대체 사진 없음). */
+var PEXTRA = {
+  '1000584': { p: '1000584', n: '김영태', t: '1001', tn: '대한항공', pos: 'MB', no: 27, birth: '2002-06-04', nat: '한국', h: 194, w: 84, school: '순천대석초 / 순천팔마중 / 경북사대부고 / 경희대', img: 'https://cdn.kovo.co.kr/kovo-prod/player/webp/1000584.webp', pextra: 1 },
+  '1000579': { p: '1000579', n: '강건희', t: '1009', tn: '우리카드', pos: 'MB', no: 21, birth: '2003-03-02', nat: '한국', h: 198, w: 88, school: '학산초 / 인하사대부중 / 인하사대부고 / 명지대', img: 'https://cdn.kovo.co.kr/kovo-prod/player/webp/1000579.webp', pextra: 1 },
+  '1000474': { p: '1000474', n: '진욱재', t: '1008', tn: 'OK저축은행', pos: 'MB', no: 21, birth: '2001-10-04', nat: '한국', h: 195, w: 85, school: '송산고 / 조선대', img: 'https://cdn.kovo.co.kr/kovo-prod/player/webp/1000474.webp', pextra: 1 },
+  '0002137': { p: '0002137', n: '이창윤', t: '1008', tn: 'OK저축은행', pos: 'S', no: 21, birth: '1998-01-16', nat: '한국', h: 187, w: 80, school: '경남과기대', img: 'https://cdn.kovo.co.kr/kovo-dev/player/nukki/0002137_nukki.png', pextra: 1 },
+  '1000071': { p: '1000071', n: '이현승', t: '1002', tn: '삼성화재', pos: 'OH', no: null, birth: '1995-04-08', nat: '한국', h: 192, w: 87, school: '가야초 / 동래중 / 동성고 / 경성대', img: 'https://cdn.kovo.co.kr/kovo-dev/player/nukki/1000071_nukki.png', pextra: 1 }
+};
 function reindexPlayers() { PMAP = {}; (KD.players || []).forEach(function (p) { PMAP[p.p] = p; }); }
 reindexPlayers();
 var ROSTER = {};
@@ -1504,6 +1517,8 @@ function prRows(sc, g) { return ((KD.pr || {})[sc || S.season] || {})[g || S.gen
 function stdRows(sc, g) { return ((KD.std || {})[sc || S.season] || {})[g || S.gender] || []; }
 function schedRows(sc, g) { return ((KD.sch || {})[sc || S.season] || {})[g || S.gender] || []; }
 function playerByCode(pc) { return PMAP[pc] || null; }
+/* 선수 상세 조회 + 공식 API 보강분(PEXTRA). 프로필·경기 상세에서만 쓴다. */
+function pInfo(pc) { return PMAP[pc] || PEXTRA[pc] || null; }
 function statOf(pc, sc) {
   var rows = prRows(sc, S.gender);
   for (var i = 0; i < rows.length; i++) if (String(rows[i][0]) === String(pc)) return rows[i];
@@ -3485,7 +3500,7 @@ function teamPointTotal(code, sc) {
 }
 
 function openPlayer(pcode) {
-  var p = playerByCode(pcode);
+  var p = pInfo(pcode);
   var r = statOf(pcode);
   if (!p && !r) return;
   var name = p ? p.n : r[PR.pname];
@@ -3504,7 +3519,7 @@ function openPlayer(pcode) {
   /* 1. 프로필 (간결) */
   h.push('<div class="p-hero">' +
     (p && p.img ? '<img src="' + esc(p.img) + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="ph2">' + esc(String(name || '?').slice(0, 1)) + '</div>') +
-    '<div class="pi"><div class="pn">' + esc(name) + ' <span class="num" style="font-size:12px;color:var(--muted)">#' + num(p ? p.no : r[PR.bnum]) + '</span> ' + (p ? statusBadge(p) : '') + '</div>' +
+    '<div class="pi"><div class="pn">' + esc(name) + ' <span class="num" style="font-size:12px;color:var(--muted)">#' + num(p ? p.no : r[PR.bnum]) + '</span> ' + (p && !p.pextra ? statusBadge(p) : '') + '</div>' +
     '<div class="pm">' + emblem(teamCode, 'sm') + ' ' + esc(p && p.tn ? p.tn : teamName(teamCode)) + ' · ' + posKo(p ? p.pos : '') + '</div>' +
     '<div class="pm">' + (p && p.birth ? esc(p.birth) + ' · ' + ageText(p.birth) : '생년월일 미공시') + (p && p.h ? ' · ' + num(p.h) + 'cm' : '') + (p && p.w ? ' ' + num(p.w) + 'kg' : '') + (p && p.nat ? ' · ' + esc(p.nat) : '') + '</div>' +
     '<div class="pm">출신교 ' + esc((p && p.school) || '미공시') + '</div>' +
@@ -5001,33 +5016,76 @@ function teamRec(src, code) {
 
 
 /* ---------- 양팀 엔트리 (공식 공개분만 · 추정 없음) ---------- */
+/* 엔트리 표 한 벌 — 경기 박스스코어와 대회 누적 기록이 같은 모양으로 나오게 한다 */
+function entryTableHtml(rows, byPoint) {
+  if (byPoint) rows.sort(function (a, b) { return (nz(b.point) - nz(a.point)) || String(a.pname).localeCompare(String(b.pname)); });
+  else rows.sort(function (a, b) { return ((Number(a.no) || 999) - (Number(b.no) || 999)) || String(a.pname).localeCompare(String(b.pname)); });
+  var h = ['<div class="entry-scroll"><table class="entry-tbl"><thead><tr><th class="c-no">#</th><th>선수</th><th class="c-pos">포지션</th><th class="c-pt">득점</th><th class="c-at">공격</th></tr></thead><tbody>'];
+  rows.forEach(function (p) {
+    var img = p.img || '';
+    h.push('<tr' + (p.pcode ? ' data-player="' + esc(p.pcode) + '"' : '') + '>' +
+      '<td class="c-no">' + (isN(p.no) ? num(p.no) : '·') + '</td>' +
+      '<td class="c-nm">' + (img ? '<img class="entry-ph" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="entry-ph ph">' + esc(String(p.pname || '?').slice(0, 1)) + '</span>') +
+      '<span class="en">' + esc(p.pname) + '</span>' + (String(p.cap) === '1' ? ' <span class="tag">주장</span>' : '') + '</td>' +
+      '<td class="c-pos">' + (p.pos ? esc(posShort(p.pos)) : '·') + '</td>' +
+      '<td class="c-pt">' + (isN(p.point) ? num(p.point) : '·') + '</td>' +
+      '<td class="c-at">' + (isN(p.at) ? f2(p.at) + '%' : '·') + '</td></tr>');
+  });
+  h.push('</tbody></table></div>');
+  return h.join('');
+}
+/* 퓨처스처럼 경기별 박스스코어가 공시되지 않은 대회 — 같은 대회의 KOVO 공식 누적 명단을 양팀 엔트리로 쓴다 */
+function gmTourEntryRows(g) {
+  var season = GM.season;
+  if (!((KD.fut || {})[season])) return null;
+  var all = tourPlayersOf(season, gameGender(g));
+  if (!all.length) return null;
+  var out = {};
+  [g.h, g.a].forEach(function (tcode) {
+    out[tcode] = all.filter(function (r) { return String(r[2]) === String(tcode); }).map(function (r) {
+      var pl = pInfo(r[0]) || {};
+      return { pcode: r[0], pname: r[1] || pl.n || '', img: pl.img || '', no: (isN(pl.no) && pl.no > 0) ? pl.no : null,
+               pos: pl.pos || '', point: isN(r[7]) ? r[7] : null, at: isN(r[12]) ? r[12] : null };
+    });
+  });
+  if (!out[g.h].length && !out[g.a].length) return null;
+  return out;
+}
 function gmEntryHtml(data, g) {
   var ps = (data.players || []).filter(function (p) { return p && p.pname; });
   var h = [];
   /* 경기 전에는 KOVO 공식 API가 엔트리를 내려주지 않는다(실측 확인). 공식 명단이 있는 경기만 표시한다. */
-  if (!ps.length) return '';
+  if (!ps.length) {
+    /* 퓨처스: 경기별 박스스코어 미공시 → 대회 누적 명단으로 양팀 엔트리(사진·등번호·포지션·득점·공격%) */
+    var tour = gmTourEntryRows(g);
+    if (!tour) return '';
+    var tn = (tour[g.h] || []).length + (tour[g.a] || []).length;
+    h.push('<div class="sec-head"><span class="t">양팀 엔트리</span><span class="card-sub">KOVO 공식 대회 누적 · ' + tn + '명 (경기별 기록 미공시)</span></div>');
+    h.push('<div class="entry-grid">');
+    [g.h, g.a].forEach(function (code) {
+      var rows = tour[code] || [];
+      h.push('<div class="entry-card"><div class="et-head">' + emblem(code, 'sm') + '<span>' + esc(teamName(code)) + '</span><span class="et-n">' + rows.length + '명</span></div>');
+      if (!rows.length) { h.push('<div class="hint">공식 엔트리 미공시</div></div>'); return; }
+      h.push(entryTableHtml(rows, true) + '</div>');
+    });
+    h.push('</div>');
+    return h.join('');
+  }
   var groups = [[g.h, ps.filter(function (p) { return String(p.tcode) === String(g.h); })],
                 [g.a, ps.filter(function (p) { return String(p.tcode) === String(g.a); })]];
   h.push('<div class="sec-head"><span class="t">양팀 엔트리</span><span class="card-sub">KOVO 공식 · ' + ps.length + '명</span></div>');
   h.push('<div class="entry-grid">');
   groups.forEach(function (gr) {
-    var code = gr[0], rows = gr[1];
+    var code = gr[0];
+    var rows = gr[1].map(function (p) {
+      var po = pInfo(p.pcode) || {};
+      return { pcode: p.pcode, pname: p.pname, img: po.img || '', no: isN(p.bnum) ? p.bnum : null,
+               pos: p.pos || p.position || '', point: p.point,
+               at: (isN(p.att) && p.att > 0) ? (p.atsp != null ? p.atsp : pct(p.ats, p.att)) : null, cap: p.cap };
+    });
     h.push('<div class="entry-card"><div class="et-head">' + emblem(code, 'sm') + '<span>' + esc(teamName(code)) + '</span><span class="et-n">' + rows.length + '명</span></div>');
     if (!rows.length) { h.push('<div class="hint">공식 엔트리 미공시</div></div>'); return; }
-    rows.sort(function (a, b) { return ((Number(a.bnum) || 999) - (Number(b.bnum) || 999)) || String(a.pname).localeCompare(String(b.pname)); });
-    h.push('<div class="entry-scroll"><table class="entry-tbl"><thead><tr><th class="c-no">#</th><th>선수</th><th class="c-pos">포지션</th><th class="c-pt">득점</th><th class="c-at">공격</th></tr></thead><tbody>');
-    rows.forEach(function (p) {
-      var po = playerByCode(p.pcode) || {};
-      var img = po.img || '';
-      h.push('<tr' + (p.pcode ? ' data-player="' + esc(p.pcode) + '"' : '') + '>' +
-        '<td class="c-no">' + num(p.bnum) + '</td>' +
-        '<td class="c-nm">' + (img ? '<img class="entry-ph" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="entry-ph ph">' + esc(String(p.pname).slice(0, 1)) + '</span>') +
-        '<span class="en">' + esc(p.pname) + '</span>' + (String(p.cap) === '1' ? ' <span class="tag">주장</span>' : '') + '</td>' +
-        '<td class="c-pos">' + esc(posShort(p.pos || p.position || '')) + '</td>' +
-        '<td class="c-pt">' + num(p.point) + '</td>' +
-        '<td class="c-at">' + (isN(p.att) && p.att > 0 ? f2(pct(p.att, 1) ? (p.atsp != null ? p.atsp : pct(p.ats, p.att)) : p.atsp) + '%' : '·') + '</td></tr>');
-    });
-    h.push('</tbody></table></div></div>');
+    h.push(entryTableHtml(rows, false) + '</div>');
   });
   h.push('</div><div class="mini-note">KOVO 공식 경기 상세(player)에 공시된 실제 출전 엔트리입니다.</div>');
   return h.join('');
@@ -5483,18 +5541,27 @@ function gmTourPlayersHtml(g) {
   var rows = all.filter(function (r) { return String(r[2]) === String(g.h) || String(r[2]) === String(g.a); });
   if (!rows.length) return '';
   var h = ['<div class="sec-head"><span class="t">대회 누적 선수 기록</span><span class="card-sub">KOVO 공식 · ' + rows.length + '명</span></div>'];
+  /* 선수 칸에 사진·등번호·포지션이 들어가도록 이름 칸을 넓힌 고정 폭 */
+  var tourColW = [152, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 72];
+  var tourColGroup = '<colgroup>' + tourColW.map(function (w) { return '<col style="width:' + w + 'px">'; }).join('') + '</colgroup>';
   [[g.h, '홈'], [g.a, '원정']].forEach(function (side) {
     var rs = rows.filter(function (r) { return String(r[2]) === String(side[0]); });
     if (!rs.length) return;
     rs.sort(function (a, b) { return nz(b[7]) - nz(a[7]); });
     h.push('<div class="card-sub" style="margin:6px 0 4px">' + esc(teamName(side[0])) + ' · ' + rs.length + '명</div>');
-    h.push('<div class="tbl-wrap"><table class="data gm-ptbl"><thead><tr><th>선수</th><th>경기</th><th>세트</th><th>득점</th><th>공격<br>(성/시)</th><th>성공률</th>' +
+    h.push('<div class="tbl-wrap"><table class="data gm-ptbl">' + tourColGroup + '<thead><tr><th>선수</th><th>경기</th><th>세트</th><th>득점</th><th>공격<br>(성/시)</th><th>성공률</th>' +
       '<th>블로킹<br>(성/시)</th><th>서브<br>(성/시)</th><th>디그<br>(성/시)</th><th>세트<br>(성/시)</th><th>리시브<br>(정확/시)</th><th>범실</th></tr></thead><tbody>');
     rs.forEach(function (r) {
-      var pl = playerByCode(r[0]);
-      var nm = esc(r[1] || (pl && pl.n) || '—');
+      var pl = pInfo(r[0]);
+      var nm = esc(r[1] || (pl && pl.n) || '·');
       var tag = (pl && pl.dup) ? ' <span class="tag dup">동명</span>' : '';
-      h.push('<tr data-player="' + esc(r[0] || '') + '"><td class="nm">' + nm + tag + '</td>' +
+      var img = (pl && pl.img) || '';
+      var meta = [];
+      if (pl && isN(pl.no) && pl.no > 0) meta.push('#' + pl.no);
+      if (pl && pl.pos) meta.push(posShort(pl.pos));
+      h.push('<tr data-player="' + esc(r[0] || '') + '"><td class="nm">' +
+        (img ? '<img class="entry-ph" src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="entry-ph ph">' + esc(String(r[1] || (pl && pl.n) || '?').slice(0, 1)) + '</span>') +
+        '<span class="pnm">' + nm + '</span>' + tag + (meta.length ? ' <span class="pmeta">' + esc(meta.join(' · ')) + '</span>' : '') + '</td>' +
         '<td>' + num(r[5]) + '</td>' +
         '<td>' + num(r[6]) + '</td>' +
         '<td>' + num(r[7]) + '</td>' +
