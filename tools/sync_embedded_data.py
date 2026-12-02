@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""index.html 안의 내장 데이터(kovo-data)를 data/live_patch.json 최신 결과로 맞춘다.
+
+- KD.gen        ← live_patch.gen            (홈 화면 '데이터 기준' 날짜)
+- KD.sch[시즌]  ← live_patch.sch[시즌]      (경기 결과·일정)
+- KD.std[시즌]  ← live_patch.std[시즌]      (최신 순위표)
+- KD.livePatch  ← player_patches·notices·ai_facts + std·live_games·recent_details·gen
+  → 파일을 그대로 열어도(file://, KOVO API 403) 순위·경기결과·실시간 라인업·경기 상세가 보인다.
+
+사용: python3 tools/sync_embedded_data.py [index.html]
+"""
+import json
+import os
+import sys
+import hashlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DATA = os.path.join(ROOT, 'data')
+LP = os.path.join(DATA, 'live_patch.json')
+TAG = '<script id="kovo-data" type="application/json">'
+
+
+def main():
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'index.html')
+    lp = json.load(open(LP, encoding='utf-8'))
+    season = str(json.load(open(os.path.join(DATA, 'manifest.json'), encoding='utf-8'))
+                 .get('latest_season') or '023')
+
+    s = open(path, encoding='utf-8').read()
+    a = s.index(TAG) + len(TAG)
+    b = s.index('</script>', a)
+    d = json.loads(s[a:b])
+
+    d['gen'] = lp.get('gen') or d.get('gen')
+
+    sch = d.setdefault('sch', {})
+    for sc, entry in (lp.get('sch') or {}).items():
+        cur = sch.setdefault(sc, {})
+        for k in ('M', 'W'):
+            if entry.get(k):
+                cur[k] = entry[k]
+
+    std = d.setdefault('std', {})
+    for sc, entry in (lp.get('std') or {}).items():
+        cur = std.setdefault(sc, {})
+        for k in ('M', 'W'):
+            if entry.get(k):
+                cur[k] = entry[k]
+
+    lpe = d.setdefault('livePatch', {})
+    if lp.get('player_patches'):
+        lpe['player_patches'] = lp['player_patches']
+    if lp.get('notices'):
+        lpe['notices'] = lp['notices']
+    if lp.get('ai_facts'):
+        lpe['ai_facts'] = lp['ai_facts']
+    lpe['std'] = lp.get('std') or {}
+    lpe['live_games'] = lp.get('live_games') or {}
+    lpe['recent_details'] = lp.get('recent_details') or {}
+    lpe['gen'] = lp.get('gen')
+
+    h = d.setdefault('hashes', {})
+    h['live_patch'] = hashlib.sha256(open(LP, 'rb').read()).hexdigest()
+
+    body = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
+    out = s[:a] + body + s[b:]
+    open(path, 'w', encoding='utf-8').write(out)
+    print('[sync_embedded] season', season, 'gen', d['gen'],
+          '| sch M', len(sch.get(season, {}).get('M') or []),
+          '| std M', len(std.get(season, {}).get('M') or []),
+          '| live_games', len(lpe['live_games']), '| recent_details', len(lpe['recent_details']),
+          '| index.html', os.path.getsize(path), 'bytes')
+
+
+if __name__ == '__main__':
+    main()
