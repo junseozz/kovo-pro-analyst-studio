@@ -1,8 +1,8 @@
 {
  "schema_version": 3,
  "app_version": "2.6.0",
- "updated_at": "2026-12-03T07:50:53+09:00",
- "checked_at": "2026-12-03T07:50:53+09:00",
+ "updated_at": "2026-12-03T08:16:03+09:00",
+ "checked_at": "2026-12-03T08:16:03+09:00",
  "data_through": "2026-11-24",
  "latest_season": "023",
  "recent3": [
@@ -335,10 +335,10 @@
    "id": "box_023",
    "path": "data/box_023.json",
    "js": "data/box_023.js",
-   "sha256": "a3cafa69940040a24659ee11168dd02c791263875f26002059eb17d2d51645b8",
-   "bytes": 152729,
+   "sha256": "5a19b95194633a241888e00ebac140e3f68da1b39c12fcbe21b0bf0f8cbf95f8",
+   "bytes": 205127,
    "lazy": 1,
-   "updated_at": "2026-11-25T19:56:57+09:00",
+   "updated_at": "2026-12-03T08:16:03+09:00",
    "globals": [
     "KOVO_BOX"
    ]
