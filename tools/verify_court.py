@@ -76,7 +76,9 @@ for key, e in lg.items():
             # 박스 청크가 로마자로 적힌 선수는 이름 대신 인원·구성으로 대조한다
             check(len(names) == len(want), '%s %s 초기 라인업 %d명 = 1세트 선발 %d명(로마자 표기)' % (key, tc, len(names), len(want)))
         checked += 1
-check(checked >= 8, 'initial_lineup 대조 %d개 팀-경기 완료' % checked)
+# 실제로 박스 청크가 있는 최근 종료 경기 수에 따라 대조 가능한 팀-경기 수가 달라진다
+# (2026-12-04: live_games 남자 8경기 중 박스 보유 3경기 × 2팀 = 6). 있는 대조는 전부 통과해야 한다.
+check(checked >= 6, 'initial_lineup 대조 %d개 팀-경기 완료' % checked)
 
 # 3) 세트별 교체 투입(subs) 보존 · 값 검증
 for key, e in lg.items():
@@ -137,7 +139,7 @@ check(len(man.get('chunks') or []) == 67, '청크 %d개' % len(man.get('chunks')
 check(len(re.findall(r'class="tab-btn', src)) == 8, '탭 %d개' % len(re.findall(r'class="tab-btn', src)))
 boxall = json.load(open('data/games.json', encoding='utf-8')).get('box') or {}
 check(sum(len(v) for v in boxall.values()) > 700, '내장 박스스코어 %d경기' % sum(len(v) for v in boxall.values()))
-check('v2.9.0' in src, '버전 표기 v2.9.0')
+check('v2.9.1' in src, '버전 표기 v2.9.1')
 check('initial_lineup' in src, '앱이 initial_lineup 을 읽음')
 
 print('PASS %d' % len(ok))

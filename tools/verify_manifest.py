@@ -7,6 +7,8 @@
 """
 import json, os, sys, hashlib, datetime, re
 
+KST = datetime.timezone(datetime.timedelta(hours=9))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
 MAN = os.path.join(DATA, "manifest.json")
@@ -23,7 +25,7 @@ def sha(p):
 def main():
     fix = "--fix" in sys.argv
     man = json.load(open(MAN, encoding="utf-8"))
-    now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    now = datetime.datetime.now(KST).isoformat(timespec="seconds")
     bad, fixed = [], []
     for c in man.get("chunks", []):
         jp = os.path.join(DATA, c["id"] + ".json")

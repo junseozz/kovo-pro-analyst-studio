@@ -138,7 +138,8 @@ def main():
     body = json.dumps(cur, ensure_ascii=False, separators=(",", ":"))
     open(NEWS, "w", encoding="utf-8").write(body)
     open(os.path.join(DATA, "news.js"), "w", encoding="utf-8").write("window.KOVO_RECEIVE&&window.KOVO_RECEIVE(%s);" % body)
-    now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    # CI(GitHub Actions)는 UTC로 돌아 매니페스트 시각이 +00:00 으로 섞였다 — 항상 KST로 쓴다.
+    now = datetime.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).isoformat(timespec="seconds")
     h = hashlib.sha256(body.encode()).hexdigest()
     man = json.load(open(MAN, encoding="utf-8"))
     for c in man["chunks"]:

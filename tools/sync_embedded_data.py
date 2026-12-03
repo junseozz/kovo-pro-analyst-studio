@@ -71,6 +71,15 @@ def main():
 
     h = d.setdefault('hashes', {})
     h['live_patch'] = hashlib.sha256(open(LP, 'rb').read()).hexdigest()
+    # 내장본과 같은 청크는 해시를 manifest 최신값으로 맞춘다 — 그대로 두면 앱을 켜질
+    # 때마다 core·games·season·news(약 9MB)를 다시 내려받아 폰에서 갱신이 멈춘 것처럼 보인다.
+    try:
+        man = json.load(open(os.path.join(DATA, 'manifest.json'), encoding='utf-8'))
+        for c in (man.get('chunks') or []):
+            if not c.get('lazy') and c.get('sha256'):
+                h[c['id']] = c['sha256']
+    except Exception:
+        pass
 
     body = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
     out = s[:a] + body + s[b:]

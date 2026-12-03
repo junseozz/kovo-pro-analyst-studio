@@ -9,6 +9,9 @@
 - 공식 결과(hspoint/aspoint)는 경기 상세에 그대로 있으므로 그 값을 쓰고,
   점수가 공시되지 않은 세트는 숨기지 않고 `sm`(미공시 세트 번호)으로 남긴다.
   추정으로 점수를 만들지 않는다.
+- /stat/player-records 는 감독·코치·미출전 등록 선수를 g_count 만 채운 채
+  모든 기록 0 으로 섞어 준다(2026-12-04 실측: 602 남자 146명 중 43명).
+  실제 플레이 기록이 전무한 행은 선수 목록에서 제외한다.
 
 사용:
     python3 tools/fix_futures.py [--check]
@@ -56,6 +59,19 @@ def n(v):
     except (TypeError, ValueError):
         return 0
     return int(f) if f == int(f) else round(f, 4)
+
+
+# 실제 플레이 기록 필드 — 득점·공격·서브·블로킹·디그·세트·리시브·범실
+PLAY_FIELDS = ('point', 'att', 'st', 'bt', 'dt', 'sett', 'rt', 'err')
+
+
+def played(x):
+    """실제 경기 기록이 하나라도 있는 행인가.
+
+    KOVO /stat/player-records 는 감독·코치와 미출전 등록 선수를 g_count(팀 경기수)만
+    채운 채 모든 기록 0 으로 섞어서 준다. 이런 행은 '선수 기록'에 넣지 않는다.
+    """
+    return any(n(x.get(f)) for f in PLAY_FIELDS)
 
 
 def sets_of(g):
@@ -153,13 +169,20 @@ def main():
             if pr:
                 seen = {}
                 players = []
+                skipped = []
                 for x in pr:
                     pc = x.get('pcode')
                     if not pc or pc in seen:
                         continue
+                    if not played(x):
+                        skipped.append(x.get('pname'))
+                        continue
                     seen[pc] = 1
                     players.append([pc, x.get('pname'), str(x.get('tcode')), teams_names.get(str(x.get('tcode')), '') or x.get('tsname') or '',
                                     n(x.get('bnum'))] + [n(x.get(f)) for f in PR_FIELDS[5:]])
+                if skipped:
+                    report.append('%s %s: 코칭스태프·미출전(전 기록 0) 제외 %d명 — %s'
+                                  % (sc, key, len(skipped), ', '.join(str(s) for s in skipped)))
                 if players != blk.get('players'):
                     blk['players'] = players
                     changed += 1

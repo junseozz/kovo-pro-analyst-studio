@@ -1,8 +1,8 @@
 {
  "schema_version": 3,
  "app_version": "2.6.0",
- "updated_at": "2026-12-03T22:01:19+00:00",
- "checked_at": "2026-12-03T22:01:19+00:00",
+ "updated_at": "2026-12-04T07:13:23+09:00",
+ "checked_at": "2026-12-04T07:13:23+09:00",
  "data_through": "2026-11-24",
  "latest_season": "023",
  "recent3": [
@@ -27,9 +27,9 @@
    "id": "games",
    "path": "data/games.json",
    "js": "data/games.js",
-   "sha256": "22dadf9facd17efced390ef351d70a4ceadec0fb4c6bfdbd24312fc95e3b33c0",
-   "bytes": 4254685,
-   "updated_at": "2026-12-03T20:10:47+09:00",
+   "sha256": "243f5eebd89b36fae390de533c8f58de9a392db1959b1f710ef88e46e24c0b4a",
+   "bytes": 4247931,
+   "updated_at": "2026-12-04T07:13:23+09:00",
    "globals": [
     "KOVO_DATA"
    ]
