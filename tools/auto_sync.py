@@ -475,6 +475,72 @@ def rebuild_live_games(lp, season, games_by_gender, now, details=None):
     return hit, tried, changed
 
 
+# --------------------------------------------------- 시즌 선수 기록 (pr)
+# 앱 PR 배열 순서 — index.html 의 var PR 과 반드시 같아야 한다.
+PR_KEYS = ['pcode', 'pname', 'tcode', 'tsname', 'bnum', 'g', 's', 'point',
+           'att', 'ats', 'atf', 'ate', 'atsp',
+           'st', 'ss', 'sf', 'bt', 'bs', 'dt', 'ds', 'df',
+           'sett', 'sets', 'setf', 'rt', 'rs', 'rf', 'err',
+           'oat', 'oas', 'oaf', 'oae', 'tat', 'tas', 'taf', 'tae',
+           'mat', 'mas', 'maf', 'mae', 'bat', 'bas', 'baf', 'bae',
+           'sat', 'sas', 'saf', 'sae', 'csat', 'csas', 'csaf', 'csae',
+           'bsp', 'ssp', 'dsp', 'setsp', 'rsp', 'sasp']
+
+
+def _n(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _f(v):
+    try:
+        return round(float(v), 2)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def pr_row(x):
+    """KOVO /stat/player-records 한 줄 → 앱 PR 배열(58칸)."""
+    out = []
+    for k in PR_KEYS:
+        if k == 'g':
+            out.append(_n(x.get('g_count')))
+        elif k == 's':
+            out.append(_n(x.get('s_count')))
+        elif k in ('atsp', 'bsp', 'ssp', 'dsp', 'setsp', 'rsp', 'sasp'):
+            out.append(_f(x.get(k)))
+        elif k in ('pcode', 'pname', 'tcode', 'tsname'):
+            out.append(str(x.get(k) or ''))
+        else:
+            out.append(_n(x.get(k)))
+    return out
+
+
+def rebuild_pr(lp, season):
+    """시즌 누적 선수 기록을 live_patch.pr 에 싣는다 — 앱 선수 프로필·랭킹이 매번 최신이 된다."""
+    store = lp.setdefault('pr', {})
+    entry = dict(store.get(season) or {})
+    got, changed = {}, False
+    for gender, key in (('1', 'M'), ('2', 'W')):
+        payload = api('/stat/player-records', {
+            'seasonCode': season, 'leagueCode': '201', 'gender': gender, 'page': 0, 'size': 400,
+        })
+        rows = (payload or {}).get('content') if isinstance(payload, dict) else None
+        if not rows:
+            got[key] = entry.get(key)
+            continue
+        arr = [pr_row(x) for x in rows]
+        got[key] = arr
+        if entry.get(key) != arr:
+            entry[key] = arr
+            changed = True
+    if changed:
+        store[season] = entry
+    return len(entry.get('M') or []), len(entry.get('W') or []), changed
+
+
 # --------------------------------------------------- 종료 경기 상세 (recent_details)
 def fetch_detail(season, e):
     payload = api('/stat/game-schedule/%d' % e['n'], {
@@ -558,6 +624,7 @@ def main():
     sch_changed = rebuild_sch(lp, season, games)
     std_got, std_changed = rebuild_std(lp, season)
     details, det_tried = collect_details(season, games, now)
+    pr_m, pr_w, pr_changed = rebuild_pr(lp, season)
     lg_hit, lg_tried, lg_changed = rebuild_live_games(lp, season, games, now, details)
     rd_hit, rd_tried, rd_changed = rebuild_recent_details(lp, season, games, now, details)
     lp['gen'] = now_iso
@@ -567,6 +634,7 @@ def main():
     print('[auto_sync] season', season, 'games M/W', counts)
     print('[auto_sync] live changed:', live_changed or 'none', '| sch changed:', sch_changed)
     print('[auto_sync] std M/W:', len(std_got.get('M') or []), len(std_got.get('W') or []), '| changed:', std_changed)
+    print('[auto_sync] pr M/W:', pr_m, pr_w, '| changed:', pr_changed)
     print('[auto_sync] live_games', lg_hit, '/', lg_tried, '| changed:', lg_changed,
           '| details', len(details), '/', det_tried)
     print('[auto_sync] recent_details', rd_hit, '/', rd_tried, '| changed:', rd_changed)

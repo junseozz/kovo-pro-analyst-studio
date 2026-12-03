@@ -57,7 +57,12 @@ def main():
     except Exception:
         pass
 
+    # 시즌 누적 선수 기록(pr) — 파일만 열어도 최신 시즌 기록이 보이게
+    if lp.get('pr'):
+        d['pr'] = lp['pr']
     lpe = d.setdefault('livePatch', {})
+    if lp.get('pr'):
+        lpe['pr'] = lp['pr']
     if lp.get('player_patches'):
         lpe['player_patches'] = lp['player_patches']
     if lp.get('notices'):
