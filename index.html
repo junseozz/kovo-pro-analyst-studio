@@ -1281,15 +1281,10 @@ table.setflow td.w{color:var(--primary-2)}
 .vcourt-feed-row .vf-set{font-size:10px;color:var(--muted);flex:0 0 auto}
 .vcourt-feed-row .vf-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vcourt-feed-row .vf-sc{font-size:10.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:0 0 auto}
-/* 라인업 프로필 사진 · 교체 목록 */
-.vcourt-node{padding:4px 3px;gap:1px}
+/* 라인업 프로필 사진 · 교체 목록 — 기존 코트/카드 클래스는 그대로 두고 사진·목록에만 적용한다 */
 .vcourt-node .vc-ph{display:block;width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 18%;background:var(--surface-2);border:1px solid var(--border);flex:0 0 auto}
 .vcourt-node .vc-ph.ph{display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--ink-3);background:var(--surface-2)}
-.vcourt-node .vp{font-size:9px;padding:0 4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vcourt-node .vn{font-size:10.5px;line-height:1.25}
-.vcourt-lib-row{align-items:center;gap:6px}
 .vcourt-lib-wrap{display:inline-flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
-.vcourt-lib{display:inline-flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
 .vl-item{display:inline-flex;align-items:center;gap:3px}
 .vl-item .vl-ph{display:block;width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:50% 18%;background:var(--surface);border:1px solid var(--border);flex:0 0 auto}
 .vl-item .vl-ph.ph{display:flex;align-items:center;justify-content:center;font-size:9.5px;color:var(--ink-3)}
@@ -1311,8 +1306,6 @@ table.setflow td.w{color:var(--primary-2)}
 .vsub-row.pair .vs-team{margin-left:auto}
 @media (max-width:380px){
   .vcourt-node .vc-ph{width:26px;height:26px}
-  .vcourt-node .vn{font-size:10px}
-  .vcourt-col{padding:6px 3px;gap:5px}
   .vsub-row{font-size:10.5px;gap:4px}
   .vsub-row .vs-ph{width:22px;height:22px}
   .vsub-row .vs-team{max-width:78px}
@@ -1750,7 +1743,18 @@ function originBadges(p) {
 /* ---------- 경기 상태 (경기일정 + 실시간 API) ---------- */
 function liveStore() { return KD.LIVE || (KD.LIVE = {}); }
 function liveKey(g) { return String(g.sn || '') + '|' + String(g.n); }
-function liveOf(g) { return g ? (liveStore()[liveKey(g)] || null) : null; }
+/* g.sn 이 비어 있는 경기(live_patch 의 today/upcoming 등)도 최신 시즌 키로 찾는다.
+   sn 이 없으면 '|57' 이 되어 KD.LIVE['023|57'] 을 놓치던 문제를 막는다. */
+function liveOf(g) {
+  if (!g) return null;
+  var st = liveStore();
+  var L = st[liveKey(g)];
+  if (!L) {
+    var sc = g.sn || (KD.live && KD.live.latest_season) || ((KD.seasons || [])[0] || {}).c || '';
+    if (sc) L = st[String(sc) + '|' + String(g.n)];
+  }
+  return L || null;
+}
 /* 모든 경기 행에 소속 시즌 코드를 붙인다(실시간 키·gcode 판별용) */
 function tagGames() {
   function tag(sc, g) { if (g && !g.sn) g.sn = sc; }
@@ -2606,7 +2610,7 @@ function gameRow(g, opt) {
     '</div>' +
     '<div class="game-meta">' + statusOfGameBadge(g) + '<span class="ven">' + esc(ph === 'live' ? gameStateNote(g) : (g.pl || '')) + '</span>' +
     (ph !== 'done' ? (function () { var p = gameProb(g, opt.season || S.season); return isN(p) ? '<div class="game-prob">' + probBothHtml(g, p) + '</div>' : ''; })() : '') +
-    (done ? (function () { var l = pmCardLine(g, opt.season || S.season); return l ? '<div class="prob-reason">' + esc(l) + '</div>' : ''; })() : '') +
+    (done && !opt.plain ? (function () { var l = pmCardLine(g, opt.season || S.season); return l ? '<div class="prob-reason">' + esc(l) + '</div>' : ''; })() : '') +
     '</div></div>';
 }
 
@@ -5775,11 +5779,11 @@ function gmCourtHtml(data, g) {
     var pos = posShort(recPos(pl) || '') || ('P' + zone);
     var isSub = !done && subbedAt[key] && (now - subbedAt[key] < 25000);
     var pcode = (pl && pl.pcode) ? String(pl.pcode) : '';
-    var bnum = (pl && isN(pl.bnum) && Number(pl.bnum) > 0) ? '#' + pl.bnum + ' · ' : '';
+    var bnum = (pl && isN(pl.bnum) && Number(pl.bnum) > 0) ? '#' + pl.bnum + ' ' : '';
     return '<div class="' + cls + (isSub ? ' subbed' : '') + '"' + (pcode ? ' data-player="' + esc(pcode) + '"' : '') + '>' +
       photoTag(photoByRec(pl), name, 'vc-ph') +
-      '<span class="vp">' + esc(bnum + pos) + (isSub ? ' <span class="vsub">교체</span>' : '') + '</span>' +
-      '<span class="vn">' + esc(name) + '</span></div>';
+      '<span class="vp">' + esc(pos) + (isSub ? ' <span class="vsub">교체</span>' : '') + '</span>' +
+      '<span class="vn">' + esc(bnum + name) + '</span></div>';
   }
   function libHtml(names, tcode, cls) {
     if (!names.length) return '<span class="vcourt-lib">—</span>';
@@ -8909,7 +8913,7 @@ function renderFut() {
       h.push('<div class="card"><div class="card-head"><div class="card-title">경기 일정 · 결과</div><span class="card-sub">' + fd.games.length + '경기</span></div>');
       Object.keys(byL).forEach(function (lc) {
         h.push('<div class="section-label" style="margin-top:6px"><span>' + esc((fd.leagues || {})[lc] || lcName(lc)) + '</span><span>' + byL[lc].length + '경기</span></div>');
-        byL[lc].forEach(function (x) { h.push(gameRow(x, { season: S.futSeason })); });
+        byL[lc].forEach(function (x) { h.push(gameRow(x, { season: S.futSeason, plain: true })); });
       });
       h.push('</div>');
     }
@@ -8922,7 +8926,7 @@ function renderFut() {
     }
     if (fd.players && fd.players.length) {
       h.push('<div class="card"><div class="card-head"><div class="card-title">선수 기록</div><span class="card-sub">득점 순 · ' + fd.players.length + '명</span></div><div class="tbl-wrap"><table class="data"><thead><tr><th>선수</th><th>팀</th><th>경기</th><th>세트</th><th>득점</th><th>공격%</th><th>블로킹</th><th>서브</th></tr></thead><tbody>');
-      fd.players.slice().sort(function (a, b) { return (b[6] || 0) - (a[6] || 0); }).slice(0, 40).forEach(function (r) {
+      fd.players.slice().sort(function (a, b) { return (b[7] || 0) - (a[7] || 0); }).slice(0, 40).forEach(function (r) {
         h.push('<tr data-player="' + esc(r[0]) + '"><td class="nm">' + esc(r[1]) + '</td><td class="nm">' + esc(r[3]) + '</td><td>' + num(r[5]) + '</td><td>' + num(r[6]) + '</td><td>' + num(r[7]) + '</td><td>' + f2(r[12]) + '</td><td>' + num(r[17]) + '</td><td>' + num(r[14]) + '</td></tr>');
       });
       h.push('</tbody></table></div></div>');
@@ -8946,7 +8950,7 @@ function renderFut() {
     else {
       if (id.games && id.games.length) {
         h.push('<div class="card"><div class="card-head"><div class="card-title">경기 결과</div><span class="card-sub">' + id.games.length + '경기</span></div>');
-        id.games.forEach(function (x) { h.push(gameRow(x, { season: cur.slice(3) })); });
+        id.games.forEach(function (x) { h.push(gameRow(x, { season: cur.slice(3), plain: true })); });
         h.push('</div>');
       }
       if ((id.players || []).length) {
@@ -8975,7 +8979,7 @@ function renderFut() {
       h.push('<div class="card"><div class="card-head"><div class="card-title">경기 결과</div><span class="card-sub">' + cd.games.length + '경기</span></div>');
       Object.keys(byLc).forEach(function (lc) {
         h.push('<div class="section-label" style="margin-top:6px"><span>' + esc((cd.leagues || {})[lc] || lcName(lc)) + '</span><span>' + byLc[lc].length + '경기</span></div>');
-        byLc[lc].forEach(function (x) { h.push(gameRow(x, { season: S.cupSeason })); });
+        byLc[lc].forEach(function (x) { h.push(gameRow(x, { season: S.cupSeason, plain: true })); });
       });
       h.push('</div>');
     }
@@ -9775,7 +9779,50 @@ function applyLivePatchBody(body) {
   if (!body) return false;
   var changed = false;
   if (body.gen) KD.gen = body.gen;
-  if (body.live) { KD.live = body.live; changed = true; }
+  if (body.live) {
+    /* today/upcoming/recent 행에는 시즌 코드(sn)가 없다. 그대로 두면 실시간 키가
+       '|57' 이 되어 KD.LIVE['023|57'] 과 이어지지 않는다. */
+    var lsc = String(body.live.latest_season || (KD.seasons[0] || {}).c || '');
+    ['today', 'upcoming', 'recent'].forEach(function (k) {
+      ['M', 'W'].forEach(function (gg) {
+        ((body.live[k] || {})[gg] || []).forEach(function (g) { if (g && !g.sn) g.sn = lsc; });
+      });
+    });
+    KD.live = body.live; changed = true;
+  }
+  /* 일정·경기결과(sch): 경기 중에는 세트 스코어가, 종료 후에는 최종 스코어·종료시각이 바뀐다.
+     기존 내장 일정에 같은 경기(lc+n)가 있으면 달라진 칸만 새 값으로 갱신하고, 없으면 추가한다. */
+  if (body.sch) {
+    KD.sch = KD.sch || {};
+    Object.keys(body.sch).forEach(function (sc) {
+      var e = body.sch[sc] || {};
+      KD.sch[sc] = KD.sch[sc] || { M: [], W: [] };
+      ['M', 'W'].forEach(function (k) {
+        var rows = e[k];
+        if (!rows || !rows.length) return;
+        var cur = KD.sch[sc][k] = KD.sch[sc][k] || [];
+        var idx = {};
+        cur.forEach(function (g, i) { idx[String(g.lc) + '|' + String(g.n)] = i; });
+        rows.forEach(function (g) {
+          if (!g) return;
+          g.sn = sc;
+          var key = String(g.lc) + '|' + String(g.n);
+          var i = idx[key];
+          if (i == null) { cur.push(g); idx[key] = cur.length - 1; changed = true; return; }
+          var old = cur[i];
+          ['d', 't', 'r', 'rn', 'h', 'a', 'hs', 'as', 'pl', 'sp', 'et', 'g', 'hc', 'ac', 'scr'].forEach(function (f) {
+            if (g[f] === undefined) return;
+            if (JSON.stringify(old[f] === undefined ? null : old[f]) !== JSON.stringify(g[f] === undefined ? null : g[f])) {
+              old[f] = g[f]; changed = true;
+            }
+          });
+          /* 세트 스코어는 빈 배열로 덮어쓰지 않는다(일시적 미공시로 기록이 사라지지 않게) */
+          if (g.s && g.s.length && JSON.stringify(old.s) !== JSON.stringify(g.s)) { old.s = g.s; changed = true; }
+        });
+      });
+    });
+    tagGames();
+  }
   if (body.std) {
     KD.std = KD.std || {};
     Object.keys(body.std).forEach(function (sc) {
