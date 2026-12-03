@@ -7,7 +7,8 @@
     live            snapshot_at·today·upcoming·recent  (기존과 동일)
     sch[시즌]        정규리그 전체 일정·결과            (기존과 동일)
     std[시즌]        남/녀 최신 순위표 (team-rank)
-    live_games       오늘·진행 중 경기의 실시간 라인업·문자중계 (real-time)
+    live_games       오늘·진행 중 경기와 최근 종료 경기의 실시간 라인업·문자중계
+                     (+ initial_lineup 초기 라인업 · subs 세트별 교체 투입 · subs_ev 문자중계 교체쌍)
     recent_details   남/녀 최근 종료 4경기의 경기 상세(양팀 엔트리·선수 세부 기록)
     gen·checked_at   실행 시각
 - 왜 필요한가: 안드로이드에서 단일 HTML 을 `file://` 로 열면 `Origin: null` 이 전송되어
@@ -47,8 +48,11 @@ HEADERS = {
 }
 RECENT_N = 10
 DETAIL_N = 4          # 남/녀 각각 최근 종료 몇 경기의 상세를 싣는지
-FEED_N = 25           # 문자중계 최근 몇 건
+FEED_N = 25           # 화면 표시용 문자중계 최근 몇 건
+FEED_SIZE = 400       # 문자중계 조회 크기. 40 으로 받으면 경기 초반 40건만 와서 교체가 잘린다(2026-12-03 실측)
 LIVE_KEEP_DAYS = 2    # live_games 를 며칠치까지 남길지
+LU_KEYS = ['hp1', 'hp2', 'hp3', 'hp4', 'hp5', 'hp6', 'hp7', 'hp8',
+           'ap1', 'ap2', 'ap3', 'ap4', 'ap5', 'ap6', 'ap7', 'ap8']
 
 
 def api(path, params, timeout=30, retries=4):
@@ -270,38 +274,138 @@ def live_state(gm):
     return hp, ap, seting, sets, state, cur
 
 
+def sub_pairs(feed):
+    """문자중계의 교체(CO=OUT, CI=IN)를 쌍으로 묶는다. 순서는 문자중계 순서 그대로."""
+    pairs, pend = [], None
+    for f in feed:
+        a = f.get('raction')
+        if a == 'CO':
+            pend = f
+        elif a == 'CI':
+            pairs.append({
+                't': str(f.get('rtcode') or (pend or {}).get('rtcode') or ''),
+                'out': {'n': (pend or {}).get('rpname') or '', 'p': (pend or {}).get('rpcode') or '',
+                        'no': (pend or {}).get('rbnum')},
+                'in': {'n': f.get('rpname') or '', 'p': f.get('rpcode') or '', 'no': f.get('rbnum')},
+            })
+            pend = None
+    return pairs
+
+
+def initial_by_pairs(lineup, pairs):
+    """현재 라인업에서 교체(CO/CI)를 역순으로 되돌려 초기 라인업을 만든다(경기 중 관측용)."""
+    lu = dict(lineup or {})
+    for pr in reversed(pairs or []):
+        inn, out = pr['in']['n'], pr['out']['n']
+        if not inn:
+            continue
+        for k in LU_KEYS:
+            if lu.get(k) == inn:
+                lu[k] = out
+                break
+    return lu
+
+
+ZONE_ORDER = [('S', 1), ('MB', 3), ('MB', 6), ('OP', 2), ('OH', 4), ('OH', 5)]
+
+
+def lineup_from_sets(players, code, pref):
+    """KOVO 공식 경기기록의 세트별 출전값으로 1세트 선발(6명+리베로)을 세운다.
+
+    ynS1 == '-1' 이 그 세트 선발이다(실측: 2026-27 전 경기에서 항상 6명+리베로 1~2명).
+    로테이션 존(1~6번 위치)은 KOVO 가 공시하지 않으므로 포지션 기준으로만 배열한다.
+    """
+    rows = [p for p in (players or [])
+            if str(p.get('tcode')) == str(code) and str(p.get('ynS1')) == '-1']
+    if not rows:
+        return None
+    core = [p for p in rows if str(p.get('position')) != 'L']
+    libs = [p for p in rows if str(p.get('position')) == 'L']
+    out, used = {}, set()
+    for pos, zone in ZONE_ORDER:
+        for i, p in enumerate(core):
+            if i in used:
+                continue
+            if str(p.get('position')) == pos:
+                out['%sp%d' % (pref, zone)] = p.get('pname')
+                used.add(i)
+                break
+    rest = [p for i, p in enumerate(core) if i not in used]
+    for zone in (1, 2, 3, 4, 5, 6):
+        key = '%sp%d' % (pref, zone)
+        if key not in out and rest:
+            out[key] = rest.pop(0).get('pname')
+    out['%sp7' % pref] = libs[0].get('pname') if len(libs) > 0 else ''
+    out['%sp8' % pref] = libs[1].get('pname') if len(libs) > 1 else ''
+    return out
+
+
+def initial_from_detail(payload, hcode, acode):
+    lu = {}
+    h = lineup_from_sets(payload.get('player'), hcode, 'h')
+    a = lineup_from_sets(payload.get('player'), acode, 'a')
+    if not h and not a:
+        return None
+    lu.update(h or {})
+    lu.update(a or {})
+    return lu
+
+
+def subs_from_detail(payload):
+    """세트별 교체 투입 선수. ynS<세트> 가 양수면 그 세트에 교체로 들어온 선수다."""
+    out = []
+    for p in (payload.get('player') or []):
+        for s in range(1, 6):
+            try:
+                v = int(float(p.get('ynS%d' % s) or 0))
+            except (TypeError, ValueError):
+                v = 0
+            if v > 0:
+                out.append({'s': s, 't': str(p.get('tcode') or ''), 'p': p.get('pcode') or '',
+                            'n': p.get('pname') or '', 'no': p.get('bnum'),
+                            'pos': p.get('position') or ''})
+    out.sort(key=lambda r: (r['s'], r['t'], r['n']))
+    return out
+
+
 def fetch_live_game(season, g, now_ms):
     """진행 중·오늘 경기의 실시간 라인업·문자중계. game 이 없으면 None(경기 전)."""
     # round 는 그 경기의 라운드여야 한다. 0 으로 보내면 KOVO 가 lineup·feed 를 비워서 준다
     # (2026-12-02 실측: round=0 → lineup null·feed 0, round=2 → 선발 6명+리베로·문자중계 40건).
+    # size 는 40 이 아니라 FEED_SIZE 로 받는다: 40 이면 경기 초반 40건만 오고 교체가 잘린다.
     payload = api('/stat/real-time', {
         'season': season, 'round': g.get('r') or 0, 'gnum': g['n'], 'gcode': '001',
-        'hcode': g['h'], 'acode': g['a'], 'page': 0, 'size': 40,
+        'hcode': g['h'], 'acode': g['a'], 'page': 0, 'size': FEED_SIZE,
     })
     if not payload or not payload.get('game'):
         return None
     gm = payload['game']
     hp, ap, seting, sets, state, cur = live_state(gm)
+    feed = payload.get('feed') or []
     return {
         'hp': hp, 'ap': ap, 'setIng': seting, 'sets': sets, 'cur': cur,
         'state': state, 'at': now_ms,
         'homeCode': gm.get('homeCode'), 'awayCode': gm.get('awayCode'),
         'lineup': payload.get('lineup') or None,
-        'feed': (payload.get('feed') or [])[-FEED_N:],
+        'feed': feed[-FEED_N:],
+        'subs_ev': sub_pairs(feed),
         'subbedAt': {},
         'players': [norm_player(p) for p in (payload.get('player') or [])],
         'team': list(payload.get('team') or []),
     }
 
 
-def rebuild_live_games(lp, season, games_by_gender, now):
-    """오늘·진행 중 경기의 실시간 라인업·문자중계를 받고, 최근 종료 경기는 라인업만 남긴다.
+def rebuild_live_games(lp, season, games_by_gender, now, details=None):
+    """오늘·진행 중 경기의 실시간 라인업·문자중계를 받고, 최근 종료 경기는 라인업·초기 라인업·교체를 남긴다.
 
     종료 경기까지 남기는 이유: 경기 상세 모달의 2D 배구장(gmCourtHtml)이 L.lineup 으로 그려지기 때문이다.
-    (라인업·세트 스코어만 ~1KB, 선수 기록·문자중계는 싣지 않는다)
+    - initial_lineup: 경기 중 처음 관측한(정확히는 교체를 역산한) 라인업을 보존한다. 경기가 끝나면
+      공식 경기기록의 세트별 출전값(ynS1 == '-1')으로 다시 세워 정확도를 확정한다.
+    - subs: 공식 경기기록의 세트별 교체 투입 선수.  subs_ev: 문자중계가 남긴 교체(OUT→IN) 쌍.
     """
     store = lp.setdefault('live_games', {})
     old = dict(store)
+    details = details or {}
     today = now.strftime('%Y-%m-%d')
     keep_since = (now - datetime.timedelta(days=LIVE_KEEP_DAYS)).strftime('%Y-%m-%d')
     now_ms = int(now.timestamp() * 1000)
@@ -325,10 +429,32 @@ def rebuild_live_games(lp, season, games_by_gender, now):
             if not L or not L.get('lineup'):
                 continue
             k = '%s|%s' % (season, e['n'])
+            prev = old.get(k) or {}
+            det = details.get(e['n'])
+            # 초기(선발) 라인업: 이미 잡아 둔 값은 덮어쓰지 않는다.
+            init = prev.get('initial_lineup')
+            src = prev.get('lu_src')
+            if L.get('state') == 'done' and det:
+                got = initial_from_detail(det, e['h'], e['a'])
+                if got:
+                    init, src = got, 'sets'      # 공식 세트별 출전값으로 확정
+            if not init:
+                if L.get('setIng', 0) <= 1:
+                    init, src = dict(L['lineup']), 'obs'
+                else:
+                    init, src = initial_by_pairs(L.get('lineup'), L.get('subs_ev')), 'obs_rev'
             if mode == 'lite':
-                L = {kk: L[kk] for kk in ('hp', 'ap', 'setIng', 'sets', 'cur', 'state', 'at',
-                                          'homeCode', 'awayCode', 'lineup') if kk in L}
-            out[k] = L
+                # 종료 경기는 코트·교체 목록에 필요한 최소 항목만 싣는다(선수 기록·문자중계는 상세 쪽에 있다)
+                entries = {kk: L[kk] for kk in ('hp', 'ap', 'setIng', 'sets', 'cur', 'state', 'at',
+                                                'homeCode', 'awayCode', 'lineup') if kk in L}
+            else:
+                entries = dict(L)          # 경기 중은 선수 기록·팀 기록·문자중계까지 그대로 둔다
+            entries['subs_ev'] = L.get('subs_ev') or []
+            entries['subs'] = subs_from_detail(det) if det else (prev.get('subs') or [])
+            if init:
+                entries['initial_lineup'] = init
+                entries['lu_src'] = src or 'obs'
+            out[k] = entries
             hit += 1
     # 이번에 확인하지 못한(응답 없음) 기존 항목은 남겨 두되, 오래된 것은 버린다
     for k, v in old.items():
@@ -364,7 +490,25 @@ def fetch_detail(season, e):
             'team': payload.get('team') or []}
 
 
-def rebuild_recent_details(lp, season, games_by_gender, now):
+def collect_details(season, games_by_gender, now):
+    """최근 종료 경기 상세를 한 번만 조회해 둔다(live_games·recent_details 가 함께 쓴다)."""
+    today = now.strftime('%Y-%m-%d')
+    got = {}
+    tries = 0
+    for key, games in games_by_gender.items():
+        if games is None:
+            continue
+        fin = [e for e in games if e['lc'] == '201' and is_finished(e) and e['d'] <= today]
+        fin.sort(key=lambda e: (e['d'], e['t'], e['n']), reverse=True)
+        for e in fin[:DETAIL_N]:
+            tries += 1
+            payload = fetch_detail(season, e)
+            if payload:
+                got[e['n']] = payload
+    return got, tries
+
+
+def rebuild_recent_details(lp, season, games_by_gender, now, details=None):
     """남/녀 각 최근 종료 경기의 상세(양팀 엔트리·선수 세부 기록)를 실어 둔다."""
     store = lp.setdefault('recent_details', {})
     old = dict(store)
@@ -380,7 +524,7 @@ def rebuild_recent_details(lp, season, games_by_gender, now):
         for e in fin[:DETAIL_N]:
             tried += 1
             k = '%s|%s|%s' % (season, e['lc'], e['n'])
-            payload = fetch_detail(season, e)
+            payload = (details or {}).get(e['n']) or fetch_detail(season, e)
             if not payload:
                 if k in old:
                     out[k] = old[k]
@@ -413,8 +557,9 @@ def main():
     live_changed = rebuild_live(lp, games, now)
     sch_changed = rebuild_sch(lp, season, games)
     std_got, std_changed = rebuild_std(lp, season)
-    lg_hit, lg_tried, lg_changed = rebuild_live_games(lp, season, games, now)
-    rd_hit, rd_tried, rd_changed = rebuild_recent_details(lp, season, games, now)
+    details, det_tried = collect_details(season, games, now)
+    lg_hit, lg_tried, lg_changed = rebuild_live_games(lp, season, games, now, details)
+    rd_hit, rd_tried, rd_changed = rebuild_recent_details(lp, season, games, now, details)
     lp['gen'] = now_iso
     lp['checked_at'] = now_iso
 
@@ -422,7 +567,8 @@ def main():
     print('[auto_sync] season', season, 'games M/W', counts)
     print('[auto_sync] live changed:', live_changed or 'none', '| sch changed:', sch_changed)
     print('[auto_sync] std M/W:', len(std_got.get('M') or []), len(std_got.get('W') or []), '| changed:', std_changed)
-    print('[auto_sync] live_games', lg_hit, '/', lg_tried, '| changed:', lg_changed)
+    print('[auto_sync] live_games', lg_hit, '/', lg_tried, '| changed:', lg_changed,
+          '| details', len(details), '/', det_tried)
     print('[auto_sync] recent_details', rd_hit, '/', rd_tried, '| changed:', rd_changed)
     print('[auto_sync] today M/W:', len(lp['live']['today'].get('M') or []),
           len(lp['live']['today'].get('W') or []))
