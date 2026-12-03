@@ -137,7 +137,7 @@ check(len(man.get('chunks') or []) == 67, '청크 %d개' % len(man.get('chunks')
 check(len(re.findall(r'class="tab-btn', src)) == 8, '탭 %d개' % len(re.findall(r'class="tab-btn', src)))
 boxall = json.load(open('data/games.json', encoding='utf-8')).get('box') or {}
 check(sum(len(v) for v in boxall.values()) > 700, '내장 박스스코어 %d경기' % sum(len(v) for v in boxall.values()))
-check('v2.8.0' in src, '버전 표기 v2.8.0')
+check('v2.9.0' in src, '버전 표기 v2.9.0')
 check('initial_lineup' in src, '앱이 initial_lineup 을 읽음')
 
 print('PASS %d' % len(ok))

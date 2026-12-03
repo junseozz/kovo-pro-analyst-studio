@@ -1,8 +1,8 @@
 {
  "schema_version": 3,
  "app_version": "2.6.0",
- "updated_at": "2026-12-03T20:20:36+09:00",
- "checked_at": "2026-12-03T20:20:36+09:00",
+ "updated_at": "2026-12-03T20:22:01+09:00",
+ "checked_at": "2026-12-03T20:22:01+09:00",
  "data_through": "2026-11-24",
  "latest_season": "023",
  "recent3": [
@@ -16,9 +16,9 @@
    "id": "core",
    "path": "data/core.json",
    "js": "data/core.js",
-   "sha256": "5b0409725aa51cbbe3e127feaa23bae81a5b4330661034f77d789d5d3697f49e",
-   "bytes": 2349605,
-   "updated_at": "2026-11-26T09:06:22+09:00",
+   "sha256": "d81512de9b1bd91b8a74118700794eb09a17d0dbf4467fe03294ca2c943adef2",
+   "bytes": 2349642,
+   "updated_at": "2026-12-03T20:10:47+09:00",
    "globals": [
     "KOVO_DATA"
    ]
@@ -27,9 +27,9 @@
    "id": "games",
    "path": "data/games.json",
    "js": "data/games.js",
-   "sha256": "596d5fc614593ef8627ce560fd753da30405a94eabcf152dc14d0609fe196784",
-   "bytes": 4253900,
-   "updated_at": "2026-11-25T19:56:57+09:00",
+   "sha256": "22dadf9facd17efced390ef351d70a4ceadec0fb4c6bfdbd24312fc95e3b33c0",
+   "bytes": 4254685,
+   "updated_at": "2026-12-03T20:10:47+09:00",
    "globals": [
     "KOVO_DATA"
    ]
@@ -49,9 +49,9 @@
    "id": "news",
    "path": "data/news.json",
    "js": "data/news.js",
-   "sha256": "4f1f0cd46586cfab53115e78f5b6fc02ec9bfa4fd52282add0f5d03e1daf15a5",
-   "bytes": 588421,
-   "updated_at": "2026-12-03T20:20:36+09:00",
+   "sha256": "50c9c71ceec43efde8feca54560c35080716f5a483b5f1fb6fc6cb2575c25ae3",
+   "bytes": 588220,
+   "updated_at": "2026-12-03T20:21:46+09:00",
    "globals": [
     "KOVO_DATA"
    ]
@@ -60,9 +60,9 @@
    "id": "live_patch",
    "path": "data/live_patch.json",
    "js": "data/live_patch.js",
-   "sha256": "2519389aa27f18a433ac8a3d2382708063d27e8da3f209dbb0039f40dd76acaf",
-   "bytes": 513798,
-   "updated_at": "2026-12-03T20:20:36+09:00",
+   "sha256": "7ab03d1ea54ba627a1cdcd3fdf060ff0ea3d9ef85d66156c29a191a2e7850aee",
+   "bytes": 524828,
+   "updated_at": "2026-12-03T20:22:01+09:00",
    "globals": [
     "KOVO_DATA"
    ]

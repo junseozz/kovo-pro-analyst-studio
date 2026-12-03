@@ -49,6 +49,14 @@ def main():
             if entry.get(k):
                 cur[k] = entry[k]
 
+    # 퓨처스 일정·세트 점수(교정본)도 내장 데이터에 함께 싣는다
+    try:
+        games = json.load(open(os.path.join(DATA, 'games.json'), encoding='utf-8'))
+        if games.get('fut'):
+            d['fut'] = games['fut']
+    except Exception:
+        pass
+
     lpe = d.setdefault('livePatch', {})
     if lp.get('player_patches'):
         lpe['player_patches'] = lp['player_patches']
