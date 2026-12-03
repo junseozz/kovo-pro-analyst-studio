@@ -10308,17 +10308,19 @@ function syncSources(sha) {
     add('jsd@sha', 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + sha + p,
       'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + sha + p);
   }
+  /* 순서는 실측 응답속도·신선도 기준(2026-12-04): githack 0.07s·raw 0.15s 는 즉시 최신,
+     statically 는 최신이지만 12초 걸려 마지막에 둔다, jsDelivr branch 는 12시간 캐시로 낡을 수 있다. */
   add('githack', 'https://raw.githack.com/' + OWNER + '/' + REPO + '/' + BRANCH + p,
     'https://raw.githack.com/' + OWNER + '/' + REPO + '/' + BRANCH + p);
-  add('statically', 'https://cdn.statically.io/gh/' + OWNER + '/' + REPO + '/' + BRANCH + p,
-    'https://cdn.statically.io/gh/' + OWNER + '/' + REPO + '/' + BRANCH + p);
+  add('raw', 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + p, '');
   add('jsd-cf', 'https://testingcf.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + p,
     'https://testingcf.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + p);
-  add('raw', 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + p, '');
   add('jsd-fast', 'https://fastly.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + p,
     'https://fastly.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + p);
   add('jsd', 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + p,
     'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + p);
+  add('statically', 'https://cdn.statically.io/gh/' + OWNER + '/' + REPO + '/' + BRANCH + p,
+    'https://cdn.statically.io/gh/' + OWNER + '/' + REPO + '/' + BRANCH + p);
   return out;
 }
 /* box_* 청크 지연 로더가 쓰는 주소쌍 — SHA 가 있으면 불변 주소를 쓴다. */
