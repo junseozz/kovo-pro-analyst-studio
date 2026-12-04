@@ -10496,12 +10496,17 @@ function syncDiagLine() {
   var f = syncFailList(), seen = {}, parts = [];
   f.forEach(function (o) {
     var id = String(o.src || o.name || '?');
-    if (seen[id] || parts.length >= 4) return;
+    if (seen[id] || parts.length >= 3) return;
     seen[id] = 1;
     parts.push(id + '(' + errShort(o.err) + ')');
   });
   var head = syncProto() + ' · ' + syncWhere();
-  if (parts.length) return head + ' · ' + parts.join(' · ');
+  if (parts.length) {
+    var anyOk = SYNC_TRIES.some(function (o) { return o && o.ok; });
+    var openHint = (!anyOk && (syncProto() === 'file:' || syncProto() === 'content:'))
+      ? ' · 외부 요청 차단 → 삼성 인터넷·Chrome에서 열면 자동갱신' : '';
+    return head + ' · ' + parts.join(' · ') + openHint;
+  }
   /* 성공 상태에서 상태줄을 눌렀을 때: 어느 경로로 받았는지 */
   var ok = SYNC_TRIES.filter(function (o) { return o && o.ok; });
   var last = ok.length ? ok[ok.length - 1] : null;
