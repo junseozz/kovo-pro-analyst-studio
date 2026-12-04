@@ -1,8 +1,8 @@
 {
  "schema_version": 3,
  "app_version": "2.6.0",
- "updated_at": "2026-12-04T18:18:41+09:00",
- "checked_at": "2026-12-04T18:18:41+09:00",
+ "updated_at": "2026-12-04T18:31:23+09:00",
+ "checked_at": "2026-12-04T18:31:23+09:00",
  "data_through": "2026-11-24",
  "latest_season": "023",
  "recent3": [
@@ -49,9 +49,9 @@
    "id": "news",
    "path": "data/news.json",
    "js": "data/news.js",
-   "sha256": "a0053b3c394a8acedc74c319b7ad0b20f7ce75b4368e2be9b174f42c742f9206",
-   "bytes": 585875,
-   "updated_at": "2026-12-04T18:18:41+09:00",
+   "sha256": "849ea7531de0e68a69d9241ba4574caa7ad51ea98262ef269948cf22ef2de398",
+   "bytes": 586021,
+   "updated_at": "2026-12-04T18:31:23+09:00",
    "globals": [
     "KOVO_DATA"
    ]
@@ -60,9 +60,9 @@
    "id": "live_patch",
    "path": "data/live_patch.json",
    "js": "data/live_patch.js",
-   "sha256": "8ccf8b152f2fe95f49ee73b9b19826b84a8b22e6f26c3fa62a615aa4993e153f",
+   "sha256": "17caf77520c8ae16d73490001e0e1002449842370a8e2547c9ded82c0794cb55",
    "bytes": 584568,
-   "updated_at": "2026-12-04T18:18:41+09:00",
+   "updated_at": "2026-12-04T18:31:23+09:00",
    "globals": [
     "KOVO_DATA"
    ]
