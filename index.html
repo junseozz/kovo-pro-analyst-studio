@@ -1509,7 +1509,8 @@ table.pm-stbl th,table.pm-stbl td{white-space:nowrap}
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.9.3 (KOVO 공식 API 실측 데이터)
+/* KOVO PRO ANALYST STUDIO — v2.9.4 (KOVO 공식 API 실측 데이터)
+   v2.9.4 · 자동 동기화 URL 중복('/data/data/') 수정 — manifest.json·청크 요청 404 해결
    v2.9.3 · 경기중계 칸 넘어간 글자 정리: 포지션별 기여·세트 흐름 표(auto 열폭) · 코트 선수명 줄바꿈 ·
             문자중계·교체 요약·구단명 잘림 제거 (360/390/412 실렌더 넘침 0건 검증)
    v2.9.3 · 동기화 소스를 raw(최신) → githack → jsDelivr alternate → statically 순으로 재정렬
@@ -10338,7 +10339,7 @@ function syncLog(o) {
 /* 청크·매니페스트를 받을 수 있는 경로 목록. 앞에 있을수록 먼저 시도한다.
    js 경로가 있는 항목은 fetch 가 막혀도 <script>(CORS 무관)로 받을 수 있다. */
 function syncSources(sha) {
-  var out = [], p = '/data/';
+  var out = [], p = '/';
   function add(id, json, js) { out.push({ id: id, json: json, js: js }); }
   if (window.KOVO_GH_RAW || window.KOVO_GH_CDN) {           /* 자체 점검·미러용 고정 주소 */
     add('mirror', window.KOVO_GH_RAW || window.KOVO_GH_CDN, window.KOVO_GH_CDN || window.KOVO_GH_RAW);
