@@ -1,8 +1,8 @@
 {
  "schema_version": 3,
  "app_version": "2.6.0",
- "updated_at": "2026-12-07T07:15:55+09:00",
- "checked_at": "2026-12-07T07:15:55+09:00",
+ "updated_at": "2026-12-07T07:26:27+09:00",
+ "checked_at": "2026-12-07T07:26:27+09:00",
  "data_through": "2026-11-24",
  "latest_season": "023",
  "recent3": [
@@ -51,7 +51,7 @@
    "js": "data/news.js",
    "sha256": "c3e133483d2e58294e372253b290ba23df4313d61d5b89d7d7b72313227dcd6e",
    "bytes": 587710,
-   "updated_at": "2026-12-07T07:15:55+09:00",
+   "updated_at": "2026-12-07T07:26:27+09:00",
    "globals": [
     "KOVO_DATA"
    ]
