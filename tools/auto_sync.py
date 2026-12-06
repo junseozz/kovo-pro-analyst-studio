@@ -518,8 +518,29 @@ def pr_row(x):
     return out
 
 
+# KOVO /stat/player-records 는 감독·코치·트레이너를 '선수' 행으로 함께 내려준다.
+# 실측(2026-12-06): 023 남 39행·여 36행, 001~023 23시즌 합계 1,280행. 전부 등번호 100 이상이고
+# 개인 지표(공격·서브·블로킹·디그·세트·리시브·범실)가 0 이며, 경기·세트 수만 팀 엔트리로 잡힌다.
+# 등록 선수 288명의 등번호는 1~99 이고, 전 시즌 박스스코어 126,016행에서도 등번호 100 이상에
+# 개인 지표가 하나라도 있는 행은 0건이다 — 두 조건을 함께 볼 때만 지워 실제 선수를 자르지 않는다.
+STAFF_BNUM = 100
+PR_STAT_KEYS = ['point', 'att', 'ats', 'atf', 'ate', 'st', 'ss', 'sf', 'bt', 'bs',
+                'dt', 'ds', 'df', 'sett', 'sets', 'setf', 'rt', 'rs', 'rf', 'err',
+                'oat', 'oas', 'oaf', 'oae', 'tat', 'tas', 'taf', 'tae',
+                'mat', 'mas', 'maf', 'mae', 'bat', 'bas', 'baf', 'bae',
+                'sat', 'sas', 'saf', 'sae', 'csat', 'csas', 'csaf', 'csae']
+
+
+def is_staff_row(x):
+    """코칭스태프 행인가 — 등번호 100 이상이면서 개인 지표가 전부 0(경기·세트는 제외)."""
+    if _n(x.get('bnum')) < STAFF_BNUM:
+        return False
+    return all(_n(x.get(k)) == 0 for k in PR_STAT_KEYS)
+
+
 def rebuild_pr(lp, season):
     """시즌 누적 선수 기록을 live_patch.pr 에 싣는다 — 앱 선수 프로필·랭킹이 매번 최신이 된다."""
+    # 코칭스태프 행은 앱의 선수 목록·랭킹·라인업에 '선수'로 새지 않도록 여기서 뺀다.
     store = lp.setdefault('pr', {})
     entry = dict(store.get(season) or {})
     got, changed = {}, False
@@ -531,7 +552,12 @@ def rebuild_pr(lp, season):
         if not rows:
             got[key] = entry.get(key)
             continue
-        arr = [pr_row(x) for x in rows]
+        kept = [x for x in rows if not is_staff_row(x)]
+        rm = len(rows) - len(kept)
+        if rm:
+            print('[auto_sync] pr %s %s 코칭스태프 행 제외 %d건 (전체 %d → %d)'
+                  % (season, key, rm, len(rows), len(kept)))
+        arr = [pr_row(x) for x in kept]
         got[key] = arr
         if entry.get(key) != arr:
             entry[key] = arr
