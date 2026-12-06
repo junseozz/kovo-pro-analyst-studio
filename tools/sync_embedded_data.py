@@ -42,6 +42,20 @@ def main():
             if entry.get(k):
                 cur[k] = entry[k]
 
+    # 내장본에 통째로 빠진 시즌은 data/core.json 에서 채운다.
+    # (과거 시즌 순위·선수 기록이 사라지면 '최근 3개년·과거 시즌' 화면이 현재 시즌만 보인다 — v2.9.5)
+    try:
+        core = json.load(open(os.path.join(DATA, 'core.json'), encoding='utf-8'))
+    except Exception:
+        core = {}
+    for _k in ('std', 'pr'):
+        dst0 = d.setdefault(_k, {})
+        for sc, entry in ((core.get(_k) or {}) if isinstance(core, dict) else {}).items():
+            cur0 = dst0.setdefault(sc, {})
+            for k in ('M', 'W'):
+                if entry.get(k) and not cur0.get(k):
+                    cur0[k] = entry[k]
+
     std = d.setdefault('std', {})
     for sc, entry in (lp.get('std') or {}).items():
         cur = std.setdefault(sc, {})
@@ -58,8 +72,15 @@ def main():
         pass
 
     # 시즌 누적 선수 기록(pr) — 파일만 열어도 최신 시즌 기록이 보이게
+    # 주의: d['pr'] = lp['pr'] 로 통째로 갈아치우면 내장된 과거 시즌(001~022)이 사라진다.
+    #       시즌별로 병합해 최신 시즌(live_patch)만 덮어쓴다.
     if lp.get('pr'):
-        d['pr'] = lp['pr']
+        prd = d.setdefault('pr', {})
+        for sc, entry in lp['pr'].items():
+            cur = prd.setdefault(sc, {})
+            for k in ('M', 'W'):
+                if entry.get(k):
+                    cur[k] = entry[k]
     lpe = d.setdefault('livePatch', {})
     if lp.get('pr'):
         lpe['pr'] = lp['pr']
