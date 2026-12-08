@@ -1552,13 +1552,7 @@ table.pm-stbl th,table.pm-stbl td{white-space:nowrap}
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.9.8 (KOVO 공식 API 실측 데이터)
-   v2.9.8 · 경기 중계 전 프리뷰(전술 프리뷰·승부처 예측)를 AI 리포트와 같은 항목별 칸·문장별 줄로 정리
-            (모달을 다시 그릴 때마다 칸 분리가 지워지던 원인 수정 · '·'로 이어진 항목도 한 줄씩)
-   v2.9.8 · 용어·지표 도해 중 실제 경기·포지션 지표 114개를 배구 코트(네트 포함 양팀/한팀 라인업) 위에
-            포지션·화살표·수치로 다시 그림 — 지표마다 코트 구도·강조 포지션·경로·예시 수치가 다르다
-   v2.9.8 · 상대전적 표 열 머리글에 구단명 표시, 공격 루트 도넛에 루트별 범례 추가,
-            최근 3개년 표 시즌 열 한 줄 고정, 코트 라인업 지표 배지 잘림 제거, 승률 추이 값 라벨 겹침 완화
+/* KOVO PRO ANALYST STUDIO — v2.9.7 (KOVO 공식 API 실측 데이터)
    v2.9.7 · 연도·시즌 순서 전수 재배치: 홈·선수·프로필·구단·연구실·AI·퓨처스·KOVO컵의 모든 표·그래프·드롭다운을
             과거 → 현재 오름차순(2024-25 → 2025-26 → 2026-27)으로 통일. 최근 3시즌은 KD.seasons에서 동적으로 뽑는다
    v2.9.7 · AI 리포트(스카우팅·구단 전력·AI 비서 답변)를 항목별 칸·문장별 줄로 나눠 읽기 쉽게 개편(수치·문구는 그대로)
@@ -2758,6 +2752,7 @@ function diaRender(t, sp, idx) {
     }
     /* 벽 이름표는 생략한다(수치·설명은 note·cap이 맡는다) — 화살표와 겹치지 않게 */
   }
+  var labOut = [];
   (sp.ar || []).forEach(function (v) {
     var p1 = typeof v[0] === 'string' ? a[v[0]] : v[0];
     var p2 = typeof v[1] === 'string' ? a[v[1]] : v[1];
@@ -2765,9 +2760,15 @@ function diaRender(t, sp, idx) {
     var color = v[3] || c1, dash = v[4] ? 1 : 0, bend = v[5] == null ? 14 : v[5];
     o.push(termArrow(p1[0], p1[1], p2[0], p2[1], color, dash, bend));
     if (v[2]) {
-      var t0 = 0.42, dxl = p2[0] - p1[0], dyl = p2[1] - p1[1], dl = Math.sqrt(dxl * dxl + dyl * dyl) || 1;
-      var mx = p1[0] + dxl * t0 - dyl / dl * 9, my = p1[1] + dyl * t0 + dxl / dl * 9;
-      o.push(diaLabel(mx, my, v[2], v[3] || 'var(--ink-2)', 6.9));
+      /* 라벨은 실제 곡선(2차 베지어) 위 0.45 지점에서 법선 방향으로 띄운다 */
+      var dlen0 = Math.sqrt(Math.pow(p2[0] - p1[0], 2) + Math.pow(p2[1] - p1[1], 2));
+      var t0 = dlen0 > 170 ? 0.3 : 0.45, cxq = (p1[0] + p2[0]) / 2, cyq = (p1[1] + p2[1]) / 2 - bend;
+      var bx0 = (1 - t0) * (1 - t0) * p1[0] + 2 * (1 - t0) * t0 * cxq + t0 * t0 * p2[0];
+      var by0 = (1 - t0) * (1 - t0) * p1[1] + 2 * (1 - t0) * t0 * cyq + t0 * t0 * p2[1];
+      var tanx = 2 * (1 - t0) * (cxq - p1[0]) + 2 * t0 * (p2[0] - cxq);
+      var tany = 2 * (1 - t0) * (cyq - p1[1]) + 2 * t0 * (p2[1] - cyq);
+      var tl = Math.sqrt(tanx * tanx + tany * tany) || 1;
+      labOut.push(diaLabel(bx0 - tany / tl * 8.5, by0 + tanx / tl * 8.5, v[2], v[3] || 'var(--ink-2)', 6.9));
     }
   });
   /* 선수 */
@@ -2806,6 +2807,7 @@ function diaRender(t, sp, idx) {
   (sp.lb || []).forEach(function (v) {
     o.push(diaTxt(v[0], v[1], v[2], v[3] || 'var(--ink-3)', v[4] || 7, v[5]));
   });
+  Array.prototype.push.apply(o, labOut);
   if (sp.cap) o.push(diaTxt(170, g.H - 4, sp.cap, 'var(--ink-3)', 7.1));
   o.push('</svg>');
   return o.join('');
@@ -9514,8 +9516,7 @@ function labMetrics() {
     donut.push('<circle cx="90" cy="90" r="40" style="fill:var(--card-bg)"/><text x="90" y="88" text-anchor="middle" style="font-size:11px">공격 루트</text><text x="90" y="102" text-anchor="middle" style="font-size:9px">' + totAll + '시도</text></svg>');
     h.push(donut.join(''));
     h.push('<div class="legend col" style="margin:2px 0 6px">' + routes.map(function (rt, i) {
-      var z0 = !tot[i];
-      return '<span' + (z0 ? ' style="opacity:.42"' : '') + '><i style="background:' + (z0 ? 'var(--faint)' : colorOf(i)) + '"></i>' + rt[0] + ' ' + num(tot[i]) + '시도' + (totAll && !z0 ? ' · ' + f2(pct(tot[i], totAll)) + '%' : '') + '</span>';
+      return '<span><i style="background:' + colorOf(i) + '"></i>' + rt[0] + ' ' + num(tot[i]) + '시도' + (totAll ? ' · ' + f2(pct(tot[i], totAll)) + '%' : '') + '</span>';
     }).join('') + '</div>');
     h.push('<div class="tbl-wrap" style="margin-top:8px"><table class="data"><thead><tr><th>루트</th><th>시도</th><th>성공</th><th>성공률</th><th>비중</th></tr></thead><tbody>');
     routes.forEach(function (rt, i) {
