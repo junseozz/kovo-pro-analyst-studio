@@ -208,7 +208,8 @@ table.data td:last-child{border-right:none}
 table.data tbody tr:nth-child(even) td{background:var(--surface-2)}
 table.data tr:last-child td:first-child{border-bottom-left-radius:7px}
 table.data tr:last-child td:last-child{border-bottom-right-radius:7px}
-table.data td.nm{max-width:170px;white-space:normal;overflow-wrap:anywhere}
+table.data td.nm{max-width:170px;white-space:normal;word-break:keep-all;overflow-wrap:break-word}
+table.data td.nm.nw{white-space:nowrap}
 table.gm-ptbl{width:1016px;min-width:1016px;table-layout:fixed}
 table.gm-ptbl th,table.gm-ptbl td{padding:7px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.gm-ptbl th:first-child,table.gm-ptbl td:first-child{position:sticky;left:0;background:var(--card-bg);z-index:2;box-shadow:1px 0 0 var(--line-2)}
@@ -441,7 +442,11 @@ table.data td.neg{color:var(--down)}
 .matrix.fit td.w{background:var(--success-soft);color:var(--success-ink)}
 .matrix.fit td.l{background:var(--danger-soft);color:var(--danger-ink)}
 .matrix.fit tr:last-child th,.matrix.fit tr:last-child td{border-bottom:0}
-.mx-emblem{width:17px;height:17px;object-fit:contain;display:block;margin:0 auto;background:var(--surface-2);border:1px solid var(--line-2);border-radius:4px;padding:1px;filter:contrast(1.06) saturate(1.06)}
+.mx-emblem{width:17px;height:17px;object-fit:contain;display:block;margin:0 auto 1px;background:var(--surface-2);border:1px solid var(--line-2);border-radius:4px;padding:1px;filter:contrast(1.06) saturate(1.06)}
+/* v2.9.8 · 상대전적 표: 열 머리글에 구단명을 함께 적어 엠블럼만으로 팀을 헷갈리지 않게 */
+.matrix.fit thead th .mx-nm{display:block;font-size:8px;line-height:1.12;color:var(--ink-3);letter-spacing:-.2px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:center;margin-top:1px}
+.matrix.fit th.mx-corner .mx-cx{display:block;font-size:7.6px;line-height:1.15;color:var(--muted);text-align:center;white-space:nowrap}
+.matrix.fit th.mx-corner .mx-cx b{display:block;color:var(--ink-3);font-weight:600}
 :root[data-theme="dark"] .mx-emblem{background:#243449;border-color:var(--border)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mx-emblem{background:#243449;border-color:var(--border)}}
 .matrix.fit td.self{color:var(--faint);background:var(--surface-3)}
@@ -869,7 +874,7 @@ table.setflow td.w{color:var(--primary-2)}
 .best-fpos .bf-ph{display:flex;align-items:center;justify-content:center;font-size:14px;color:#334155;background:#f1f5f9}
 .best-fpos .bf-pos{font-size:9px;line-height:1.2;padding:1px 5px;border-radius:4px;background:rgba(15,23,42,.85);color:#fde047;border:1px solid rgba(255,255,255,.22)}
 .best-fpos .bf-nm{font-size:11px;line-height:1.2;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95);white-space:nowrap;max-width:86px;overflow:hidden;text-overflow:ellipsis}
-.best-fpos .bf-ps{font-size:9.5px;line-height:1.2;color:#e2e8f0;background:rgba(2,6,23,.72);padding:1px 5px;border-radius:4px;white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
+.best-fpos .bf-ps{font-size:9.5px;line-height:1.2;color:#e2e8f0;background:rgba(2,6,23,.72);padding:1px 5px;border-radius:4px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;max-width:104px;text-align:center}
 .best-fpos.lib{background:rgba(15,23,42,.72);border:1px solid rgba(248,113,113,.55);border-radius:10px;padding:4px 5px;width:86px}
 .best-fpos.lib .bf-pos{background:#991b1b;color:#fecaca}
 .best-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
@@ -1547,7 +1552,13 @@ table.pm-stbl th,table.pm-stbl td{white-space:nowrap}
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.9.7 (KOVO 공식 API 실측 데이터)
+/* KOVO PRO ANALYST STUDIO — v2.9.8 (KOVO 공식 API 실측 데이터)
+   v2.9.8 · 경기 중계 전 프리뷰(전술 프리뷰·승부처 예측)를 AI 리포트와 같은 항목별 칸·문장별 줄로 정리
+            (모달을 다시 그릴 때마다 칸 분리가 지워지던 원인 수정 · '·'로 이어진 항목도 한 줄씩)
+   v2.9.8 · 용어·지표 도해 중 실제 경기·포지션 지표 114개를 배구 코트(네트 포함 양팀/한팀 라인업) 위에
+            포지션·화살표·수치로 다시 그림 — 지표마다 코트 구도·강조 포지션·경로·예시 수치가 다르다
+   v2.9.8 · 상대전적 표 열 머리글에 구단명 표시, 공격 루트 도넛에 루트별 범례 추가,
+            최근 3개년 표 시즌 열 한 줄 고정, 코트 라인업 지표 배지 잘림 제거, 승률 추이 값 라벨 겹침 완화
    v2.9.7 · 연도·시즌 순서 전수 재배치: 홈·선수·프로필·구단·연구실·AI·퓨처스·KOVO컵의 모든 표·그래프·드롭다운을
             과거 → 현재 오름차순(2024-25 → 2025-26 → 2026-27)으로 통일. 최근 3시즌은 KD.seasons에서 동적으로 뽑는다
    v2.9.7 · AI 리포트(스카우팅·구단 전력·AI 비서 답변)를 항목별 칸·문장별 줄로 나눠 읽기 쉽게 개편(수치·문구는 그대로)
@@ -2107,7 +2118,7 @@ function lineChart(series, opt) {
     var top = pad.t + 9, bottom = H - pad.b - 10;
     Object.keys(cols).forEach(function (k) {
       var g = cols[k].sort(function (a, b) { return a.y - b.y; });
-      var gap = opt.gap || 9.6;
+      var gap = opt.gap || 12.5;
       var i;
       for (i = 1; i < g.length; i++) if (g[i].y - g[i - 1].y < gap) g[i].y = g[i - 1].y + gap;
       var over = g[g.length - 1].y - bottom;
@@ -2443,6 +2454,9 @@ function tCap(x, y, txt, color, anchor) {
   return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'middle') + '" style="font-size:7.6px;fill:' + (color || 'var(--ink-3)') + '">' + esc(txt) + '</text>';
 }
 function termDiagram(t, idx) {
+  /* v2.9.8 · 경기·포지션 지표는 코트 도해로 먼저 그린다 */
+  var _cd = diaSpecOf(t, idx);
+  if (_cd) return diaRender(t, _cd, idx);
   var W = 340, H = 190;
   var c1 = colorOf(idx % 7), c2 = colorOf((idx + 2) % 7), c3 = colorOf((idx + 4) % 7);
   var kind = termKind(t);
@@ -2632,6 +2646,509 @@ function termDiagram(t, idx) {
   o.push('</svg>');
   return o.join('');
 }
+
+/* ===== v2.9.8 · 용어·지표를 코트 위에서 설명하는 도해 =====
+   실제 경기 상황·선수 포지션이 들어간 지표는 배구 코트(네트 포함) 위에
+   포지션·화살표·수치로 그린다. 지표마다 코트 구도(양팀/한팀), 강조 포지션,
+   화살표 경로, 예시 수치가 다르다. 그림은 개념 설명용(실제 경기 데이터 아님). */
+var DIA_OK = '#1f9d63', DIA_BAD = '#d9534f', DIA_WARN = '#c2410c';
+function diaTxt(x, y, txt, color, fs, anchor, extra) {
+  return '<text x="' + (+x).toFixed(1) + '" y="' + (+y).toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" style="font-size:' + (fs || 7.2) + 'px;fill:' + (color || 'var(--ink-2)') + ';' + (extra || '') + '">' + esc(txt) + '</text>';
+}
+function diaLabel(x, y, txt, color, fs, anchor) {
+  var ax = Math.max(24, Math.min(316, +x));
+  return '<text x="' + ax.toFixed(1) + '" y="' + (+y).toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" style="font-size:' + (fs || 6.9) + 'px;fill:' + (color || 'var(--ink-2)') + ';paint-order:stroke;stroke:var(--surface);stroke-width:2.6px;stroke-linejoin:round">' + esc(txt) + '</text>';
+}
+function diaBadge(x, y, txt, color, anchor) {
+  var w = String(txt).length * 4.15 + 7;
+  var bx = anchor === 'start' ? x : (anchor === 'end' ? x - w : x - w / 2);
+  return '<rect x="' + bx.toFixed(1) + '" y="' + (y - 8.6).toFixed(1) + '" width="' + w.toFixed(1) + '" height="11.6" rx="3.6" fill="var(--surface)" stroke="' + color + '" stroke-opacity=".5"/>' +
+    '<text x="' + (bx + w / 2).toFixed(1) + '" y="' + (y + 0.8).toFixed(1) + '" text-anchor="middle" style="font-size:7.5px;fill:' + color + ';font-weight:600">' + esc(txt) + '</text>';
+}
+function diaGeo(mode) {
+  var g = { W: 340, mode: mode, x0: 22, x1: 318, left: 80, mid: 170, right: 260, lib: 300 };
+  if (mode === 'full') {
+    g.H = 216; g.topLine = 30; g.netY = 106; g.botLine = 202;
+    g.topBack = 48; g.topFront = 76; g.botFront = 138; g.botBack = 186;
+  } else if (mode === 'rot') {
+    g.H = 200; g.netY = 32; g.botLine = 186; g.front = 66; g.attackY = 90; g.back = 152;
+  } else {
+    g.H = 198; g.netY = 34; g.botLine = 186; g.front = 68; g.attackY = 90; g.back = 156;
+  }
+  return g;
+}
+function diaFrame(g) {
+  var top = g.mode === 'full' ? g.topLine : g.netY;
+  var o = ['<rect x="' + g.x0 + '" y="' + top + '" width="' + (g.x1 - g.x0) + '" height="' + (g.botLine - top) + '" rx="5" fill="var(--surface)" stroke="var(--line-3b)"/>'];
+  if (g.mode === 'full') {
+    o.push('<line x1="' + g.x0 + '" y1="' + g.botFront + '" x2="' + g.x1 + '" y2="' + g.botFront + '" stroke="var(--line-3b)" stroke-dasharray="3 3"/>');
+    o.push('<line x1="' + g.x0 + '" y1="' + g.topFront + '" x2="' + g.x1 + '" y2="' + g.topFront + '" stroke="var(--line-3b)" stroke-dasharray="3 3"/>');
+    o.push(diaTxt(g.x1 - 2, g.botFront - 3, '3m', 'var(--faint)', 6.4, 'end'));
+    o.push(diaTxt(g.x1 - 2, g.topFront + 8, '3m', 'var(--faint)', 6.4, 'end'));
+  } else {
+    o.push('<line x1="' + g.x0 + '" y1="' + g.attackY + '" x2="' + g.x1 + '" y2="' + g.attackY + '" stroke="var(--line-3b)" stroke-dasharray="3 3"/>');
+    o.push(diaTxt(g.x1 - 2, g.attackY - 3, '3m 라인', 'var(--faint)', 6.4, 'end'));
+  }
+  o.push('<line x1="' + g.x0 + '" y1="' + g.netY + '" x2="' + g.x1 + '" y2="' + g.netY + '" stroke="var(--ink-3)" stroke-width="1.5"/>');
+  for (var x = g.x0 + 4; x < g.x1; x += 7) o.push('<line x1="' + x + '" y1="' + (g.netY - 2.4) + '" x2="' + x + '" y2="' + (g.netY + 2.4) + '" stroke="var(--line-3b)" stroke-width="0.6"/>');
+  o.push(diaTxt(g.x0 + 2, g.netY - 4, '네트', 'var(--faint)', 6.4, 'start'));
+  return o;
+}
+function diaAnchors(g) {
+  var a = {};
+  if (g.mode === 'full') {
+    a.hOH1 = [g.left, g.botFront]; a.hMB1 = [g.mid, g.botFront]; a.hOP = [g.right, g.botFront];
+    a.hOH2 = [g.left, g.botBack]; a.hS = [g.mid, g.botBack]; a.hMB2 = [g.right, g.botBack]; a.hL = [g.lib, g.botBack];
+    a.oOH1 = [g.right, g.topFront]; a.oMB1 = [g.mid, g.topFront]; a.oOP = [g.left, g.topFront];
+    a.oOH2 = [g.right, g.topBack]; a.oS = [g.mid, g.topBack]; a.oMB2 = [g.left, g.topBack];
+    a.hNetL = [g.left + 30, g.netY]; a.hNetM = [g.mid, g.netY]; a.hNetR = [g.right - 30, g.netY];
+    a.oNetL = [g.left + 30, g.netY]; a.oNetM = [g.mid, g.netY]; a.oNetR = [g.right - 30, g.netY];
+    a.hDeep4 = [g.left - 8, g.botLine - 14]; a.hDeep1 = [g.right + 6, g.botLine - 14]; a.hDeep6 = [g.mid, g.botLine - 8];
+    a.oDeep4 = [g.right + 6, g.topLine + 12]; a.oDeep1 = [g.left - 8, g.topLine + 12]; a.oDeep6 = [g.mid, g.topLine + 8];
+    a.hTip = [g.mid - 20, g.botFront + 8]; a.oTip = [g.mid + 16, g.topFront - 8];
+  } else {
+    a.OH1 = [g.left, g.front]; a.MB1 = [g.mid, g.front]; a.OP = [g.right, g.front];
+    a.OH2 = [g.left, g.back]; a.S = [g.mid, g.back]; a.MB2 = [g.right, g.back]; a.L = [g.lib, g.back];
+    a.net4 = [g.left + 26, g.netY]; a.net3 = [g.mid, g.netY]; a.net2 = [g.right - 26, g.netY];
+    a.deep4 = [g.left - 6, g.botLine - 14]; a.deep1 = [g.right + 6, g.botLine - 14]; a.deep6 = [g.mid, g.botLine - 8];
+    a.tip3 = [g.mid - 18, g.front + 10]; a.tip4 = [g.left + 12, g.front + 18];
+    a.serve = [g.x1 - 4, g.netY - 14];
+    a.receive = [g.left + 4, g.back - 2];
+    a.z4 = [g.left, g.front - 6]; a.z3 = [g.mid, g.front - 6]; a.z2 = [g.right, g.front - 6];
+    a.z5 = [g.left, g.back - 6]; a.z6 = [g.mid, g.back - 6]; a.z1 = [g.right, g.back - 6];
+  }
+  return a;
+}
+function diaRender(t, sp, idx) {
+  var g = diaGeo(sp.m), a = diaAnchors(g), c1 = sp.c1 || colorOf(idx % 7), c2 = sp.c2 || colorOf((idx + 3) % 7);
+  function BLUE() { return c2; }
+  sp.c1 = c1; sp.c2 = c2;
+  var o = ['<svg class="chart diagram term-dia" viewBox="0 0 340 ' + g.H + '" role="img" aria-label="' + esc(t[0]) + ' 코트 도해" style="height:auto">'];
+  o.push(diaTxt(10, 13, t[0], 'var(--ink-2)', 10.2, 'start', 'font-weight:600'));
+  if (sp.note) o.push(diaTxt(330, 13, sp.note, 'var(--ink-3)', 7, 'end'));
+  o = o.concat(diaFrame(g));
+  if (sp.m === 'rot') {
+    var rc = [[g.right, g.back, '1'], [g.mid, g.back, '6'], [g.left, g.back, '5'], [g.left, g.front, '4'], [g.mid, g.front, '3'], [g.right, g.front, '2']];
+    for (var ri = 0; ri < rc.length; ri++) {
+      var r1 = rc[ri], r2 = rc[(ri + 1) % rc.length];
+      var dxr = r2[0] - r1[0], dyr = r2[1] - r1[1], dr = Math.sqrt(dxr * dxr + dyr * dyr) || 1;
+      o.push(termArrow(r1[0] + dxr / dr * 13, r1[1] + dyr / dr * 13, r2[0] - dxr / dr * 13, r2[1] - dyr / dr * 13, c2, 1, ri < 2 ? 12 : -12));
+    }
+    rc.forEach(function (r) {
+      o.push('<circle cx="' + r[0] + '" cy="' + r[1] + '" r="10.4" fill="' + c1 + '" fill-opacity=".16" stroke="' + c1 + '" stroke-width="1.2"/>');
+      o.push(diaTxt(r[0], r[1] + 2.8, r[2], c1, 9, 'middle', 'font-weight:700'));
+    });
+    o.push(diaTxt(g.left, g.front - 12, '전위', DIA_WARN, 7, 'start'));
+    o.push(diaTxt(g.left, g.back + 16, '후위', c2, 7, 'start'));
+  }
+  if (sp.zoneNums) {
+    var zn = [[g.left, g.front], [g.mid, g.front], [g.right, g.front], [g.right, g.back], [g.mid, g.back], [g.left, g.back]];
+    sp.zoneNums.forEach(function (num, i) {
+      if (!zn[i]) return;
+      o.push('<circle cx="' + zn[i][0] + '" cy="' + zn[i][1] + '" r="8.4" fill="var(--surface-2)" stroke="var(--line-3b)" stroke-dasharray="2.4 2"/>');
+      o.push(diaTxt(zn[i][0], zn[i][1] + 2.6, num, 'var(--ink-3)', 7.4));
+    });
+  }
+  if (sp.wall) {
+    var bx = a.hMB1 ? a.hMB1[0] : g.mid, by = g.netY;
+    for (var i = 0; i < sp.wall; i++) {
+      var hx = bx + (i - (sp.wall - 1) / 2) * 20;
+      o.push('<rect x="' + (hx - 6.2).toFixed(1) + '" y="' + (by - 19) + '" width="12.4" height="13" rx="3.6" fill="' + c1 + '" fill-opacity=".92"/>');
+      o.push('<rect x="' + (hx - 6.2).toFixed(1) + '" y="' + (by - 5) + '" width="12.4" height="5" rx="2.4" fill="' + c1 + '" fill-opacity=".92"/>');
+    }
+    /* 벽 이름표는 생략한다(수치·설명은 note·cap이 맡는다) — 화살표와 겹치지 않게 */
+  }
+  (sp.ar || []).forEach(function (v) {
+    var p1 = typeof v[0] === 'string' ? a[v[0]] : v[0];
+    var p2 = typeof v[1] === 'string' ? a[v[1]] : v[1];
+    if (!p1 || !p2) return;
+    var color = v[3] || c1, dash = v[4] ? 1 : 0, bend = v[5] == null ? 14 : v[5];
+    o.push(termArrow(p1[0], p1[1], p2[0], p2[1], color, dash, bend));
+    if (v[2]) {
+      var t0 = 0.42, dxl = p2[0] - p1[0], dyl = p2[1] - p1[1], dl = Math.sqrt(dxl * dxl + dyl * dyl) || 1;
+      var mx = p1[0] + dxl * t0 - dyl / dl * 9, my = p1[1] + dyl * t0 + dxl / dl * 9;
+      o.push(diaLabel(mx, my, v[2], v[3] || 'var(--ink-2)', 6.9));
+    }
+  });
+  /* 선수 */
+  var hl = sp.hl || [];
+  function player(p, label, sub, dash, on, color, r) {
+    if (!p) return;
+    o.push((on ? '' : '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r || 8.2) + '" fill="var(--surface-2)" stroke="' + color + '" stroke-width="1.2"' + (dash ? ' stroke-dasharray="3 2.2"' : '') + '/>') +
+      (on ? '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (r ? r + 2 : 10.4) + '" fill="' + color + '"/>' : ''));
+    o.push(diaTxt(p[0], p[1] + 2.6, label, on ? '#fff' : color, on ? 8 : 7.4, 'middle', 'font-weight:700'));
+    if (sub) o.push(diaTxt(p[0], p[1] + (r ? r + 10 : 19), sub, 'var(--ink-3)', 6.4));
+  }
+  if (sp.zoneNums) {
+    /* 코트 존 그림에서는 포지션 대신 존 번호만 보여준다 */
+  } else if (g.mode === 'full') {
+    [['hOH1', 'OH', '4번'], ['hMB1', 'MB', '3번'], ['hOP', 'OP', '2번'], ['hOH2', 'OH', '5번'], ['hS', 'S', '6번'], ['hMB2', 'MB', '1번']].forEach(function (x) {
+      player(a[x[0]], x[1], x[2], false, hl.indexOf(x[0]) >= 0, c1);
+    });
+    player(a.hL, 'L', '', true, hl.indexOf('hL') >= 0, c1);
+    [['oOH1', 'OH'], ['oMB1', 'MB'], ['oOP', 'OP'], ['oOH2', 'OH'], ['oS', 'S'], ['oMB2', 'MB']].forEach(function (x) {
+      var p = a[x[0]]; if (!p) return;
+      var on = (sp.ohl || []).indexOf(x[0]) >= 0;
+      o.push('<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (on ? 9 : 7) + '" fill="' + (on ? c2 : 'var(--surface-2)') + '"' + (on ? '' : ' stroke="' + c2 + '" stroke-width="1"') + '/>');
+      o.push(diaTxt(p[0], p[1] + 2.3, x[1], on ? '#fff' : c2, 6.6, 'middle', 'font-weight:700'));
+    });
+  } else if (sp.m !== 'rot') {
+    [['OH1', 'OH', '4번'], ['MB1', 'MB', '3번'], ['OP', 'OP', '2번'], ['OH2', 'OH', '5번'], ['S', 'S', '6번'], ['MB2', 'MB', '1번']].forEach(function (x) {
+      player(a[x[0]], x[1], x[2], false, hl.indexOf(x[0]) >= 0, c1);
+    });
+    player(a.L, 'L', '', true, hl.indexOf('L') >= 0, c1);
+  }
+  (sp.bd || []).forEach(function (v) {
+    var p = typeof v[0] === 'string' ? a[v[0]] : v[0];
+    if (!p) return;
+    o.push(diaBadge(p[0] + (v[3] || 0), p[1] + (v[4] == null ? -15 : v[4]), v[1], v[2] || 'var(--primary-2)', v[5]));
+  });
+  (sp.lb || []).forEach(function (v) {
+    o.push(diaTxt(v[0], v[1], v[2], v[3] || 'var(--ink-3)', v[4] || 7, v[5]));
+  });
+  if (sp.cap) o.push(diaTxt(170, g.H - 4, sp.cap, 'var(--ink-3)', 7.1));
+  o.push('</svg>');
+  return o.join('');
+}
+/* 지표별 도해 사양 — 같은 코트라도 구도·강조·화살표·수치가 다르다 */
+function diaSpecOf(t, idx) {
+  var n = String(t[0] || '');
+  var S = DIA_SPEC[n];
+  if (!S) return null;
+  var o = typeof S === 'function' ? S(idx) : S;
+  return o ? Object.assign({}, o) : null;
+}
+var DIA_SPEC = {};
+
+(function () {
+  function SP(o) { return function () { return o; }; }
+  var OK = DIA_OK, BAD = DIA_BAD, WARN = DIA_WARN;
+  var BLUE = 'var(--primary-2)', MU = 'var(--ink-3)';
+
+  /* ---------- 포지션 5 ---------- */
+  DIA_SPEC['세터(S)'] = SP({ m: 'half', hl: ['S'], note: '세트 성공 55.9%',
+    ar: [['OH2', 'S', '리시브', BLUE, 1, 16], ['S', 'MB1', '속공 22%', null, 0, 16], ['S', 'OH1', '4번 38%', null, 0, 30], ['S', 'OP', '2번 26%', null, 0, 8]],
+    cap: '세터는 두 번째 터치로 공격 방향을 고른다' });
+  DIA_SPEC['아포짓(OP)'] = SP({ m: 'half', hl: ['OP'], note: '득점 237 · 공격 53.6%',
+    ar: [['S', 'OP', '2번 세트', BLUE, 0, 14], ['OP', 'deep1', '강타', OK, 0, 22], ['OP', 'deep4', '크로스', OK, 1, 10], ['OH2', 'S', '리시브', MU, 1, 6]],
+    cap: '아포짓은 오른쪽에서 결정타를 맡는다' });
+  DIA_SPEC['아웃사이드 히터(OH)'] = SP({ m: 'half', hl: ['OH1', 'OH2'], note: '공격 53.5% · 리시브 33.7%',
+    ar: [['OH2', 'S', '리시브', BLUE, 1, 12], ['S', 'OH1', '4번 오픈', null, 0, 22], ['OH1', 'deep1', '크로스', OK, 0, 30], ['OH1', 'deep4', '스트레이트', OK, 1, 8]],
+    cap: 'OH는 리시브와 왼쪽 공격을 함께 맡는다' });
+  DIA_SPEC['미들블로커(MB)'] = SP({ m: 'half', hl: ['MB1', 'MB2'], wall: 2, wallLabel: '블로킹 벽', note: '블로킹 0.93/세트',
+    ar: [['S', 'MB1', '속공', null, 0, 12], ['MB1', 'net3', '차단', BAD, 0, 8]],
+    cap: 'MB는 중앙 차단과 속공을 함께 맡는다' });
+  DIA_SPEC['리베로(L)'] = SP({ m: 'half', hl: ['L'], note: '리시브 33.7% · 디그 2.83',
+    ar: [['serve', 'L', '서브', BLUE, 1, 22], ['L', 'S', '리시브 연결', OK, 0, 18], ['L', 'net4', '수비 커버', MU, 1, 6]],
+    cap: '리베로는 후위 수비만 맡고 공격하지 않는다' });
+
+  /* ---------- 룰 · 코트 ---------- */
+  DIA_SPEC['로테이션'] = SP({ m: 'rot', note: '서브권을 얻으면 한 칸 회전', cap: '1→6→5→4→3→2 순서로 자리를 옮긴다' });
+  DIA_SPEC['로테이션 포지션'] = SP({ m: 'rot', note: '1~6번 자리와 전위·후위', cap: '앞줄 4·3·2, 뒷줄 5·6·1번 자리' });
+  DIA_SPEC['서브 순서'] = SP({ m: 'rot', note: '등록 순서대로 서브', cap: '서브는 1번 자리에서 시작해 순서대로 돈다' });
+  DIA_SPEC['전위·후위'] = SP({ m: 'half', hl: ['OH1', 'MB1', 'OP'], note: '전위 3명 · 후위 3명',
+    lb: [[26, 58, '전위(네트 쪽)', WARN, 7, 'start'], [26, 176, '후위(3m 뒤)', BLUE, 7, 'start']],
+    cap: '전위는 네트에 붙어 공격·블로킹을 맡는다' });
+  DIA_SPEC['코트'] = SP({ m: 'half', zoneNums: ['4', '3', '2', '1', '6', '5'], note: '9×9m 한쪽 코트',
+    lb: [[170, 118, '9m', MU, 7], [14, 120, '9m', MU, 6.4, 'middle', 'transform:rotate(-90 14 120)']],
+    cap: '코트는 네트 기준 9×9m, 3m 라인으로 앞뒤가 나뉜다' });
+  DIA_SPEC['코트 존'] = SP({ m: 'half', zoneNums: ['4', '3', '2', '1', '6', '5'], note: '1~6번 존',
+    cap: '존 번호는 서브 순서·로테이션의 기준이 된다' });
+  DIA_SPEC['3m 라인'] = SP({ m: 'half', note: '공격 제한선',
+    lb: [[150, 86, '3m 라인', WARN, 7.4]],
+    cap: '후위 선수는 이 선을 밟고 뛰어야 공격할 수 있다' });
+  DIA_SPEC['자유구역'] = SP({ m: 'full', note: '코트 밖 자유구역',
+    lb: [[170, 24, '자유구역(코트 밖)', MU, 7], [316, 150, '자유구역', MU, 6.6, 'end']],
+    cap: '공은 자유구역에서 살려내도 경기가 계속된다' });
+  DIA_SPEC['안테나'] = SP({ m: 'full', note: '네트 양 끝 안테나',
+    lb: [[24, 104, '안테나', WARN, 6.8, 'start'], [316, 104, '안테나', WARN, 6.8, 'end']],
+    cap: '공이 안테나 밖으로 나가면 아웃이다' });
+  DIA_SPEC['서브권'] = SP({ m: 'full', note: '서브할 수 있는 권리',
+    ar: [['hMB2', 'oDeep1', '서브', BLUE, 0, 26]], cap: '서브권을 얻은 팀이 1번 자리에서 서브한다' });
+  DIA_SPEC['리베로 교대'] = SP({ m: 'half', hl: ['L', 'MB2'], note: '후위에서만 교대',
+    ar: [['L', 'MB2', '교대', BLUE, 1, 18], ['MB2', 'L', '', BLUE, 1, -6]],
+    cap: '리베로는 후위 미들블로커와 자리를 바꾼다' });
+  DIA_SPEC['오버넷'] = SP({ m: 'full', wall: 1, wallLabel: '손 침범', note: '상대 코트 쪽 접촉',
+    ar: [['hOH1', 'oNetR', '손이 넘어감', BAD, 0, 16]], cap: '공을 치는 순간 손이 상대 코트를 침범하면 반칙' });
+  DIA_SPEC['포히트'] = SP({ m: 'half', hl: ['OH1'], note: '짧게 떨어뜨리기',
+    ar: [['OH1', 'tip4', '짧게', OK, 0, 12]], cap: '상대 앞쪽 빈 곳에 살짝 떨어뜨리는 공격' });
+  DIA_SPEC['더블컨택'] = SP({ m: 'half', hl: ['S'], note: '한 선수 연속 두 번 터치',
+    ar: [['S', 'tip3', '1차', BAD, 0, 10], ['S', 'tip4', '2차', BAD, 1, -8]],
+    cap: '같은 선수가 연속으로 두 번 터치하면 반칙' });
+  DIA_SPEC['터치아웃'] = SP({ m: 'full', wall: 2, wallLabel: '블로커 손', note: '손 맞고 아웃 = 득점',
+    ar: [['hOH1', 'oNetR', '손 맞고', OK, 0, 18], ['oNetR', 'oDeep4', '아웃', OK, 1, 8]],
+    cap: '블로커 손에 맞고 나가면 공격팀 득점' });
+  DIA_SPEC['라인크로스'] = SP({ m: 'half', hl: ['OH1'], note: '대각선 공격',
+    ar: [['OH1', 'deep1', '대각선', OK, 0, 26], ['OH1', 'deep4', '라인', MU, 1, 8]],
+    cap: '코트를 가로지르는 대각선 공격' });
+
+  /* ---------- 공격 루트 ---------- */
+  DIA_SPEC['오픈 공격'] = SP({ m: 'half', hl: ['OH1'], note: '성공 51.2%',
+    ar: [['S', 'OH1', '세트', BLUE, 0, 18], ['OH1', 'deep1', '크로스', OK, 0, 26]],
+    cap: '높은 볼을 좌측에서 때리는 기본 공격' });
+  DIA_SPEC['퀵오픈'] = SP({ m: 'half', hl: ['OH1', 'S'], note: '빠른 공 · 성공 67.2%',
+    ar: [['S', 'OH1', '낮고 빠르게', BLUE, 0, 8], ['OH1', 'deep1', '타점 공격', OK, 0, 22]],
+    cap: '블로킹이 서기 전에 빠르게 때린다' });
+  DIA_SPEC['속공 A/B/C'] = SP({ m: 'half', hl: ['MB1'], note: '중앙 빠른 공격',
+    ar: [['S', 'net3', 'A', OK, 0, 8], ['S', 'net2', 'B', BLUE, 0, 6], ['S', 'net4', 'C', WARN, 1, 10]],
+    cap: '세터 앞·옆·뒤로 붙는 중앙 속공 세 가지' });
+  DIA_SPEC['퀵A'] = SP({ m: 'half', hl: ['MB1'], note: '세터 앞 빠른 공',
+    ar: [['S', 'net3', '앞쪽', OK, 0, 6]], cap: '세터 바로 앞에서 때리는 속공' });
+  DIA_SPEC['퀵B'] = SP({ m: 'half', hl: ['MB1'], note: '세터 뒤 빠른 공',
+    ar: [['S', 'net2', '뒤쪽', OK, 0, 10]], cap: '세터 뒤로 붙여 때리는 속공' });
+  DIA_SPEC['속공'] = SP({ m: 'half', hl: ['MB1'], note: '중앙 빠른 공격',
+    ar: [['S', 'MB1', '짧게', BLUE, 0, 10], ['MB1', 'net3', '타점', OK, 0, 6]],
+    cap: '중앙에서 빠르게 때려 블로킹을 흔든다' });
+  DIA_SPEC['시간차 공격'] = SP({ m: 'half', hl: ['MB1'], note: '점프 타이밍을 늦춘다',
+    ar: [['MB1', 'net3', '1차 점프', MU, 1, 8], ['MB1', 'net2', '2차 공격', OK, 0, 14]],
+    cap: '블로커 점프를 보고 늦게 때린다' });
+  DIA_SPEC['시간차'] = SP({ m: 'half', hl: ['MB1'], note: '점프 타이밍 차이',
+    ar: [['MB1', 'net3', '페이크', MU, 1, 10], ['MB1', 'deep6', '늦게 강타', OK, 0, 20]],
+    cap: '한 박자 늦춰 블로킹을 흘린다' });
+  DIA_SPEC['이동 공격'] = SP({ m: 'half', hl: ['MB1'], note: '네트를 따라 이동',
+    ar: [['MB1', 'net2', '이동', BLUE, 0, 10], ['net2', 'deep1', '공격', OK, 0, 14]],
+    cap: '세터를 따라 옆으로 이동해 때린다' });
+  DIA_SPEC['슬라이드 공격'] = SP({ m: 'half', hl: ['MB1'], note: '네트 옆으로 미끄러지듯',
+    ar: [['MB1', 'net2', '슬라이드', BLUE, 0, -8], ['net2', 'deep1', '타점', OK, 0, 12]],
+    cap: '속공을 옆으로 미끄러지며 때린다' });
+  DIA_SPEC['후위 공격(파이프)'] = SP({ m: 'half', hl: ['OH2', 'S'], note: '3m 뒤에서 공격',
+    ar: [['S', 'OH2', '후위 세트', BLUE, 0, 20], ['OH2', 'net3', '파이프', OK, 0, 10]],
+    cap: '3m 라인 뒤에서 뛰어 때리는 공격' });
+  DIA_SPEC['파이프'] = SP({ m: 'half', hl: ['OH2'], note: '중앙 후위 공격',
+    ar: [['S', 'OH2', '뒤로 세트', BLUE, 0, 16], ['OH2', 'net3', '파이프', OK, 0, 8]],
+    cap: '후위 중앙에서 때리는 공격' });
+  DIA_SPEC['파이프 공격'] = SP({ m: 'half', hl: ['OH2'], note: '후위 중앙 강타',
+    ar: [['OH2', 'net3', '도움닫기', BLUE, 0, 12], ['net3', 'deep1', '강타', OK, 0, 18]],
+    cap: '후위에서 도움닫기해 때리는 공격' });
+  DIA_SPEC['백어택'] = SP({ m: 'half', hl: ['MB2'], note: '후위 공격 전체',
+    ar: [['S', 'MB2', '뒤 세트', BLUE, 0, 14], ['MB2', 'deep4', '백어택', OK, 0, 20]],
+    cap: '후위 어느 자리에서든 때리는 공격' });
+  DIA_SPEC['후위 공격'] = SP({ m: 'half', hl: ['OH2', 'MB2'], note: '3m 라인 뒤 공격',
+    ar: [['S', 'MB2', '후위', BLUE, 0, 12], ['MB2', 'deep4', '공격', OK, 0, 18]],
+    cap: '후위 선수가 3m 라인 뒤에서 때린다' });
+  DIA_SPEC['2단 공격'] = SP({ m: 'half', hl: ['S'], note: '두 번째 터치로 직접 공격',
+    ar: [['S', 'net2', '2단 공격', OK, 0, 16]], cap: '세터가 두 번째 터치를 그대로 공격으로 쓴다' });
+  DIA_SPEC['페인트'] = SP({ m: 'half', hl: ['OP'], note: '빈 곳에 살짝',
+    ar: [['OP', 'tip3', '페인트', OK, 0, 14]], cap: '블로커 뒤 빈 곳에 살짝 떨어뜨린다' });
+  DIA_SPEC['연타'] = SP({ m: 'half', hl: ['OH1'], note: '짧은 공격 두 번',
+    ar: [['OH1', 'tip4', '1차', OK, 0, 10], ['tip4', 'tip3', '2차', OK, 1, 6]],
+    cap: '강타 대신 두 번에 나눠 떨어뜨린다' });
+  DIA_SPEC['강타'] = SP({ m: 'half', hl: ['OP'], note: '최대 파워 공격',
+    ar: [['OP', 'deep4', '강타', BAD, 0, 24]], cap: '힘으로 눌러 깊은 곳에 꽂는다' });
+  DIA_SPEC['하이볼'] = SP({ m: 'half', hl: ['OH1'], note: '높게 띄운 볼',
+    ar: [['S', 'OH1', '높은 볼', BLUE, 1, 30], ['OH1', 'deep1', '공격', OK, 0, 20]],
+    cap: '높게 띄워 시간을 벌고 때린다' });
+  DIA_SPEC['크로스 공격'] = SP({ m: 'half', hl: ['OH1'], note: '대각선 강타',
+    ar: [['OH1', 'deep1', '크로스', OK, 0, 28]], cap: '왼쪽에서 오른쪽 대각선으로 때린다' });
+  DIA_SPEC['스트레이트 공격'] = SP({ m: 'half', hl: ['OH1'], note: '라인 따라 강타',
+    ar: [['OH1', 'deep4', '스트레이트', OK, 0, 8]], cap: '터치라인을 따라 곧게 때린다' });
+  DIA_SPEC['푸시 공격'] = SP({ m: 'half', hl: ['MB1'], note: '밀어서 빈 곳으로',
+    ar: [['MB1', 'deep1', '푸시', OK, 0, 18]], cap: '힘을 빼고 밀어 빈 곳에 보낸다' });
+  DIA_SPEC['마이너스 템포'] = SP({ m: 'half', hl: ['MB1'], note: '느린 템포',
+    ar: [['S', 'MB1', '느리게', MU, 1, 22], ['MB1', 'net3', '늦은 타점', OK, 0, 8]],
+    cap: '빠른 공 대신 한 박자 늦춰 때린다' });
+  DIA_SPEC['펌프'] = SP({ m: 'half', hl: ['MB1'], note: '속공인 척 페이크',
+    ar: [['MB1', 'net3', '점프', MU, 1, 8], ['S', 'OH1', '다른 곳으로', OK, 0, 20]],
+    cap: '속공인 척하다 다른 공격수에게 돌린다' });
+  DIA_SPEC['콤비네이션'] = SP({ m: 'half', hl: ['MB1', 'OH1'], note: '두 공격수 연계',
+    ar: [['S', 'MB1', '속공', BLUE, 0, 10], ['S', 'OH1', '오픈', OK, 0, 24]],
+    cap: '두 공격수를 함께 움직여 블로킹을 나눈다' });
+  DIA_SPEC['더블 콤비'] = SP({ m: 'half', hl: ['MB1', 'OP', 'OH1'], note: '세 명이 함께 움직임',
+    ar: [['S', 'MB1', '중앙', BLUE, 0, 8], ['S', 'OP', '오른쪽', OK, 0, 10], ['S', 'OH1', '왼쪽', WARN, 0, 28]],
+    cap: '세 공격수가 동시에 뛰어 블로킹을 흔든다' });
+  DIA_SPEC['스위치'] = SP({ m: 'half', hl: ['OH1', 'OP'], note: '자리 바꿈',
+    ar: [['OH1', 'OP', '자리 교대', BLUE, 1, -14], ['OP', 'OH1', '자리 교대', BLUE, 1, 18]],
+    cap: '두 선수가 자리를 바꿔 상대 블로킹을 흔든다' });
+  DIA_SPEC['더블 스위치'] = SP({ m: 'half', hl: ['OP', 'MB1', 'OH1', 'S'], note: '두 쌍이 동시에 교대',
+    ar: [['OP', 'MB1', '교대 1', BLUE, 1, -26], ['OH1', 'S', '교대 2', BLUE, 1, 26]],
+    cap: '두 쌍이 동시에 자리를 바꿔 블로킹 대형을 바꾼다' });
+  DIA_SPEC['오픈'] = SP({ m: 'half', hl: ['OH1'], note: '높은 볼 공격',
+    ar: [['S', 'OH1', '높은 세트', BLUE, 1, 24], ['OH1', 'deep4', '오픈', OK, 0, 10]],
+    cap: '높게 띄운 볼을 좌측에서 때린다' });
+  DIA_SPEC['퀵'] = SP({ m: 'half', hl: ['MB1'], note: '중앙 빠른 공격',
+    ar: [['S', 'net3', '짧고 빠르게', OK, 0, 6]], cap: '세터 손끝에서 바로 때리는 빠른 공' });
+  DIA_SPEC['스위치 플레이'] = SP({ m: 'half', hl: ['OH2', 'MB2'], note: '후위 자리 교대',
+    ar: [['OH2', 'MB2', '자리 교대', BLUE, 1, -30]],
+    cap: '후위 선수끼리 자리를 바꿔 공격 위치를 만든다' });
+
+  /* ---------- 서브 ---------- */
+  DIA_SPEC['서브 에이스'] = SP({ m: 'full', note: '서브로 바로 득점',
+    ar: [['hMB2', 'oDeep1', '에이스', OK, 0, 30], ['hMB2', 'oDeep6', '범실', BAD, 1, 12]],
+    cap: '상대가 받지 못하고 그대로 떨어지면 에이스' });
+  DIA_SPEC['플로터 서브'] = SP({ m: 'full', note: '떠서 흔들리는 서브',
+    ar: [['hMB2', 'oDeep6', '플로터', BLUE, 0, 34]], cap: '회전 없이 떠서 흔들리며 떨어지는 서브' });
+  DIA_SPEC['강서브'] = SP({ m: 'full', note: '빠르고 강한 서브',
+    ar: [['hMB2', 'oDeep4', '강서브', BAD, 0, 10]], cap: '빠른 궤도로 리시브 라인을 뚫는다' });
+  DIA_SPEC['원포인트 서버'] = SP({ m: 'full', note: '서브만 위해 교체 투입',
+    ar: [['hMB2', 'oDeep1', '서브', BLUE, 0, 26]], cap: '서브 차례에만 들어와 강한 서브를 넣는다' });
+
+  /* ---------- 블로킹 · 수비 ---------- */
+  DIA_SPEC['블로킹'] = SP({ m: 'full', wall: 2, wallLabel: '블로킹 벽', note: '성공 2 · 유효 7',
+    ar: [['oOH1', 'hNetM', '상대 공격', BAD, 0, 16], ['hNetM', 'hDeep6', '막아서 수비', OK, 0, 18]],
+    cap: '블로커 손으로 상대 공격을 막아 세운다' });
+  DIA_SPEC['원블록'] = SP({ m: 'full', wall: 1, wallLabel: '1명', note: '한 명이 세우는 벽',
+    ar: [['oOH1', 'hNetM', '공격', BAD, 0, 14]], cap: '한 명만 뛰어 올라 길목을 막는다' });
+  DIA_SPEC['투블록'] = SP({ m: 'full', wall: 2, wallLabel: '2명', note: '두 명이 세우는 벽',
+    ar: [['oOH1', 'hNetM', '공격', BAD, 0, 16], ['hNetM', 'hDeep4', '벽 뒤 커버', OK, 0, 10]],
+    cap: '두 명이 나란히 서서 코스를 좁힌다' });
+  DIA_SPEC['블로킹 시스템'] = SP({ m: 'full', wall: 2, wallLabel: '블로킹 + 후위 커버',
+    ar: [['oOP', 'hNetR', '상대 공격', BAD, 0, 12], ['hNetR', 'hDeep1', '커버', OK, 0, 14], ['hL', 'hDeep6', '후위 정렬', BLUE, 1, 8]],
+    cap: '블로킹과 후위 수비를 함께 배치한다' });
+  DIA_SPEC['리드 블록'] = SP({ m: 'full', wall: 2, wallLabel: '세터 쪽으로 붙는다',
+    ar: [['oMB1', 'hNetL', '중앙 공격', BAD, 0, 10], ['hMB1', 'hNetL', '따라 이동', BLUE, 0, -8]],
+    cap: '세터를 따라 블로킹 위치를 옮긴다' });
+  DIA_SPEC['원포인트 블로커'] = SP({ m: 'full', wall: 1, wallLabel: '교체 투입', note: '블로킹만 맡는 교체',
+    ar: [['oOH1', 'hNetM', '공격', BAD, 0, 14]], cap: '블로킹 차례에만 들어와 벽을 세운다' });
+  DIA_SPEC['유효블로킹'] = SP({ m: 'full', wall: 2, wallLabel: '손 맞고 살아남음', note: '유효 7 · 세트당 2.4',
+    ar: [['oOH1', 'hNetM', '공격', BAD, 0, 14], ['hNetM', 'hDeep6', '수비로 연결', OK, 0, 20]],
+    cap: '막았지만 공이 살아 우리 팀 수비로 이어진다' });
+  DIA_SPEC['이펙티브 블로킹'] = SP({ m: 'full', wall: 2, wallLabel: '유효 블로킹', note: '성공+유효 합산',
+    ar: [['oMB1', 'hNetM', '공격', BAD, 0, 12], ['hNetM', 'hDeep4', '흘려 수비', OK, 0, 12]],
+    cap: '막아서 득점하거나 수비로 이은 블로킹' });
+  DIA_SPEC['디그'] = SP({ m: 'full', hl: ['hL'], note: '디그 54 · 세트당 1.59',
+    ar: [['oOP', 'hDeep6', '상대 강타', BAD, 0, 18], ['hDeep6', 'hS', '디그 → 세트', OK, 0, 16]],
+    cap: '강타를 받아 올려 다시 공격으로 잇는다' });
+  DIA_SPEC['디그 어시스트'] = SP({ m: 'full', hl: ['hL'], note: '디그 후 세트 연결',
+    ar: [['oOH1', 'hDeep4', '상대 공격', BAD, 0, 14], ['hL', 'hS', '디그 어시스트', OK, 0, 12]],
+    cap: '디그가 세트로 이어져 공격 기회를 만든다' });
+  DIA_SPEC['커버'] = SP({ m: 'half', hl: ['OH1', 'OH2', 'S'], note: '공격 뒤 수비 대형',
+    ar: [['OH1', 'net3', '공격', OK, 0, 10], ['OH2', 'net4', '커버', BLUE, 1, 20], ['S', 'net3', '커버', BLUE, 1, -8]],
+    cap: '공격이 막힐 때를 대비해 뒤를 덮는다' });
+
+  /* ---------- 리시브 ---------- */
+  DIA_SPEC['리시브'] = SP({ m: 'half', hl: ['L', 'OH2'], note: '리시브 효율 33.7%',
+    ar: [['serve', 'L', '서브', BLUE, 1, 22], ['L', 'S', '정확', OK, 0, 16], ['L', 'tip3', '실패', BAD, 1, 8]],
+    cap: '서브를 받아 세터에게 정확히 올린다' });
+  DIA_SPEC['리시브 시스템'] = SP({ m: 'half', hl: ['L', 'OH2', 'OH1'], note: '3인 리시브 대형',
+    ar: [['serve', 'L', '서브', BLUE, 1, 20], ['L', 'S', '세터 연결', OK, 0, 14]],
+    cap: '누가 어디서 받을지 정해 둔 대형' });
+  DIA_SPEC['3인 리시브'] = SP({ m: 'half', hl: ['L', 'OH2', 'OH1'], note: '세 명이 나눠 받기',
+    lb: [[80, 178, '리시브 라인', BLUE, 6.6]],
+    ar: [['serve', 'L', '서브', BLUE, 1, 18], ['L', 'S', '연결', OK, 0, 12]],
+    cap: '세 명이 후위를 나눠 넓게 받는다' });
+  DIA_SPEC['2인 리시브'] = SP({ m: 'half', hl: ['L', 'OH2'], note: '두 명이 넓게 받기',
+    lb: [[120, 178, '2인 리시브', BLUE, 6.6]],
+    ar: [['serve', 'L', '서브', BLUE, 1, 20], ['OH2', 'S', '연결', OK, 0, 12]],
+    cap: '두 명이 넓은 범위를 나눠 받는다' });
+  DIA_SPEC['서브 리시브'] = SP({ m: 'half', hl: ['L'], note: '서브를 받는 첫 터치',
+    ar: [['serve', 'L', '서브', BLUE, 1, 20], ['L', 'S', '리시브', OK, 0, 14]],
+    cap: '서브를 받는 첫 터치가 공격의 시작' });
+  DIA_SPEC['서브 리시브 라인'] = SP({ m: 'half', hl: ['L', 'OH2', 'OH1'], note: '서브를 막는 줄',
+    lb: [[150, 176, '리시브 라인', BLUE, 6.6]],
+    ar: [['serve', 'OH2', '서브', BLUE, 1, 16]], cap: '서브가 떨어질 자리를 미리 나눠 선다' });
+
+  /* ---------- 세트 · 운영 ---------- */
+  DIA_SPEC['세트(기록)'] = SP({ m: 'half', hl: ['S'], note: '세트 성공 55.9%',
+    ar: [['S', 'MB1', '성공', OK, 0, 12], ['S', 'OH1', '성공', OK, 0, 26], ['S', 'OP', '실패', BAD, 1, 8]],
+    cap: '두 번째 터치가 공격수에게 정확히 갔는지 센다' });
+  DIA_SPEC['세트 성공'] = SP({ m: 'half', hl: ['S'], note: '세트 성공 55.9%',
+    ar: [['S', 'OH1', '성공', OK, 0, 22]], cap: '세터의 두 번째 터치가 공격수에게 붙은 경우' });
+  DIA_SPEC['세트 성공률'] = SP({ m: 'half', hl: ['S'], note: '성공 55.9% = 성공 ÷ 시도',
+    ar: [['S', 'OH1', '성공', OK, 0, 20], ['S', 'OP', '실패', BAD, 1, 6]],
+    cap: '세트 시도 중 공격수에게 정확히 간 비율' });
+  DIA_SPEC['어시스트'] = SP({ m: 'half', hl: ['S'], note: '세트 후 공격 성공',
+    ar: [['S', 'OH1', '세트', BLUE, 0, 18], ['OH1', 'deep1', '득점', OK, 0, 18]],
+    cap: '세트가 공격 득점으로 이어지면 어시스트' });
+  DIA_SPEC['2단 연결'] = SP({ m: 'half', hl: ['L', 'S'], note: '수비 → 세트 연결',
+    ar: [['L', 'S', '2단 연결', OK, 0, 14], ['S', 'OH1', '세트', BLUE, 0, 20]],
+    cap: '수비한 공을 두 번째 터치로 이어 공격한다' });
+  DIA_SPEC['공격 분배'] = SP({ m: 'half', hl: ['S'], note: '4번 38 · 2번 26 · 중앙 22',
+    ar: [['S', 'OH1', '4번 38%', OK, 0, 26], ['S', 'OP', '2번 26%', BLUE, 0, 8], ['S', 'MB1', '중앙 22%', WARN, 0, 12], ['S', 'OH2', '후위 14%', MU, 1, 18]],
+    cap: '세터가 어느 공격수에게 얼마나 돌렸는지' });
+  DIA_SPEC['공격 분산도'] = SP({ m: 'half', hl: ['S'], note: '여러 루트에 고르게',
+    ar: [['S', 'OH1', '24%', OK, 0, 24], ['S', 'OP', '26%', BLUE, 0, 8], ['S', 'MB1', '25%', WARN, 0, 12], ['S', 'OH2', '25%', MU, 0, 16]],
+    cap: '공격이 여러 곳에 고르게 퍼진 정도' });
+  DIA_SPEC['공격 편중도'] = SP({ m: 'half', hl: ['S', 'OH1'], note: '한 곳에 몰림',
+    ar: [['S', 'OH1', '52%', BAD, 0, 24], ['S', 'OP', '18%', MU, 1, 8], ['S', 'MB1', '12%', MU, 1, 12]],
+    cap: '한 공격수에게 공이 몰리면 블로킹이 온다' });
+  DIA_SPEC['득점 점유율'] = SP({ m: 'half', hl: ['OP'], note: '팀 득점 중 차지 비율',
+    ar: [['S', 'OP', '세트', BLUE, 0, 12], ['OP', 'deep1', '38.6%', OK, 0, 22]],
+    cap: '팀 전체 득점에서 이 선수가 넣은 비율' });
+  DIA_SPEC['킬 비율'] = SP({ m: 'half', hl: ['OH1'], note: '공격 성공 ÷ 전체 랠리',
+    ar: [['OH1', 'deep1', '킬 53.6%', OK, 0, 22]], cap: '공격이 그대로 득점으로 끝난 비율' });
+  DIA_SPEC['공격 템포'] = SP({ m: 'half', hl: ['MB1'], note: '빠름 · 보통 · 느림',
+    ar: [['S', 'net3', '빠름', OK, 0, 4], ['S', 'OH1', '보통', BLUE, 0, 22], ['S', 'OP', '느림', MU, 1, 8]],
+    cap: '세트부터 타점까지 걸리는 시간' });
+  DIA_SPEC['세트 운영'] = SP({ m: 'half', hl: ['S'], note: '빠른 공 · 분배 · 템포',
+    ar: [['S', 'MB1', '빠르게', OK, 0, 10], ['S', 'OH1', '안정', BLUE, 0, 24]],
+    cap: '상황에 맞춰 공격 방향과 템포를 고른다' });
+
+  /* ---------- 기록 · 지표 ---------- */
+  DIA_SPEC['공격 성공률'] = SP({ m: 'half', hl: ['OH1'], note: '성공 51.2% = 성공 ÷ 시도',
+    ar: [['OH1', 'deep1', '성공', OK, 0, 24], ['OH1', 'net3', '차단', BAD, 1, 10], ['OH1', 'deep4', '범실', MU, 1, 6]],
+    cap: '성공만 세고 차단·범실은 빼고 본다' });
+  DIA_SPEC['공격 효율'] = SP({ m: 'half', hl: ['OH1'], note: '효율 35.5% = (성공−차단−범실)÷시도',
+    ar: [['OH1', 'deep1', '성공', OK, 0, 24], ['OH1', 'tip3', '차단·범실', BAD, 1, 8]],
+    cap: '성공에서 차단·범실을 뺀 실제 기여' });
+  DIA_SPEC['리시브 정확'] = SP({ m: 'half', hl: ['L'], note: '정확 42.4%',
+    ar: [['serve', 'L', '서브', BLUE, 1, 20], ['L', 'S', '정확', OK, 0, 14], ['L', 'tip4', '보통·실패', MU, 1, 6]],
+    cap: '세터가 그대로 쓸 수 있게 받은 비율' });
+  DIA_SPEC['리시브 정확도'] = SP({ m: 'half', hl: ['L'], note: '정확 42.4%',
+    ar: [['serve', 'L', '서브', BLUE, 1, 20], ['L', 'S', '정확', OK, 0, 14]],
+    cap: '받은 공이 세터 자리로 정확히 간 비율' });
+  DIA_SPEC['리시브 효율'] = SP({ m: 'half', hl: ['L'], note: '효율 33.7% = (정확−실패)÷시도',
+    ar: [['serve', 'L', '서브', BLUE, 1, 20], ['L', 'S', '정확', OK, 0, 14], ['L', 'tip3', '실패', BAD, 1, 8]],
+    cap: '정확에서 실패를 뺀 실제 리시브 기여' });
+  DIA_SPEC['리시브 실패율'] = SP({ m: 'half', hl: ['L'], note: '실패 8.9%',
+    ar: [['serve', 'L', '강서브', BAD, 0, 18], ['L', 'tip3', '실패', BAD, 0, 10]],
+    cap: '받다가 공격 기회를 잃은 비율' });
+  DIA_SPEC['세트당 블로킹'] = SP({ m: 'full', wall: 2, wallLabel: '블로킹 2.76', note: '세트당 2.76개',
+    ar: [['oOH1', 'hNetM', '상대 공격', BAD, 0, 12]], cap: '한 세트에 블로킹으로 얻은 평균 개수' });
+  DIA_SPEC['세트당 서브'] = SP({ m: 'full', note: '세트당 1.30개',
+    ar: [['hMB2', 'oDeep1', '서브 득점', OK, 0, 26]], cap: '한 세트에 서브로 얻은 평균 개수' });
+  DIA_SPEC['세트당 디그'] = SP({ m: 'full', hl: ['hL'], note: '세트당 10.68개',
+    ar: [['oOP', 'hDeep6', '상대 강타', BAD, 0, 16], ['hDeep6', 'hS', '디그', OK, 0, 14]],
+    cap: '한 세트에 강타를 받아낸 평균 개수' });
+  DIA_SPEC['세트당 세트'] = SP({ m: 'half', hl: ['S'], note: '세트당 11.51개',
+    ar: [['S', 'MB1', '세트', BLUE, 0, 10], ['S', 'OH1', '세트', BLUE, 0, 24]],
+    cap: '한 세트에 세터가 올린 평균 세트 수' });
+  DIA_SPEC['범실'] = SP({ m: 'half', note: '서브·공격·네트 반칙',
+    ar: [['OH1', 'net3', '네트 터치', BAD, 0, 10], ['S', 'tip3', '더블컨택', BAD, 1, 8]],
+    cap: '우리 팀 실수로 상대에게 준 점수' });
+  DIA_SPEC['세트당 범실'] = SP({ m: 'half', note: '세트당 6.16개',
+    ar: [['OP', 'net3', '네트 터치', BAD, 0, 10], ['OH1', 'deep4', '아웃', BAD, 1, 12]],
+    cap: '한 세트에 우리가 범한 평균 실수' });
+  DIA_SPEC['범실률'] = SP({ m: 'half', note: '범실 8.8%',
+    ar: [['OH1', 'deep4', '아웃', BAD, 0, 12], ['MB1', 'net3', '터치', BAD, 1, 8]],
+    cap: '전체 플레이 중 실수로 끝난 비율' });
+  DIA_SPEC['어택 에러'] = SP({ m: 'half', hl: ['OH1'], note: '아웃·네트·차단',
+    ar: [['OH1', 'deep4', '아웃', BAD, 0, 12]], cap: '공격이 우리 실수로 끝난 경우' });
+  DIA_SPEC['블로킹 아웃'] = SP({ m: 'half', hl: ['OH1'], note: '블로커 손 맞고 아웃',
+    ar: [['OH1', 'net3', '손 맞고 아웃', OK, 0, 10]], cap: '블로커를 맞고 나가면 공격 성공' });
+  DIA_SPEC['리시브 에러'] = SP({ m: 'half', hl: ['L'], note: '리시브 실패',
+    ar: [['serve', 'L', '서브', BAD, 0, 18], ['L', 'tip3', '에러', BAD, 0, 10]],
+    cap: '리시브가 실패해 공격 기회를 잃은 경우' });
+  DIA_SPEC['세트 에러'] = SP({ m: 'half', hl: ['S'], note: '세트 실패',
+    ar: [['S', 'tip4', '세트 에러', BAD, 0, 12]], cap: '세트가 공격수에게 가지 못한 경우' });
+
+  /* ---------- 사이드아웃 · 랠리 ---------- */
+  DIA_SPEC['사이드아웃'] = SP({ m: 'full', note: '서브권을 가져오는 득점',
+    ar: [['oOH2', 'hDeep6', '상대 서브', BAD, 1, 18], ['hL', 'hS', '리시브', BLUE, 0, 14], ['hS', 'hOH1', '세트', BLUE, 0, 12], ['hOH1', 'oDeep1', '득점', OK, 0, 20]],
+    cap: '상대 서브를 받아 득점하면 서브권을 가져온다' });
+  DIA_SPEC['사이드아웃율'] = SP({ m: 'full', note: '사이드아웃 45%',
+    ar: [['oOH2', 'hDeep6', '상대 서브', BAD, 1, 16], ['hS', 'hOH1', '세트', BLUE, 0, 12], ['hOH1', 'oDeep1', '득점', OK, 0, 22]],
+    cap: '상대 서브 때 득점해 서브권을 가져온 비율' });
+  DIA_SPEC['브레이크 포인트'] = SP({ m: 'full', wall: 2, wallLabel: '블로킹', note: '상대 서브 때 얻는 점',
+    ar: [['oOH2', 'hDeep6', '상대 서브', BAD, 1, 16], ['hNetM', 'hDeep4', '브레이크', OK, 0, 12]],
+    cap: '상대 서브 상황에서 얻어내는 득점' });
+  DIA_SPEC['랠리'] = SP({ m: 'full', note: '공이 끊기지 않고 이어지는 흐름',
+    ar: [['hMB2', 'oDeep1', '서브', BLUE, 0, 24], ['oOH1', 'hDeep6', '공격', BAD, 0, 16], ['hL', 'hS', '수비', OK, 0, 12], ['hS', 'hOP', '반격', OK, 0, 10]],
+    cap: '서브부터 득점까지 공이 이어진 한 흐름' });
+  DIA_SPEC['랠리 승률'] = SP({ m: 'full', note: '랠리 승률 52%',
+    ar: [['hMB2', 'oDeep1', '서브', BLUE, 0, 22], ['oOH1', 'hDeep6', '공격', BAD, 0, 16], ['hS', 'hOP', '반격', OK, 0, 12], ['hOP', 'oDeep1', '득점', OK, 0, 18]],
+    cap: '랠리가 이어졌을 때 우리가 이긴 비율' });
+  DIA_SPEC['클러치 승률'] = SP({ m: 'full', note: '20점 이후 승률',
+    ar: [['hS', 'hOP', '결정구', OK, 0, 10], ['hOP', 'oDeep1', '득점', OK, 0, 18]],
+    lb: [[170, 24, '20-20 이후', WARN, 7.4]],
+    cap: '승부처에서 결정구를 넣은 비율' });
+  DIA_SPEC['득점'] = SP({ m: 'full', note: '공격·서브·블로킹 합산',
+    ar: [['hOP', 'oDeep6', '공격 득점', OK, 0, 22]], cap: '공격·서브·블로킹으로 얻은 점수' });
+  DIA_SPEC['서브 리시브 비중'] = SP({ m: 'half', hl: ['L'], note: '전체 리시브 중 비중',
+    ar: [['serve', 'L', '서브', BLUE, 1, 20], ['L', 'S', '연결', OK, 0, 12]],
+    lb: [[150, 178, '리시브 1위 42.4%', BLUE, 6.6]],
+    cap: '팀 리시브에서 이 선수가 맡은 비중' });
+})();
+
 
 /* ---------- 기대승률 근거: 공식 세부 데이터 비교 ---------- */
 function teamKeyPlayers(code, sc, gg) {
@@ -6075,7 +6592,7 @@ function renderGameModalSections() {
   var g = GM.g, season = GM.season;
   if (!g) return;
   var core = $('gm-core');
-  if (core) core.innerHTML = gmCoreHtml();
+  if (core) { core.innerHTML = gmCoreHtml(); decorateReports(core); }
   var data = gameTeamsData(season, g);
   var court = $('gm-court'); if (court) court.innerHTML = gmCourtHtml(data, g);
   var entry = $('gm-entry'); if (entry) entry.innerHTML = gmEntryHtml(data, g);
@@ -7251,11 +7768,12 @@ function h2hTable(mx) {
     var cut = Math.ceil(s.length / 2);
     return esc(s.slice(0, cut)) + '<br>' + esc(s.slice(cut));
   }
-  var h = ['<table class="matrix fit"><thead><tr><th class="mx-corner"></th>'];
+  var h = ['<table class="matrix fit"><thead><tr><th class="mx-corner"><span class="mx-cx"><b>구단</b>↔상대</span></th>'];
   mx.teams.forEach(function (c) {
     var t = KD.teams[c] || {};
     h.push('<th title="' + esc(nm(c)) + '" aria-label="' + esc(nm(c)) + '">' +
-      (logoOf(c) ? '<img class="mx-emblem" src="' + esc(logoOf(c)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span style="font-size:9px">' + esc(nm(c).slice(0, 2)) + '</span>') + '</th>');
+      (logoOf(c) ? '<img class="mx-emblem" src="' + esc(logoOf(c)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') +
+      '<span class="mx-nm">' + esc(nm(c)) + '</span></th>');
   });
   h.push('</tr></thead><tbody>');
   mx.teams.forEach(function (a) {
@@ -7560,7 +8078,7 @@ function renderTeams() {
   /* 5. 상대전적 */
   var mx = h2hMatrix(S.season, S.gender);
   if (mx.teams.length > 2) {
-    h.push('<div class="sec-head" data-anchor="h2h"><span class="t">상대전적</span><span class="card-sub">행 구단 기준 승-패 (정규+포스트)</span></div><div class="card tight">' +
+    h.push('<div class="sec-head" data-anchor="h2h"><span class="t">상대전적</span><span class="card-sub">행 구단 · 열 상대 (승-패)</span></div><div class="card tight">' +
       h2hTable(mx) + '</div>');
   }
 
@@ -7570,8 +8088,8 @@ function renderTeams() {
   codes.forEach(function (c) {
     var r = stdRows(c, S.gender).filter(function (x) { return x[1] === code; })[0];
     var tm = teamMetrics(code, c);
-    if (!r) { h.push('<tr><td class="nm">' + seasonShort(c) + '</td><td colspan="7">해당 시즌 기록 없음</td></tr>'); return; }
-    h.push('<tr><td class="nm">' + seasonShort(c) + '</td><td>' + r[0] + '위</td><td>' + num(r[5]) + '</td><td>' + r[3] + '-' + r[4] + '</td><td>' + num(r[6]) + '-' + num(r[7]) + '</td><td>' + (tm ? f2(tm.atsp) : '—') + '</td><td>' + (tm ? f2(tm.bs) : '—') + '</td><td>' + (tm ? f2(tm.rseff) : '—') + '</td></tr>');
+    if (!r) { h.push('<tr><td class="nm nw">' + seasonShort(c) + '</td><td colspan="7">해당 시즌 기록 없음</td></tr>'); return; }
+    h.push('<tr><td class="nm nw">' + seasonShort(c) + '</td><td>' + r[0] + '위</td><td>' + num(r[5]) + '</td><td>' + r[3] + '-' + r[4] + '</td><td>' + num(r[6]) + '-' + num(r[7]) + '</td><td>' + (tm ? f2(tm.atsp) : '—') + '</td><td>' + (tm ? f2(tm.bs) : '—') + '</td><td>' + (tm ? f2(tm.rseff) : '—') + '</td></tr>');
   });
   h.push('</tbody></table></div></div>');
   /* 3개년 추이 (구단 세부 지표) — 차트 x축은 왼쪽 과거 → 오른쪽 최신 */
@@ -8995,6 +9513,10 @@ function labMetrics() {
     });
     donut.push('<circle cx="90" cy="90" r="40" style="fill:var(--card-bg)"/><text x="90" y="88" text-anchor="middle" style="font-size:11px">공격 루트</text><text x="90" y="102" text-anchor="middle" style="font-size:9px">' + totAll + '시도</text></svg>');
     h.push(donut.join(''));
+    h.push('<div class="legend col" style="margin:2px 0 6px">' + routes.map(function (rt, i) {
+      var z0 = !tot[i];
+      return '<span' + (z0 ? ' style="opacity:.42"' : '') + '><i style="background:' + (z0 ? 'var(--faint)' : colorOf(i)) + '"></i>' + rt[0] + ' ' + num(tot[i]) + '시도' + (totAll && !z0 ? ' · ' + f2(pct(tot[i], totAll)) + '%' : '') + '</span>';
+    }).join('') + '</div>');
     h.push('<div class="tbl-wrap" style="margin-top:8px"><table class="data"><thead><tr><th>루트</th><th>시도</th><th>성공</th><th>성공률</th><th>비중</th></tr></thead><tbody>');
     routes.forEach(function (rt, i) {
       var s = sum(prRows(sc).map(function (x) { return x[rt[2]] || 0; }));
@@ -9078,7 +9600,7 @@ function labMetrics() {
 
   /* 6. 상대전적 */
   var mx = h2hMatrix(sc, g);
-  h.push('<div class="card" data-anchor="h2h"><div class="card-head"><div class="card-title">구단 간 상대전적</div><span class="card-sub">행 구단 기준 승-패</span></div>' + h2hTable(mx) + '</div>');
+  h.push('<div class="card" data-anchor="h2h"><div class="card-head"><div class="card-title">구단 간 상대전적</div><span class="card-sub">행 구단 · 열 상대 (승-패)</span></div>' + h2hTable(mx) + '</div>');
 
   /* 7. 공격 효율 vs 성공률 산점도 */
   var pts = rows.filter(function (r) { return (r[PR.att] || 0) >= 100 && isN(r[PR.atsp]) && isN(pct((r[PR.ats] || 0) - (r[PR.atf] || 0) - (r[PR.ate] || 0), r[PR.att])); });
@@ -10294,7 +10816,12 @@ function decorateReportBlock(rep) {
     kids.forEach(function (n) {
       if (n === lab) return;
       if (n.nodeType === 3) {
-        var parts = String(n.nodeValue).split(/(?<=[.!?])\s+/);
+        /* 문장 단위로 줄을 나누고, ' · '로 이어진 항목도 항목마다 한 줄로 세운다(글자는 그대로) */
+        var parts = [];
+        String(n.nodeValue).split(/(?<=[.!?])\s+/).forEach(function (sn) {
+          var bits = sn.split(/\s·\s/);
+          bits.forEach(function (b, bi) { parts.push(bi ? '· ' + b : b); });
+        });
         for (var q = 0; q < parts.length; q++) {
           if (q > 0) pushSeg();
           seg.appendChild(document.createTextNode(parts[q]));
