@@ -7497,6 +7497,8 @@ function kpNote(r, g) {
     function gs(list) { return list.length ? list.map(function (e) { return String(e.d).slice(5); }).join('·') : '없음'; }
     t.push('시즌 지수 70% + 최근 3경기 폼 지수 30%로 다시 계산했습니다. 리베로·10세트 미만 제외. 표본: ' + teamName(g.h) + ' ' + hh.length + '경기(' + gs(hh) + ') · ' +
       teamName(g.a) + ' ' + aa.length + '경기(' + gs(aa) + '). 표본 3세트 미만은 폼을 리그 평균으로 둡니다.');
+    t.push('선정 지수(시즌·폼): ' + r.H.p.n + ' ' + f1(r.H.scoreS) + '·' + f1(kpGot(r.H.scoreF) ? r.H.scoreF : 50) + ' → ' + f1(r.H.score) +
+      ' / ' + r.A.p.n + ' ' + f1(r.A.scoreS) + '·' + f1(kpGot(r.A.scoreF) ? r.A.scoreF : 50) + ' → ' + f1(r.A.score));
   } else {
     t.push('시즌 누적 세이버로 자동 계산했습니다. 리베로·10세트 미만 제외. 경기별로 저장하지 않고 이 화면을 열 때마다 최신 기록으로 다시 계산하며, 기록이 갱신되면 선수가 바뀔 수 있습니다.');
   }
