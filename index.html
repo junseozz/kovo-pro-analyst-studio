@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- KOVO PRO ANALYST STUDIO v2.9.9 · 경기 전 AI 키플레이어: 시즌 누적 100% ↔ 최근 3경기 30% 기준 전환 · 모달 열 때마다 최신 기록으로 재계산 -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -1469,6 +1470,47 @@ table.pm-stbl th,table.pm-stbl td{white-space:nowrap}
 .td-secs details.td-fold summary::after{content:'+';color:var(--muted);font-weight:700}
 .td-secs details.td-fold[open] summary::after{content:'–'}
 .td-secs details.td-fold .ts-b{margin-top:5px}
+/* ===== v2.9.9 · 경기 전 AI 키플레이어 (시안 2 — 세이버 막대바 + 요점) ===== */
+.kp-block{margin:2px 0 2px;word-break:keep-all}
+.kp-block *{word-break:keep-all}
+.kp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px;flex-wrap:wrap}
+.kp-title{font-size:12.5px;color:var(--ink);display:flex;align-items:center;gap:5px}
+.kp-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:5px;
+  border:1px solid var(--primary-line);background:var(--primary-soft);color:var(--primary-2)}
+.kp-chip i{font-style:normal;width:5px;height:5px;border-radius:50%;background:var(--primary);display:inline-block}
+.kp-sub{font-size:11.5px;color:var(--muted)}
+.kp-basis{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
+.kp-basis button{min-width:0;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-3);
+  border-radius:10px;padding:7px 6px;font-size:11px;line-height:1.3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-basis button.on{border-color:var(--primary-line);background:var(--primary-soft);color:var(--primary-2)}
+.kp-basis button .sb{display:block;font-size:9px;color:var(--muted);margin-top:2px;white-space:normal;line-height:1.3}
+.kp-basis button.on .sb{color:var(--primary-2)}
+.kp2-card{padding:11px 11px 10px;margin-bottom:9px}
+.kp2-head{display:flex;align-items:center;gap:9px}
+.kp2-face{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:var(--surface-3);border:1px solid var(--border)}
+span.kp2-face{display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--muted)}
+.kp2-id{min-width:0;flex:1 1 auto}
+.kp2-nm{font-size:13px;color:var(--ink);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp2-nm span{font-size:10px;color:var(--muted);margin-left:3px}
+.kp2-tag{display:inline-block;margin-top:3px;font-size:9.5px;line-height:1.5;padding:1px 6px;border-radius:5px;
+  border:1px solid var(--primary-line);background:var(--primary-soft);color:var(--primary-2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kp2-tag.a{border-color:var(--danger-line);background:var(--danger-soft);color:var(--danger-ink)}
+.kp2-sc{flex:0 0 auto;text-align:right}
+.kp2-sc em{display:block;font-style:normal;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.kp2-sc span{font-size:9px;color:var(--muted);white-space:nowrap}
+.kp2-bars{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+.kp2-bar{display:grid;grid-template-columns:58px minmax(0,1fr) 64px;align-items:center;gap:7px}
+.kp2-bar .lb{font-size:9.5px;color:var(--muted);white-space:nowrap}
+.kp2-bar .tr{position:relative;height:9px;border-radius:5px;background:var(--surface-3);overflow:hidden}
+.kp2-bar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;display:block}
+.kp2-bar .v{font-size:11px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+.kp2-bar .v b{display:block;font-size:8.5px;color:var(--muted);letter-spacing:-.1px}
+.kp2-sum{margin-top:9px;padding-top:8px;border-top:1px solid var(--line-2);font-size:10.5px;color:var(--ink-2);line-height:1.55}
+.kp2-sum div{display:flex;gap:5px}
+.kp2-sum div+div{margin-top:2px}
+.kp2-sum i{font-style:normal;color:var(--primary);flex:0 0 auto}
+.kp2-sum.aw i{color:var(--danger)}
+.kp-note{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -1552,7 +1594,10 @@ table.pm-stbl th,table.pm-stbl td{white-space:nowrap}
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.9.7 (KOVO 공식 API 실측 데이터)
+/* KOVO PRO ANALYST STUDIO — v2.9.9 (KOVO 공식 API 실측 데이터)
+   v2.9.9 · 경기 전 프리뷰 승률 예측 아래에 양 팀 AI 키플레이어 1명씩(시안 2 — 세이버 막대바 + 요점).
+            포지션별(OH/OP/MB/S) 리그 z-점수에 효율·성공률·세트당 기여·수비/리시브·범실을 함께 넣어 중립 선정(리베로 제외),
+            '시즌 누적 100%' ↔ '최근 3경기 30% 반영' 전환. 선수를 저장하지 않고 모달을 열 때마다 최신 데이터로 다시 계산
    v2.9.7 · 연도·시즌 순서 전수 재배치: 홈·선수·프로필·구단·연구실·AI·퓨처스·KOVO컵의 모든 표·그래프·드롭다운을
             과거 → 현재 오름차순(2024-25 → 2025-26 → 2026-27)으로 통일. 최근 3시즌은 KD.seasons에서 동적으로 뽑는다
    v2.9.7 · AI 리포트(스카우팅·구단 전력·AI 비서 답변)를 항목별 칸·문장별 줄로 나눠 읽기 쉽게 개편(수치·문구는 그대로)
@@ -7012,6 +7057,492 @@ function gmCourtHtml(data, g) {
   return h.join('');
 }
 
+/* ===== v2.9.9 · 경기 전 AI 키플레이어 (시안 2 — 세이버 막대바 + 요점) =====
+   · 선수를 미리 정해 두거나 경기별로 저장하지 않는다. 예정 경기 모달을 열 때마다
+     그 시점의 등록 로스터 · 시즌 누적 기록(pr) · 최근 경기 상세(recent_details) ·
+     박스스코어(KD.box/BOX_CACHE) · 실시간(live) 데이터를 다시 읽어 즉시 계산한다.
+   · 포지션별(OH/OP/MB/S) 리그 z-점수에 효율·성공률·세트당 기여·수비/리시브·범실을
+     함께 넣어 가중 합산한다. 총 득점 합계·이름·에이스 여부에는 가중치가 없다.
+     리베로(L)는 제외하고, 시즌 10세트 이상 출전 선수만 모집단에 넣는다. */
+var KP = { basis: 'season' };   /* 'season' = 시즌 누적 100% · 'form' = 시즌 70% + 최근 3경기 30% */
+var KP_W = {
+  OH: { eff: .22, atsp: .09, ptset: .16, blk: .09, srv: .09, rec: .14, digps: .08, errps: -.12 },
+  OP: { eff: .24, atsp: .09, ptset: .20, blk: .09, srv: .09, rec: .05, digps: .07, errps: -.13 },
+  MB: { eff: .18, atsp: .11, ptset: .11, blk: .25, srv: .11, digps: .07, errps: -.11 },
+  S:  { setps: .20, setok: .15, ptset: .09, blk: .13, srv: .11, digps: .14, errps: -.11 }
+};
+var KP_LABEL = { eff: '공격효율', atsp: '공격성공률', ptset: '세트당 득점', blk: '세트당 블로킹',
+  srv: '세트당 서브', rec: '리시브효율', digps: '세트당 디그', setps: '세트당 세트', setok: '세트 성공률', errps: '세트당 범실' };
+var KP_PCT = { eff: 1, atsp: 1, rec: 1, setok: 1 };
+
+function kpGot(v) { return typeof v === 'number' && isFinite(v); }
+function kpN(v) { return kpGot(v) ? v : 0; }
+function kpCopyM(m) { var o = {}; Object.keys(m).forEach(function (k) { o[k] = m[k]; }); return o; }
+
+/* 시즌 누적(PR 행) → 지표. 앱이 쓰는 공식 계산(PM)을 그대로 쓴다. */
+function kpSeasonM(r) {
+  var sets = kpN(r[PR.s]), att = kpN(r[PR.att]), rt = kpN(r[PR.rt]);
+  return {
+    sets: sets,
+    eff: att >= 20 ? PM.eff(r) : null,
+    atsp: att >= 20 ? (kpGot(r[PR.atsp]) ? r[PR.atsp] : (att ? kpN(r[PR.ats]) / att * 100 : null)) : null,
+    ptset: PM.pps(r), blk: PM.bs(r), srv: PM.ss(r),
+    digps: PM.ds(r),
+    setps: PM.setps(r), setok: PM.setpct(r),
+    rec: rt >= 40 ? PM.rseff(r) : null,
+    errps: PM.errps(r)
+  };
+}
+
+/* 최근 경기 합계 → 지표 */
+function kpFormM(a) {
+  if (!a) return null;
+  var sets = kpN(a.sets), att = kpN(a.att), rt = kpN(a.rt);
+  return {
+    sets: sets, games: kpN(a.games),
+    eff: att >= 20 ? (kpN(a.ats) - kpN(a.atf) - kpN(a.ate)) / att * 100 : null,
+    atsp: att >= 20 ? kpN(a.ats) / att * 100 : null,
+    ptset: sets > 0 ? kpN(a.point) / sets : null,
+    blk: sets > 0 ? kpN(a.bs) / sets : null,
+    srv: sets > 0 ? kpN(a.ss) / sets : null,
+    digps: sets > 0 ? kpN(a.ds) / sets : null,
+    setps: sets > 0 ? kpN(a.setSucc) / sets : null,
+    setok: kpN(a.sett) > 0 ? kpN(a.setSucc) / kpN(a.sett) * 100 : null,
+    rec: rt >= 20 ? (kpN(a.rs) - kpN(a.rf)) / rt * 100 : null,
+    errps: sets > 0 ? kpN(a.err) / sets : null
+  };
+}
+
+/* 모집단: 현재 등록 로스터(현역·군입대) · 리베로 제외 · 시즌 10세트 이상 */
+function kpPool(sc, gg) {
+  var out = [], seen = {};
+  function add(pc, tc, r) {
+    if (!pc || seen[pc]) return;
+    var p = playerByCode(pc);
+    if (!p || !inScope(p)) return;
+    if (!p.pos || p.pos === 'L') return;
+    if (!r) return;
+    var m = kpSeasonM(r);
+    if (!(m.sets >= 10)) return;
+    seen[pc] = 1;
+    out.push({ pc: String(pc), p: p, tc: String(tc), m: m, m0: kpCopyM(m) });
+  }
+  if (isRosterSeason(sc)) {
+    var map = ((KD.rosterTeams || {})[gg] || {});
+    Object.keys(map).forEach(function (tc) {
+      (map[tc] || []).forEach(function (pc) { add(pc, tc, statOfG(pc, sc, gg)); });
+    });
+  } else {
+    prRows(sc, gg).forEach(function (r) { add(r[PR.pcode], r[PR.tcode], r); });
+  }
+  return out;
+}
+
+/* 최근 경기 후보: 박스스코어 · 최근 상세(recent_details) · 실시간 종료 경기 */
+function kpLiveGameDate(sc, gg, n) {
+  var rows = schedRows(sc, gg);
+  for (var i = 0; i < rows.length; i++) if (String(rows[i].n) === String(n)) return rows[i].d || '';
+  return '';
+}
+function kpCands(sc, gg) {
+  var code = gg === 'W' ? '2' : '1', pre = String(sc) + '-' + code + '-';
+  var out = [];
+  function fromBox(ent) {
+    if (!ent || !ent.g || !(ent.p || []).length) return;
+    var gm = ent.g;
+    if (!gm.n || !gm.d) return;
+    out.push({ src: 'box', pri: 1, n: Number(gm.n), d: String(gm.d), h: String(gm.h), a: String(gm.a), ent: ent });
+  }
+  Object.keys(KD.box || {}).forEach(function (k) { if (k.indexOf(pre) === 0) fromBox(KD.box[k]); });
+  var cache = BOX_CACHE[String(sc)] || {};
+  Object.keys(cache).forEach(function (k) { if (k.indexOf(pre) === 0) fromBox(cache[k]); });
+  var gd = GDET || {};
+  Object.keys(gd).forEach(function (k) {
+    if (k.indexOf(String(sc) + '|') !== 0) return;
+    var pl = (gd[k] || {}).payload;
+    if (!pl || !pl.game) return;
+    var gm = pl.game;
+    if (String(gm.gender || '') !== code) return;
+    if (!(pl.player || []).length) return;
+    out.push({ src: 'gdet', pri: 3, n: Number(gm.gnum), d: String(gm.gdate || ''),
+      h: String(gm.hcode), a: String(gm.acode), gm: gm, players: pl.player });
+  });
+  var st = liveStore() || {};
+  Object.keys(st).forEach(function (k) {
+    if (k.indexOf(String(sc) + '|') !== 0) return;
+    var L = st[k];
+    if (!L || L.state !== 'done' || !(L.players || []).length) return;
+    var n = Number(String(k).split('|')[1]);
+    var d = kpLiveGameDate(sc, gg, n);
+    if (!d) return;
+    out.push({ src: 'live', pri: 2, n: n, d: d, h: String(L.homeCode), a: String(L.awayCode), L: L });
+  });
+  return out;
+}
+
+function kpGameSetCount(gm) {
+  if (!gm) return 0;
+  if (gm.s && gm.s.length) return gm.s.length;
+  var h = Number(gm.hspoint), a = Number(gm.aspoint);
+  if (isFinite(h) || isFinite(a)) return (isFinite(h) ? h : 0) + (isFinite(a) ? a : 0);
+  return 0;
+}
+/* 출전 세트: KOVO 세트별 표식(ynS1~5 / s1~5)에서 '출전 안 함(-2)'이 아닌 세트를 센다. */
+function kpSetFlags(rec, nSets, prefix) {
+  var n = 0, lim = Math.min(5, nSets || 5);
+  for (var i = 1; i <= lim; i++) {
+    var v = rec[prefix + i];
+    if (v == null || v === '' || String(v) === '-2') continue;
+    n++;
+  }
+  return n;
+}
+/* 표식이 비어 있는 예외 기록은 KOVO 세트당 비율로 출전 세트를 역산한다. */
+function kpSetsFromRates(r) {
+  var pairs = [[kpN(Number(r.bs)), kpN(Number(r.bsp))], [kpN(Number(r.ss)), kpN(Number(r.ssp))],
+    [kpN(Number(r.ds)), kpN(Number(r.dsp))], [kpN(Number(r.sets)), kpN(Number(r.setsp))]];
+  for (var i = 0; i < pairs.length; i++) {
+    if (pairs[i][0] > 0 && pairs[i][1] > 0) {
+      var v = pairs[i][0] / pairs[i][1];
+      if (v >= 0.5 && v <= 5.5) return Math.round(v);
+    }
+  }
+  return 0;
+}
+function kpEmptyAgg() {
+  return { sets: 0, games: 0, point: 0, att: 0, ats: 0, atf: 0, ate: 0, ss: 0, st: 0, bs: 0, bt: 0,
+    ds: 0, dt: 0, sett: 0, setSucc: 0, setf: 0, rt: 0, rs: 0, rf: 0, err: 0 };
+}
+function kpAddRec(byPc, pc, r, played) {
+  if (!pc) return;
+  var a = byPc[pc] || (byPc[pc] = kpEmptyAgg());
+  a.sets += kpN(played);
+  a.games += 1;
+  ['point', 'att', 'ats', 'atf', 'ate', 'ss', 'st', 'bs', 'bt', 'ds', 'dt', 'sett', 'setf', 'rt', 'rs', 'rf', 'err']
+    .forEach(function (k) { var v = Number(r[k]); if (isFinite(v)) a[k] += v; });
+  var su = Number(r.sets);
+  if (isFinite(su)) a.setSucc += su;
+}
+function kpAggTeam(e, tc) {
+  var byPc = {}, nSets = 0;
+  if (e.src === 'box') {
+    nSets = (e.ent.g.s || []).length;
+    boxEntryRows(e.ent).forEach(function (r) {
+      if (String(r.tcode) !== String(tc)) return;
+      var pc = r.pcode || resolveBoxPcode(r.tcode, r.pname, r.bnum);
+      if (!pc) return;
+      kpAddRec(byPc, pc, r, kpSetFlags(r, nSets, 's'));
+    });
+  } else if (e.src === 'gdet') {
+    nSets = kpGameSetCount(e.gm);
+    e.players.forEach(function (pl) {
+      if (String(pl.tcode) !== String(tc)) return;
+      var played = kpSetFlags(pl, nSets, 'ynS');
+      if (!played) played = kpSetsFromRates(pl);
+      kpAddRec(byPc, pl.pcode, pl, played);
+    });
+  } else if (e.src === 'live') {
+    nSets = (e.L.sets || []).length;
+    e.L.players.forEach(function (r) {
+      if (String(r.tcode) !== String(tc)) return;
+      var pc = r.pcode || resolveBoxPcode(r.tcode, r.pname, r.bnum);
+      var played = kpSetFlags(r, nSets, 's');
+      if (!played) played = kpSetsFromRates(r);
+      kpAddRec(byPc, pc, r, played);
+    });
+  }
+  return byPc;
+}
+/* 해당 팀의 기준일 이전 최근 최대 3경기 + 선수별 합계 */
+function kpTeamRecent(sc, gg, tc, beforeD, beforeNum) {
+  var all = kpCands(sc, gg), byN = {};
+  all.forEach(function (e) {
+    var cur = byN[e.n];
+    if (!cur || e.pri > cur.pri) byN[e.n] = e;
+  });
+  var list = [];
+  Object.keys(byN).forEach(function (k) {
+    var e = byN[k];
+    if (!e.d || (beforeD && e.d >= beforeD)) return;
+    if (String(e.n) === String(beforeNum == null ? '' : beforeNum)) return;
+    if (e.h !== String(tc) && e.a !== String(tc)) return;
+    list.push(e);
+  });
+  list.sort(function (a, b) { return String(b.d).localeCompare(String(a.d)) || (Number(b.n) - Number(a.n)); });
+  list = list.slice(0, 3);
+  var byPc = {};
+  list.forEach(function (e) {
+    var agg = kpAggTeam(e, tc);
+    Object.keys(agg).forEach(function (pc) {
+      var src = agg[pc], dst = byPc[pc];
+      if (!dst) { byPc[pc] = src; return; }
+      Object.keys(src).forEach(function (kk) { dst[kk] += src[kk]; });
+    });
+  });
+  return { games: list, byPc: byPc };
+}
+
+/* 포지션별 리그 z-점수 (표준화). 한 지표가 지수를 독점하지 않도록 |z|는 2.5로 자른다. */
+function kpZ(pool, key, getM) {
+  var byPos = {};
+  pool.forEach(function (x) {
+    var m = getM(x);
+    if (!m) return;
+    var v = m[key];
+    if (!kpGot(v)) return;
+    (byPos[x.p.pos] = byPos[x.p.pos] || []).push(v);
+  });
+  var st = {};
+  Object.keys(byPos).forEach(function (pos) {
+    var a = byPos[pos];
+    if (a.length < 4) { st[pos] = null; return; }
+    var mu = 0; a.forEach(function (v) { mu += v; }); mu /= a.length;
+    var sd = 0; a.forEach(function (v) { sd += (v - mu) * (v - mu); }); sd = Math.sqrt(sd / a.length);
+    st[pos] = sd > 0 ? { mu: mu, sd: sd, n: a.length } : null;
+  });
+  return st;
+}
+/* getM(x) 지표셋으로 포지션별 z → 가중합 지수(50 + 12·Σwz/Σ|w|). 결과는 scoreField/zvField에 담는다. */
+function kpScoreWith(pool, getM, scoreField, zvField) {
+  var keys = {};
+  Object.keys(KP_W).forEach(function (pos) { Object.keys(KP_W[pos]).forEach(function (k) { keys[k] = 1; }); });
+  var stats = {};
+  Object.keys(keys).forEach(function (k) { stats[k] = kpZ(pool, k, getM); });
+  pool.forEach(function (x) {
+    var m = getM(x);
+    if (!m) { x[scoreField] = null; x[zvField] = null; return; }
+    var w = KP_W[x.p.pos] || KP_W.OH, num = 0, den = 0, zv = {};
+    Object.keys(w).forEach(function (k) {
+      var v = m[k];
+      if (!kpGot(v)) return;
+      var zs = stats[k] && stats[k][x.p.pos];
+      if (!zs) return;
+      var z = (v - zs.mu) / zs.sd;
+      if (z > 2.5) z = 2.5; else if (z < -2.5) z = -2.5;
+      zv[k] = z;
+      num += w[k] * z;
+      den += Math.abs(w[k]);
+    });
+    x[zvField] = zv;
+    x[scoreField] = den > 0 ? 50 + 12 * (num / den) : null;
+  });
+}
+function kpBlendM(sm, fm, w) {
+  var o = {};
+  ['eff', 'atsp', 'ptset', 'blk', 'srv', 'rec', 'digps', 'setps', 'setok', 'errps'].forEach(function (k) {
+    var a = sm[k], b = fm ? fm[k] : null;
+    o[k] = (w > 0 && kpGot(a) && kpGot(b)) ? a * (1 - w) + b * w : a;
+  });
+  o.sets = sm.sets;
+  o.formSets = fm ? fm.sets : 0;
+  o.games = fm ? fm.games : 0;
+  return o;
+}
+function kpPick(sc, g) {
+  var gg = gameGender(g), pool = kpPool(sc, gg);
+  if (!pool.length) return null;
+  var formOn = KP.basis === 'form', formTeams = {};
+  /* 시즌 누적 지수는 항상 계산한다(최근 폼 지수와 70:30으로 합산하기 위해) */
+  kpScoreWith(pool, function (x) { return x.m0; }, 'scoreS', 'zvS');
+  if (formOn) {
+    var tset = {};
+    pool.forEach(function (x) { tset[x.tc] = 1; });
+    Object.keys(tset).forEach(function (tc) { formTeams[tc] = kpTeamRecent(sc, gg, tc, g.d, g.n); });
+    pool.forEach(function (x) {
+      var tr = formTeams[x.tc], agg = tr && tr.byPc[x.pc];
+      var fm = agg ? kpFormM(agg) : null;
+      var use = !!(fm && fm.sets >= 3 && kpN(agg.games) > 0);
+      x.form = fm;
+      x.formGames = agg ? kpN(agg.games) : 0;
+      x.formSets = fm ? fm.sets : 0;
+      x.formUsed = use;
+      x.m = kpBlendM(x.m0, fm, use ? 0.3 : 0);
+    });
+    /* 최근 폼 지수: 폼 표본이 있는 선수만 모집단으로 포지션별 z */
+    kpScoreWith(pool, function (x) { return x.formUsed ? x.form : null; }, 'scoreF', 'zvF');
+    /* 표시 지표(혼합값)의 z — 배지·강점 표기에 쓴다 */
+    kpScoreWith(pool, function (x) { return x.m; }, 'scoreB', 'zvB');
+    pool.forEach(function (x) {
+      /* 최근 표본이 없는 선수는 폼을 리그 평균(z=0 → 50)으로 두어 불이익·특혜가 없게 한다 */
+      x.score = x.scoreS * 0.7 + ((x.formUsed && kpGot(x.scoreF)) ? x.scoreF : 50) * 0.3;
+      x.zv = x.zvB || x.zvS;
+    });
+  } else {
+    pool.forEach(function (x) { x.m = x.m0; x.score = x.scoreS; x.zv = x.zvS; });
+  }
+  var H = null, A = null;
+  pool.forEach(function (x) {
+    if (!kpGot(x.score)) return;
+    if (String(x.tc) === String(g.h)) { if (!H || x.score > H.score) H = x; }
+    else if (String(x.tc) === String(g.a)) { if (!A || x.score > A.score) A = x; }
+  });
+  if (!H || !A) return null;
+  return { pool: pool, H: H, A: A, formOn: formOn, formTeams: formTeams };
+}
+
+function kpRankAll(pool, key, x) {
+  var arr = pool.filter(function (y) { return kpGot(y.m[key]); })
+    .sort(function (a, b) { return b.m[key] - a.m[key]; });
+  for (var i = 0; i < arr.length; i++) if (arr[i].pc === x.pc) return { rank: i + 1, of: arr.length };
+  return null;
+}
+function kpRankPos(pool, key, x) {
+  var arr = pool.filter(function (y) { return y.p.pos === x.p.pos && kpGot(y.m[key]); })
+    .sort(function (a, b) { return b.m[key] - a.m[key]; });
+  for (var i = 0; i < arr.length; i++) if (arr[i].pc === x.pc) return { rank: i + 1, of: arr.length };
+  return null;
+}
+function kpBestKey(x) {
+  var keys = KP_BADGE_KEYS[x.p.pos] || KP_BADGE_KEYS.OH, best = null;
+  keys.forEach(function (k) {
+    if (!kpGot(x.m[k])) return;
+    var z = x.zv && x.zv[k];
+    if (!kpGot(z)) return;
+    if (!best || z > best.z) best = { k: k, z: z };
+  });
+  if (!best) {
+    /* 배지 후보 지표가 없으면 가중치가 큰 지표로 대체 */
+    var w = KP_W[x.p.pos] || KP_W.OH;
+    Object.keys(w).forEach(function (k) {
+      if (w[k] <= 0 || !kpGot(x.m[k])) return;
+      var z = x.zv && x.zv[k];
+      if (!kpGot(z)) return;
+      if (!best || z > best.z) best = { k: k, z: z };
+    });
+  }
+  return best ? best.k : null;
+}
+function kpBadge(pool, x) {
+  var k = kpBestKey(x);
+  if (k) {
+    var ra = kpRankAll(pool, k, x);
+    if (ra && ra.rank <= 3) return '리그 ' + KP_LABEL[k] + ' ' + ra.rank + '위';
+    var rp = kpRankPos(pool, k, x);
+    if (rp && rp.rank <= 3) return '포지션 내 ' + KP_LABEL[k] + ' ' + rp.rank + '위';
+  }
+  return '팀 내 세이버 종합 1위';
+}
+/* 막대는 두 선수가 같은 포지션일 때만 포지션 전용 지표를 쓰고, 아니면 공통 4지표로 비교한다.
+   (세터-공격수 카드에서 '세트당 세트'를 나란히 놓으면 비교가 성립하지 않는다) */
+function kpAxes(pos, opos) {
+  if (pos === 'S' && opos === 'S') return ['setps', 'setok', 'blk', 'srv'];
+  if (pos === 'S' || opos === 'S') return ['ptset', 'blk', 'srv'];   /* 세터-공격수는 공통 3지표만 */
+  return ['eff', 'ptset', 'blk', 'srv'];
+}
+var KP_BADGE_KEYS = {
+  OH: ['eff', 'atsp', 'ptset', 'rec', 'srv'],
+  OP: ['eff', 'atsp', 'ptset', 'srv'],
+  MB: ['blk', 'eff', 'atsp', 'srv'],
+  S: ['setps', 'setok']
+};
+function kpFmt(k, v) {
+  if (!kpGot(v)) return '—';
+  return KP_PCT[k] ? v.toFixed(1) + '%' : v.toFixed(2);
+}
+function kpCard(r, x, other, side) {
+  var axes = kpAxes(x.p.pos, other.p.pos);
+  var color = side === 'h' ? 'var(--primary)' : 'var(--danger)';
+  var bars = '';
+  axes.forEach(function (k) {
+    var a = x.m[k], b = other.m[k];
+    if (!kpGot(a) || !kpGot(b)) return;
+    var mx = Math.max(a, b);
+    var w = mx > 0 ? Math.max(0, Math.min(100, a / mx * 100)) : 0;
+    bars += '<div class="kp2-bar"><span class="lb">' + KP_LABEL[k] + '</span>' +
+      '<span class="tr"><i style="width:' + w.toFixed(1) + '%;background:' + color + '"></i></span>' +
+      '<span class="v">' + kpFmt(k, a) + '<b>상대 ' + kpFmt(k, b) + '</b></span></div>';
+  });
+  var img = photoOf(x.p);
+  var face = img ? '<img class="kp2-face" src="' + esc(img) + '" alt="" loading="lazy">'
+    : '<span class="kp2-face">' + esc(String(x.p.n || '?').slice(0, 1)) + '</span>';
+  var no = (x.p.no == null || x.p.no === '') ? '—' : x.p.no;
+  var best = kpBestKey(x);
+  var line1;
+  if (r.formOn) {
+    line1 = '최근 ' + num(x.formGames) + '경기' + (x.formUsed ? ' ' + num(Math.round(x.formSets)) + '세트 반영' : ' 표본 부족 · 폼 중립');
+  } else {
+    line1 = '시즌 누적 ' + num(x.m.sets) + '세트';
+  }
+  if (best) line1 += ' · ' + KP_LABEL[best] + ' ' + kpFmt(best, x.m[best]);
+  if (x.p.pos === 'S') { if (best !== 'setok') line1 += ' · 세트 성공률 ' + kpFmt('setok', x.m.setok); }
+  else line1 += ' · 공격효율 ' + kpFmt('eff', x.m.eff);
+  var line2 = kpVersus(x, other);
+  return '<div class="card tight kp2-card">' +
+    '<div class="kp2-head">' + face +
+    '<div class="kp2-id"><div class="kp2-nm">' + esc(x.p.n) + '<span>#' + esc(no) + ' ' + posKo(x.p.pos) + '</span></div>' +
+    '<span class="kp2-tag' + (side === 'a' ? ' a' : '') + '">AI 선정 · ' + esc(kpBadge(r.pool, x)) + '</span></div>' +
+    '<div class="kp2-sc"><em>' + f1(x.score) + '</em><span>' + esc(teamName(x.tc)) + ' AI 지수</span></div></div>' +
+    '<div class="kp2-bars">' + bars + '</div>' +
+    '<div class="kp2-sum' + (side === 'a' ? ' aw' : '') + '">' +
+    '<div><i>·</i><span>' + esc(line1) + '</span></div>' +
+    '<div><i>·</i><span>' + line2 + '</span></div></div></div>';
+}
+function kpVersus(x, other) {
+  var axes = kpAxes(x.p.pos, other.p.pos), pick = null;
+  axes.forEach(function (k) {
+    var a = x.m[k], b = other.m[k];
+    if (!kpGot(a) || !kpGot(b)) return;
+    var d = a - b;
+    if (!pick || Math.abs(d) > Math.abs(pick.d)) pick = { k: k, a: a, b: b, d: d };
+  });
+  if (!pick) return '상대 키플레이어와 겹치는 비교 지표가 없습니다.';
+  return '상대 ' + esc(other.p.n) + '(' + esc(other.p.pos) + ') ' + KP_LABEL[pick.k] + ' ' +
+    kpFmt(pick.k, pick.a) + ' vs ' + kpFmt(pick.k, pick.b) + ' · ' + (pick.d >= 0 ? '우위' : '열세');
+}
+function kpNote(r, g) {
+  var t = [];
+  if (r.formOn) {
+    var hh = (r.formTeams[String(g.h)] || { games: [] }).games;
+    var aa = (r.formTeams[String(g.a)] || { games: [] }).games;
+    function gs(list) { return list.length ? list.map(function (e) { return String(e.d).slice(5); }).join('·') : '없음'; }
+    t.push('시즌 지수 70% + 최근 3경기 폼 지수 30%로 다시 계산했습니다. 리베로·10세트 미만 제외. 표본: ' + teamName(g.h) + ' ' + hh.length + '경기(' + gs(hh) + ') · ' +
+      teamName(g.a) + ' ' + aa.length + '경기(' + gs(aa) + '). 표본 3세트 미만은 폼을 리그 평균으로 둡니다.');
+  } else {
+    t.push('시즌 누적 세이버로 자동 계산했습니다. 리베로·10세트 미만 제외. 경기별로 저장하지 않고 이 화면을 열 때마다 최신 기록으로 다시 계산하며, 기록이 갱신되면 선수가 바뀔 수 있습니다.');
+  }
+  t.push('막대는 두 선수 중 큰 값 기준 상대 비교입니다.');
+  return t.join(' ');
+}
+function keyPlayersHtml(sc, g) {
+  var r = null;
+  try { r = kpPick(sc, g); } catch (e) { r = null; }
+  if (!r || !r.H || !r.A) return '';
+  var sub = seasonShort(sc) + ' · ' + (r.formOn ? '최근 3경기 30% 반영' : '시즌 누적 100%') + ' · 리베로 제외';
+  return '<div class="kp-block">' +
+    '<div class="kp-head"><span class="kp-title">AI 키플레이어<span class="kp-chip"><i></i>자동 선정</span></span>' +
+    '<span class="kp-sub">' + esc(sub) + '</span></div>' +
+    '<div class="kp-basis">' +
+    '<button type="button" data-kp-basis="season" class="' + (r.formOn ? '' : 'on') + '">시즌 누적 100%<span class="sb">전 경기 누적 세이버</span></button>' +
+    '<button type="button" data-kp-basis="form" class="' + (r.formOn ? 'on' : '') + '">최근 3경기 30% 반영<span class="sb">누적 70% + 최근 폼 30%</span></button>' +
+    '</div>' +
+    kpCard(r, r.H, r.A, 'h') +
+    kpCard(r, r.A, r.H, 'a') +
+    '<div class="kp-note">' + esc(kpNote(r, g)) + '</div>' +
+    '</div>';
+}
+function kpRefreshBlock() {
+  var host = document.getElementById('gm-keyplayers');
+  if (!host || !GM.open || !GM.g) return;
+  host.innerHTML = keyPlayersHtml(GM.season, GM.g);
+}
+function kpBasisSet(v) {
+  var next = v === 'form' ? 'form' : 'season';
+  if (KP.basis === next) return;
+  KP.basis = next;
+  kpRefreshBlock();
+}
+document.addEventListener('click', function (ev) {
+  var el = ev.target;
+  while (el && el !== document.body) {
+    if (el.getAttribute && el.getAttribute('data-kp-basis')) {
+      ev.preventDefault();
+      kpBasisSet(el.getAttribute('data-kp-basis'));
+      return;
+    }
+    el = el.parentNode;
+  }
+}, false);
+
 /* 핵심: 스코어 · 상태 · 세트 · 승률 */
 function gmCoreHtml() {
   var g = GM.g, season = GM.season;
@@ -7031,6 +7562,7 @@ function gmCoreHtml() {
       '<div class="pb-teams"><span class="' + (prob >= .5 ? 'win' : '') + '">' + emblem(g.h, 'sm') + esc(teamName(g.h)) + ' <span class="vb">' + (prob * 100).toFixed(1) + '%</span></span>' +
       '<span class="' + (prob < .5 ? 'win' : '') + '">' + emblem(g.a, 'sm') + esc(teamName(g.a)) + ' <span class="vb">' + ((1 - prob) * 100).toFixed(1) + '%</span></span></div>' +
       '<div class="pb-note">공식 시즌 세트 승률 결합 모델값(공식 지표 아님)</div></div></div>');
+    if (ph === 'sched') h.push('<div id="gm-keyplayers">' + keyPlayersHtml(season, g) + '</div>');
     if (rr) {
       h.push('<div class="sec-head"><span class="t">기대승률 근거 · 세부 매치업</span><span class="card-sub">' + seasonShort(season) + ' 공식 기록</span></div>');
       h.push('<div class="card tight"><div class="match-tbl-wrap"><table class="match-tbl"><thead><tr><th>지표</th><th>' + esc(teamName(g.h)) + '</th><th>' + esc(teamName(g.a)) + '</th></tr></thead><tbody>');
@@ -12324,7 +12856,8 @@ window.KOVO_DEBUG = {
   leagueAvg: leagueAvg, teamRouteSums: teamRouteSums, routeTopOf: routeTopOf, teamRankVal: teamRankVal,
   matchPreviewLines: matchPreviewLines, matchPreviewText: matchPreviewText,
   postMatchHtml: postMatchHtml, pmCardLine: pmCardLine, pmSetRows: pmSetRows,
-  teamGameSplits: teamGameSplits, setPatternOf: setPatternOf, nmText: nmText, dupPeersOf: dupPeersOf
+  teamGameSplits: teamGameSplits, setPatternOf: setPatternOf, nmText: nmText, dupPeersOf: dupPeersOf,
+  keyPlayersHtml: keyPlayersHtml, kpPick: kpPick, KP: KP, KP_W: KP_W, kpTeamRecent: kpTeamRecent, kpCands: kpCands, kpBasisSet: kpBasisSet
 };
 
 })();
