@@ -7465,7 +7465,7 @@ function kpCard(r, x, other, side) {
   }
   if (best) line1 += ' · ' + KP_LABEL[best] + ' ' + kpFmt(best, x.m[best]);
   if (x.p.pos === 'S') { if (best !== 'setok') line1 += ' · 세트 성공률 ' + kpFmt('setok', x.m.setok); }
-  else line1 += ' · 공격효율 ' + kpFmt('eff', x.m.eff);
+  else if (best !== 'eff') line1 += ' · 공격효율 ' + kpFmt('eff', x.m.eff);
   var line2 = kpVersus(x, other);
   return '<div class="card tight kp2-card">' +
     '<div class="kp2-head">' + face +
