@@ -48,8 +48,9 @@ HEADERS = {
 }
 RECENT_N = 10
 DETAIL_N = 4          # 남/녀 각각 최근 종료 몇 경기의 상세를 싣는지
-FEED_N = 60           # 화면 표시용 문자중계 최근 몇 건(교체 표시가 잘리지 않게 넉넉히)
-FEED_SIZE = 400       # 문자중계 조회 크기. 40 으로 받으면 경기 초반 40건만 와서 교체가 잘린다(2026-12-03 실측)
+FEED_N = 200          # 화면 표시용 문자중계 최근 몇 건(교체 표시가 잘리지 않게 넉넉히)
+FEED_SIZE = 2000      # 문자중계 조회 크기. 400 이면 긴 경기에서 꼬리(최근 랠리)가 잘려 한 세트 가까이 밀렸다
+                      # (2026-12-10 실측: 3세트 328건 · 5세트 215~320건, size=40 이면 경기 초반 40건만 온다)
 LIVE_KEEP_DAYS = 2    # live_games 를 며칠치까지 남길지
 LU_KEYS = ['hp1', 'hp2', 'hp3', 'hp4', 'hp5', 'hp6', 'hp7', 'hp8',
            'ap1', 'ap2', 'ap3', 'ap4', 'ap5', 'ap6', 'ap7', 'ap8']
@@ -274,6 +275,27 @@ def live_state(gm):
     return hp, ap, seting, sets, state, cur
 
 
+def sort_feed(feed):
+    """문자중계를 랠리(rpage)·행(rindex) 순으로 고정하고 중복 행을 제거한다."""
+    def n(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return 0.0
+    seen, out = set(), []
+    for f in feed or []:
+        if not isinstance(f, dict):
+            continue
+        k = (n(f.get('rpage')), n(f.get('rindex')), f.get('raction') or '',
+             f.get('rpcode') or '', f.get('raresult') or '', str(f.get('rgrade')))
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(f)
+    out.sort(key=lambda f: (n(f.get('rpage')), n(f.get('rindex'))))
+    return out
+
+
 def sub_pairs(feed):
     """문자중계의 교체(CO=OUT, CI=IN)를 쌍으로 묶는다. 순서는 문자중계 순서 그대로."""
     pairs, pend = [], None
@@ -381,7 +403,7 @@ def fetch_live_game(season, g, now_ms):
         return None
     gm = payload['game']
     hp, ap, seting, sets, state, cur = live_state(gm)
-    feed = payload.get('feed') or []
+    feed = sort_feed(payload.get('feed') or [])
     return {
         'hp': hp, 'ap': ap, 'setIng': seting, 'sets': sets, 'cur': cur,
         'state': state, 'at': now_ms,
