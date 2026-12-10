@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KOVO PRO ANALYST STUDIO v2.10.1 · 검색 IME 조합 유지(자모 분리 제거) · 중계 중 기대승률 근거/전술 프리뷰 숨김 · 점수 반영 8초 · 테크니컬 타임아웃·작전타임 표시 · 실시간 양팀 기대승률·시나리오 변수 · 종료 경기 승/패 요인 구체화 · 승/패 요인 선수 줄 보장(최대 8줄) · 공격 성공률·효율 열 확대(% 표기) -->
+<!-- KOVO PRO ANALYST STUDIO v2.10.2 · 검색 IME 조합 유지(자모 분리 제거) · 중계 중 기대승률 근거/전술 프리뷰 숨김 · 점수 반영 8초 · 테크니컬 타임아웃·작전타임 표시 · 실시간 양팀 기대승률·시나리오 변수 · 종료 경기 승/패 요인 구체화 · 승/패 요인 선수 줄 보장(최대 8줄) · 공격 성공률·효율 열 확대(% 표기) · 시도 0회 승/패 요인 줄 제거 -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -1624,7 +1624,9 @@ span.kp2-face{display:flex;align-items:center;justify-content:center;font-size:1
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.10.1 (KOVO 공식 API 실측 데이터)
+/* KOVO PRO ANALYST STUDIO — v2.10.2 (KOVO 공식 API 실측 데이터)
+   v2.10.2 · (1) 종료 경기 이긴 이유·진 이유에서 시도 0회라 비교 의미가 없는 줄(예: '세터 공격 시도 0회 중 0득점(—%)')을 만들지 않도록 가드 — 양 팀 모두 시도가 있을 때만 비교
+             (2) 그 밖의 기능·스타일·계산·줄 수 규칙(최대 8줄·선수 줄 보장)은 v2.10.1과 동일
    v2.10.1 · (1) 종료 경기 이긴 이유·진 이유를 최대 8줄로 늘리고, 팀 지표 줄에 밀리던 핵심 선수 줄(공격 선봉·블로킹·리시브·주포·범실)은 줄 수와 무관하게 항상 표시
              (2) 선수별 세부 기록 표의 공격 성공률·효율 열을 50px → 70px로 넓혀 '100.00%'까지 잘림 없이 %까지 표기
              (3) 그 밖의 기능·스타일·계산은 v2.10.0과 동일
@@ -4440,9 +4442,11 @@ function pmDeepLines(mw, ml, wN, lN) {
       if (isN(a.sets) && isN(b.sets) && Math.abs(a.sets - b.sets) >= 5) {
         (a.sets > b.sets ? win : lose).push('세터 세트 성공 ' + Math.min(a.sets, b.sets) + '개 vs ' + Math.max(a.sets, b.sets) + '개 — 공격 전개가 ' + (a.sets > b.sets ? '더 살아 있었습니다' : '막혔습니다'));
       }
-      if (isN(a.att) && isN(b.att) && isN(a.ats) && isN(b.ats)) {
+      /* v2.10.2: 한쪽이라도 세터 공격 시도가 0회면 비교가 성립하지 않는다 —
+         '세터 공격 시도 0회 중 0득점(—%)' 같은 무의미한 줄은 만들지 않는다. */
+      if (isN(a.att) && isN(b.att) && isN(a.ats) && isN(b.ats) && a.att > 0 && b.att > 0) {
         var ap = pct(a.ats, a.att), bp = pct(b.ats, b.att);
-        if (Math.abs(ap - bp) >= 10) (ap > bp ? win : lose).push('세터 공격 시도 ' + a.att + '회 중 ' + a.ats + '득점(' + f2(ap) + '%) vs ' + b.ats + '/' + b.att + '(' + f2(bp) + '%)');
+        if (isN(ap) && isN(bp) && Math.abs(ap - bp) >= 10) (ap > bp ? win : lose).push('세터 공격 시도 ' + a.att + '회 중 ' + a.ats + '득점(' + f2(ap) + '%) vs ' + b.ats + '/' + b.att + '(' + f2(bp) + '%)');
       }
       return;
     }
