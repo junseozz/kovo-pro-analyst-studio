@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KOVO PRO ANALYST STUDIO v2.10.0 · 검색 IME 조합 유지(자모 분리 제거) · 중계 중 기대승률 근거/전술 프리뷰 숨김 · 점수 반영 8초 · 테크니컬 타임아웃·작전타임 표시 · 실시간 양팀 기대승률·시나리오 변수 · 종료 경기 승/패 요인 구체화 -->
+<!-- KOVO PRO ANALYST STUDIO v2.10.1 · 검색 IME 조합 유지(자모 분리 제거) · 중계 중 기대승률 근거/전술 프리뷰 숨김 · 점수 반영 8초 · 테크니컬 타임아웃·작전타임 표시 · 실시간 양팀 기대승률·시나리오 변수 · 종료 경기 승/패 요인 구체화 · 승/패 요인 선수 줄 보장(최대 8줄) · 공격 성공률·효율 열 확대(% 표기) -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -212,6 +212,9 @@ table.data tr:last-child td:last-child{border-bottom-right-radius:7px}
 table.data td.nm{max-width:170px;white-space:normal;word-break:keep-all;overflow-wrap:break-word}
 table.data td.nm.nw{white-space:nowrap}
 table.gm-ptbl{width:1016px;min-width:1016px;table-layout:fixed}
+/* v2.10.1: 선수별 세부 기록 표(18열, colgroup 사용)만 40px 넓혀 공격 성공률·효율 열을 50 → 70px 로.
+   대회 누적 선수 기록 표 등 gm-ptbl 을 함께 쓰는 다른 표는 v2.10.0 그대로 둔다. */
+table.gm-ptbl.wide18{width:1056px;min-width:1056px}
 table.gm-ptbl th,table.gm-ptbl td{padding:7px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.gm-ptbl th:first-child,table.gm-ptbl td:first-child{position:sticky;left:0;background:var(--card-bg);z-index:2;box-shadow:1px 0 0 var(--line-2)}
 table.gm-ptbl th:first-child{z-index:3}
@@ -1621,7 +1624,10 @@ span.kp2-face{display:flex;align-items:center;justify-content:center;font-size:1
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.10.0 (KOVO 공식 API 실측 데이터)
+/* KOVO PRO ANALYST STUDIO — v2.10.1 (KOVO 공식 API 실측 데이터)
+   v2.10.1 · (1) 종료 경기 이긴 이유·진 이유를 최대 8줄로 늘리고, 팀 지표 줄에 밀리던 핵심 선수 줄(공격 선봉·블로킹·리시브·주포·범실)은 줄 수와 무관하게 항상 표시
+             (2) 선수별 세부 기록 표의 공격 성공률·효율 열을 50px → 70px로 넓혀 '100.00%'까지 잘림 없이 %까지 표기
+             (3) 그 밖의 기능·스타일·계산은 v2.10.0과 동일
    v2.10.0 · (1) 선수·용어 검색 한글 IME 조합 유지 — 결과 영역(#p-results·#lab-results)만 다시 그려 자모 분리 제거
              (2) 실시간 중계에서는 '기대승률 근거·세부 매치업'과 '전술 프리뷰·승부처 예측'을 숨기고 경기 전(sched)에만 표시
              (3) 점수 반영 속도 편차 해소 — 실시간 8초·일정 45초, 시작 시각이 지난 오늘 경기도 실시간 후보에 포함, 안내 문구도 8초로 일치
@@ -4533,6 +4539,13 @@ function pmClutchLine(mw, ml, wN, lN) {
   return out;
 }
 
+/* v2.10.1: 승/패 요인 목록 — 팀 지표 줄은 8줄 한도로 자르되,
+   핵심 선수 줄(두 번째 인자)은 개수와 상관없이 목록 끝에 그대로 붙여 잘리지 않게 한다. */
+function pmReasonLines(team, ply) {
+  var LIMIT = 8;
+  return team.slice(0, Math.max(4, LIMIT - ply.length)).concat(ply);
+}
+
 function postMatchHtml(g, season) {
   if (!g || phaseOf(g) !== 'done') return '';
   var rows = pmSetRows(g);
@@ -4617,7 +4630,8 @@ function postMatchHtml(g, season) {
   h.push('<div class="report"><p><span class="vb" style="color:var(--primary-2)">결과 분해</span> ' + rsum.join(' · ') + '.</p></div>');
 
   /* 이긴 이유 */
-  var winLi = [];
+  var winLi = [];      /* 팀 지표·흐름 줄 */
+  var winPly = [];     /* 핵심 선수 줄 (줄 수 제한과 무관하게 항상 표시) */
   var maxDef = 0;
   rows.forEach(function (r) {
     var w = W === 'h' ? r.sw[0] : r.sw[1], l = W === 'h' ? r.sw[1] : r.sw[0];
@@ -4648,29 +4662,31 @@ function postMatchHtml(g, season) {
       var wt = wTops[0], wt2s = wTops[1] || null;
       var wsp = pct(wt.ats, wt.att);
       var wsh = (mw.own > 0) ? pct(wt.point, mw.own) : null;
-      winLi.push('공격 선봉 ' + esc(pmPlayerLabel(wt)) + ' ' + num(wt.point) + '점(성공률 ' + f2(wsp) + '%·효율 ' + f2(pmPlayerEff(wt)) + '%' + (isN(wsh) ? ', 팀 자력 득점 ' + f2(wsh) + '%' : '') + ')' +
+      winPly.push('공격 선봉 ' + esc(pmPlayerLabel(wt)) + ' ' + num(wt.point) + '점(성공률 ' + f2(wsp) + '%·효율 ' + f2(pmPlayerEff(wt)) + '%' + (isN(wsh) ? ', 팀 자력 득점 ' + f2(wsh) + '%' : '') + ')' +
         (wt2s && nz(wt2s.point) >= 6 ? '과 ' + esc(pmPlayerLabel(wt2s)) + '(' + num(wt2s.point) + '점·' + f2(pct(wt2s.ats, wt2s.att)) + '%)이 양 날개에서 득점을 분담했습니다' : ''));
     }
     var wBlkTop = mw.rows.slice().sort(function (a, b) { return nz(b.bs) - nz(a.bs); })[0];
     if (wBlkTop && nz(wBlkTop.bs) >= 2) {
-      winLi.push(esc(pmPlayerLabel(wBlkTop)) + '(블로킹 ' + num(wBlkTop.bs) + '개' + (isN(wBlkTop.blkvb) ? '·유효 ' + num(wBlkTop.blkvb) : '') + ')이 네트 앞에서 상대 공격 리듬을 끊어 줬습니다');
+      winPly.push(esc(pmPlayerLabel(wBlkTop)) + '(블로킹 ' + num(wBlkTop.bs) + '개' + (isN(wBlkTop.blkvb) ? '·유효 ' + num(wBlkTop.blkvb) : '') + ')이 네트 앞에서 상대 공격 리듬을 끊어 줬습니다');
     }
     var wRecTop = mw.rows.slice().filter(function (r) { return nz(r.rt) >= 10; }).sort(function (a, b) { return (pct(nz(b.rs) - nz(b.rf), b.rt) || -99) - (pct(nz(a.rs) - nz(a.rf), a.rt) || -99); })[0];
     if (wRecTop) {
-      winLi.push(esc(pmPlayerLabel(wRecTop)) + '이 리시브 ' + num(wRecTop.rs) + '/' + num(wRecTop.rt) + '(효율 ' + f2(pct(nz(wRecTop.rs) - nz(wRecTop.rf), wRecTop.rt)) + '%)·디그 ' + num(wRecTop.ds) + '개로 수비 버팀목 역할을 해냈습니다');
+      winPly.push(esc(pmPlayerLabel(wRecTop)) + '이 리시브 ' + num(wRecTop.rs) + '/' + num(wRecTop.rt) + '(효율 ' + f2(pct(nz(wRecTop.rs) - nz(wRecTop.rf), wRecTop.rt)) + '%)·디그 ' + num(wRecTop.ds) + '개로 수비 버팀목 역할을 해냈습니다');
     }
     var wre = pmRouteEdge(mw, ml);
     if (wre) winLi.push('공격 루트 ' + wre.n + ' ' + wre.w.s + '/' + wre.w.at + '(' + f2(wre.w.p) + '%) vs ' + wre.l.s + '/' + wre.l.at + '(' + f2(wre.l.p) + '%) — ' + f2(wre.gap) + '%p 우위');
   }
   var bigWin = rows.filter(function (r) { return r.win === W && r.blow; }).sort(function (a, b) { return b.margin - a.margin; })[0];
-  if (bigWin && winLi.length < 5) winLi.push(bigWin.no + '세트 ' + esc(wN) + ' ' + (W === 'h' ? bigWin.h + '–' + bigWin.a : bigWin.a + '–' + bigWin.h) + '(' + bigWin.margin + '점차)');
-  if (winLi.length) {
+  if (bigWin && winLi.length < 6) winLi.push(bigWin.no + '세트 ' + esc(wN) + ' ' + (W === 'h' ? bigWin.h + '–' + bigWin.a : bigWin.a + '–' + bigWin.h) + '(' + bigWin.margin + '점차)');
+  var winOut = pmReasonLines(winLi, winPly);
+  if (winOut.length) {
     h.push('<div class="pm-block"><div class="pm-h win">이긴 이유 · ' + esc(wN) + '</div><ul class="pm-ul">' +
-      winLi.slice(0, 5).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>');
+      winOut.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>');
   }
 
   /* 진 이유 */
-  var loseLi = [];
+  var loseLi = [];     /* 팀 지표·흐름 줄 */
+  var losePly = [];    /* 핵심 선수 줄 (줄 수 제한과 무관하게 항상 표시) */
   if (mw && ml) {
     var ax2 = pmAxes(mw, ml);
     var lack = ax2.filter(function (a) { return a.good && a.d > (a.dec === 2 ? 1 : 1.5); })
@@ -4691,13 +4707,13 @@ function postMatchHtml(g, season) {
     if (lTops.length) {
       var lt = lTops[0], lt2 = lTops[1] || null;
       var lsp = pct(lt.ats, lt.att), leff = pmPlayerEff(lt);
-      loseLi.push('주포 ' + esc(pmPlayerLabel(lt)) + '이 ' + num(lt.point) + '점(성공률 ' + f2(lsp) + '%·효율 ' + f2(leff) + '%)' +
+      losePly.push('주포 ' + esc(pmPlayerLabel(lt)) + '이 ' + num(lt.point) + '점(성공률 ' + f2(lsp) + '%·효율 ' + f2(leff) + '%)' +
         (lt2 ? ', ' + esc(pmPlayerLabel(lt2)) + '이 ' + num(lt2.point) + '점을 올렸지만 ' : '을 올렸지만 ') +
         (wt2 ? (lt.point > wt2.point ? '상대 ' + esc(pmPlayerLabel(wt2)) + '(' + num(wt2.point) + '점)보다 더 뽑고도 승부처 세트를 가져오지 못했습니다' : '상대 주포 ' + esc(pmPlayerLabel(wt2)) + '(' + num(wt2.point) + '점)와의 화력 대결에서 밀렸습니다') : '승부를 뒤집기엔 부족했습니다'));
     }
     var lErrTop = ml.rows.slice().sort(function (a, b) { return nz(b.err) - nz(a.err); })[0];
     if (lErrTop && nz(lErrTop.err) >= 5) {
-      loseLi.push(esc(pmPlayerLabel(lErrTop)) + '의 범실 ' + num(lErrTop.err) + '개 등 팀 총 범실 ' + num(ml.err) + '개(상대 ' + num(mw.err) + '개)가 흐름이 이어질 때마다 실점으로 돌아왔습니다');
+      losePly.push(esc(pmPlayerLabel(lErrTop)) + '의 범실 ' + num(lErrTop.err) + '개 등 팀 총 범실 ' + num(ml.err) + '개(상대 ' + num(mw.err) + '개)가 흐름이 이어질 때마다 실점으로 돌아왔습니다');
     }
   }
   if (!hasBox) {
@@ -4712,9 +4728,10 @@ function postMatchHtml(g, season) {
   var bigLose = rows.filter(function (r) { return r.win === W && r.blow; }).sort(function (a, b) { return b.margin - a.margin; })[0];
   if (bigLose && (!bigWin || bigLose.no !== bigWin.no)) loseLi.push(bigLose.no + '세트 ' + esc(wN) + ' ' + (W === 'h' ? bigLose.h + '–' + bigLose.a : bigLose.a + '–' + bigLose.h) + '로 ' + bigLose.margin + '점차 밀렸습니다');
   if (last.win && last.win !== W) loseLi.push('마지막 ' + last.no + '세트 ' + last.h + '–' + last.a + '로 내줬습니다');
-  if (loseLi.length) {
+  var loseOut = pmReasonLines(loseLi, losePly);
+  if (loseOut.length) {
     h.push('<div class="pm-block"><div class="pm-h lose">진 이유 · ' + esc(lN) + '</div><ul class="pm-ul">' +
-      loseLi.slice(0, 5).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>');
+      loseOut.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>');
   }
 
   /* 핵심 승부처 */
@@ -8113,7 +8130,7 @@ function gmPlayersHtml(data, g) {
       '<div class="hint">' + why + '</div>' +
       '<div class="mini-note">아래 표는 이 경기가 아니라 같은 대회의 KOVO 공식 누적 기록입니다(경기별 기록 미공시).</div>' + tour;
   }
-  var colW = [128, 44, 40, 52, 50, 50, 46, 46, 44, 46, 44, 48, 78, 64, 52, 56, 58, 40];
+  var colW = [128, 44, 40, 52, 70, 70, 46, 46, 44, 46, 44, 48, 78, 64, 52, 56, 58, 40];
   var colGroup = '<colgroup>' + colW.map(function (w) { return '<col style="width:' + w + 'px">'; }).join('') + '</colgroup>';
   var h = ['<div class="sec-head"><span class="t">선수별 세부 기록</span><span class="card-sub">선수를 누르면 프로필 · ' + players.length + '명</span></div>'];
   [[g.h, '홈'], [g.a, '원정']].forEach(function (side) {
@@ -8121,7 +8138,7 @@ function gmPlayersHtml(data, g) {
     if (!rows.length) return;
     rows.sort(function (a, b) { return nz(b.point) - nz(a.point); });
     h.push('<div class="card-sub" style="margin:6px 0 4px">' + esc(teamName(side[0])) + ' · ' + rows.length + '명</div>');
-    h.push('<div class="tbl-wrap"><table class="data gm-ptbl">' + colGroup + '<thead><tr><th>선수</th><th>포지션</th><th>득점</th><th>공격</th><th>성공률</th><th>효율</th>' +
+    h.push('<div class="tbl-wrap"><table class="data gm-ptbl wide18">' + colGroup + '<thead><tr><th>선수</th><th>포지션</th><th>득점</th><th>공격</th><th>성공률</th><th>효율</th>' +
       '<th>오픈</th><th>시간차</th><th>이동</th><th>후위</th><th>속공</th><th>퀵오픈</th>' +
       '<th>블로킹<br>(성/유효/실패)</th><th>서브<br>(성/시/실)</th><th>디그<br>(성/시)</th><th>세트<br>(성/시)</th><th>리시브<br>(정확/시)</th><th>범실</th></tr></thead><tbody>');
     rows.forEach(function (p) {
@@ -8139,8 +8156,8 @@ function gmPlayersHtml(data, g) {
         '<td>' + esc(posShort(p.pos)) + '</td>' +
         '<td>' + num(p.point) + '</td>' +
         '<td>' + (nz(p.att) > 0 ? num(p.ats) + '/' + num(p.att) : '·') + '</td>' +
-        '<td>' + (nz(p.att) > 0 && isN(recAtsp(p)) ? f2(recAtsp(p)) : '·') + '</td>' +
-        '<td>' + (nz(p.att) > 0 && isN(recEff(p)) ? f2(recEff(p)) : '·') + '</td>' +
+        '<td>' + (nz(p.att) > 0 && isN(recAtsp(p)) ? f2(recAtsp(p)) + '%' : '·') + '</td>' +
+        '<td>' + (nz(p.att) > 0 && isN(recEff(p)) ? f2(recEff(p)) + '%' : '·') + '</td>' +
         '<td>' + (nz(p.oat) > 0 ? routeShort(p.oat, p.oas) : '·') + '</td>' +
         '<td>' + (nz(p.tat) > 0 ? routeShort(p.tat, p.tas) : '·') + '</td>' +
         '<td>' + (nz(p.mat) > 0 ? routeShort(p.mat, p.mas) : '·') + '</td>' +
