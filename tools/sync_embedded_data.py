@@ -93,6 +93,10 @@ def main():
     lpe['std'] = lp.get('std') or {}
     lpe['live_games'] = lp.get('live_games') or {}
     lpe['recent_details'] = lp.get('recent_details') or {}
+    if lp.get('rally'):
+        # v2.12.0: 경기별 문자중계 서브권 랠리 로그(실측) — 사이드아웃%/브레이크포인트% 계산용
+        lpe['rally'] = lp['rally']
+        d['rally'] = lp['rally']
     lpe['gen'] = lp.get('gen')
 
     h = d.setdefault('hashes', {})
