@@ -48,7 +48,9 @@ HEADERS = {
 }
 RECENT_N = 10
 DETAIL_N = 4          # 남/녀 각각 최근 종료 몇 경기의 상세를 싣는지
-FEED_N = 200          # 화면 표시용 문자중계 최근 몇 건(교체 표시가 잘리지 않게 넉넉히)
+FEED_N = 600          # 화면 표시용 문자중계 최근 몇 건 — 현재 세트 전체를 보존한다
+                      # (v2.12.1: 2026-27 실측 한 세트 최대 476행(86경기 2세트). 200 이면 초반 작전타임·테크니컬 타임아웃
+                      #  랠리가 GitHub live_patch 에서 잘려 파일 열기/동기화 지연 때 타임아웃 집계가 틀어졌다)
 FEED_SIZE = 2000      # 문자중계 조회 크기. 400 이면 긴 경기에서 꼬리(최근 랠리)가 잘려 한 세트 가까이 밀렸다
                       # (2026-12-10 실측: 3세트 328건 · 5세트 215~320건, size=40 이면 경기 초반 40건만 온다)
 LIVE_KEEP_DAYS = 2    # live_games 를 며칠치까지 남길지
@@ -448,10 +450,17 @@ def rebuild_live_games(lp, season, games_by_gender, now, details=None):
         for e, mode in targets:
             tried += 1
             L = fetch_live_game(season, e, now_ms)
-            if not L or not L.get('lineup'):
+            if not L:
                 continue
             k = '%s|%s' % (season, e['n'])
             prev = old.get(k) or {}
+            # v2.12.1: 진행 중 경기에서 lineup 이 일시적으로 비어 와도(세트 전환 등) 점수·상태·문자중계는 갱신한다.
+            # 직전 라인업이 있으면 그것을 유지하고, 경기 전(sched)에 라인업이 없을 때만 기존처럼 건너뛴다.
+            if not L.get('lineup'):
+                if prev.get('lineup'):
+                    L['lineup'] = prev.get('lineup')
+                elif L.get('state') != 'live':
+                    continue
             det = details.get(e['n'])
             # 초기(선발) 라인업: 이미 잡아 둔 값은 덮어쓰지 않는다.
             init = prev.get('initial_lineup')
