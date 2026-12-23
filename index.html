@@ -16241,7 +16241,7 @@ function gmRotationHtml(g) {
       var nm = rMap[i] || '—';
       var isSrv = (i === 1 && side === srvSide);
       var mark = isSrv ? (' ' + side) : '';
-      out += '<div class="k2-z' + mark + '"><span class="p">P' + i + '</span>' + (isSrv ? '<span class="sv">서버</span>' : '') + '<span class="n">' + esc(nm) + '</span></div>';
+      out += '<div class="k2-z' + mark + '"><span class="p">P' + i + '</span>' + (isSrv ? '<span class="sv">서브</span>' : '') + '<span class="n">' + esc(nm) + '</span></div>';
     }
     return out;
   }
@@ -16253,7 +16253,7 @@ function gmRotationHtml(g) {
   var noteBits = [];
   if (!rot.usedCurrentLineup) noteBits.push('현재 세트 라인업 미공시로 1세트 라인업 기준');
   noteBits.push('KOVO ' + rot.rset + '세트 스타팅 + 문자중계 교체(CO/CI) · 사이드아웃 회전 반영');
-  if (rot.verified > 0) noteBits.push('실제 서버 ' + (rot.verified - rot.mismatch) + '/' + rot.verified + ' 일치');
+  if (rot.verified > 0) noteBits.push('실제 서브 ' + (rot.verified - rot.mismatch) + '/' + rot.verified + ' 일치');
   if (sh && sa && sh.front && sa.front) noteBits.push('세터 ' + sh.name + '·' + sa.name + ' 모두 전위');
   else if (sh || sa) {
     var ss2 = [];
@@ -16261,7 +16261,7 @@ function gmRotationHtml(g) {
     if (sa) ss2.push(sa.name + '(' + (sa.front ? '전위' : '후위') + ')');
     noteBits.push('세터 ' + ss2.join('·'));
   }
-  if (srvSide) { var srvName = (srvSide === 'h' ? hRot : aRot)[1]; if (srvName) noteBits.push((srvSide === 'h' ? hn : an) + ' P1 ' + srvName + '이 현재 서버'); }
+  if (srvSide) { var srvName = (srvSide === 'h' ? hRot : aRot)[1]; if (srvName) noteBits.push((srvSide === 'h' ? hn : an) + ' P1 ' + srvName + '이 현재 서브'); }
   return head +
     '<div class="k2-2col">' +
     '<div class="k2-rot h"><div class="k2-rot-h"><span>' + esc(hn) + '</span><span class="pill">' + (rcH % 6) + '회전' + (srvSide === 'h' ? ' · 서브권' : '') + '</span></div><div class="k2-rotgrid">' + cells(hRot, 'h') + '</div></div>' +
