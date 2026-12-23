@@ -4168,6 +4168,13 @@ function isReviewFeedRow(f) {
   var s = [f.rpname, f.rtname, f.raresult, f.rtext].join(' ');
   return /비디오\s*판독|비디오판독|video\s*review|판독/i.test(s);
 }
+function feedReviewResultText(f) {
+  var r = String((f && f.raresult) || '');
+  var resMap = { suc: '판독 성공(번복)', exc: '판독 성공(번복)', fal: '판독 실패(원심 유지)', blk: '판독 불가' };
+  if (resMap.hasOwnProperty(r)) return resMap[r];
+  if (r && r !== 'tot') return r;
+  return '';
+}
 function feedReviewText(f, g) {
   var rc = String((f && f.rtcode) || '');
   var side = rc === String(g.h) ? 'h' : (rc === String(g.a) ? 'a' : '');
@@ -4175,10 +4182,8 @@ function feedReviewText(f, g) {
   if (side) who = teamName(rc) + ' 요청';
   else if (rc === '0' || rc === '' || /심판/.test(String((f && f.rpname) || ''))) who = '심판 요청';
   else who = ((f && f.rtname) || '') + ' 요청';
-  var r = String((f && f.raresult) || '');
-  var resMap = { suc: '판독 성공', exc: '판독 성공', fal: '판독 실패', blk: '판독 불가' };
-  var res = resMap.hasOwnProperty(r) ? resMap[r] : ((r && r !== 'tot') ? r : '');
-  return '비디오판독 — ' + who + (res ? ' · ' + res : '');
+  var res = feedReviewResultText(f);
+  return res ? ('비디오판독 결과 — ' + who + ' · ' + res) : ('비디오판독중 — ' + who);
 }
 function liveSituation(g, L) {
   var out = {
@@ -4288,14 +4293,30 @@ function liveSituation(g, L) {
         sub: '현재 ' + (setNo || 1) + '세트 ' + t.used + '번째 · 남은 작전타임 ' + t.rem + '회 (세트당 2회)' };
     }
   } else if (last && isReviewFeedRow(last)) {
-    out.banner = { kind: 'review', side: '', title: feedReviewText(last, g), short: '비디오판독',
-      sub: 'KOVO 문자중계 판독 이벤트' };
+    var vrRes = feedReviewResultText(last);
+    var vrSide = String(last.rtcode || '') === hc ? 'h' : (String(last.rtcode || '') === ac ? 'a' : '');
+    out.banner = { kind: 'review', side: vrSide,
+      title: feedReviewText(last, g),
+      short: vrRes ? ('비디오판독 결과 · ' + vrRes) : '비디오판독중',
+      sub: vrRes ? 'KOVO 문자중계 판독 종료 · 결과 확정' : 'KOVO 문자중계 판독 진행 중 · 결과 대기' };
   } else if (out.tech.inProgress) {
     var half = out.tech.half || (out.tech.reached2 ? 2 : 1);
     out.banner = { kind: 'tech', side: out.tech.leadSide || '',
       title: '테크니컬 타임아웃 (' + (half === 2 ? '2차 · 16점' : '1차 · 8점') + ')',
       short: '테크니컬 타임아웃 ' + (half === 2 ? '2차' : '1차'),
       sub: (out.tech.leadTeam ? out.tech.leadTeam + ' ' + out.tech.score + ' 리드 · ' : '') + '60초 휴식 · 다음 랠리 서브가 기록되면 해제' };
+  }
+  /* 판독 종료 직후 다음 4개 이벤트 안에서는 판독 결과 알림 배너를 유지한다 */
+  if (!out.banner && out.vr.last && feed.length) {
+    var vrLastIdx = feed.lastIndexOf(out.vr.last);
+    var vrDoneRes = feedReviewResultText(out.vr.last);
+    if (vrDoneRes && vrLastIdx >= 0 && (feed.length - 1 - vrLastIdx) <= 4) {
+      var vrDoneSide = String(out.vr.last.rtcode || '') === hc ? 'h' : (String(out.vr.last.rtcode || '') === ac ? 'a' : '');
+      out.banner = { kind: 'review', side: vrDoneSide,
+        title: feedReviewText(out.vr.last, g),
+        short: '비디오판독 결과 · ' + vrDoneRes,
+        sub: '판독 종료 직후 결과 알림 · 다음 랠리 진행 시 자동 해제' };
+    }
   }
   return out;
 }
