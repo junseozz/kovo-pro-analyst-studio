@@ -7404,6 +7404,23 @@ function fetchRealTime(g, season) {
     /* v2.12.1: 문자중계 한 행·선수 행이 깨져도 점수·라인업 갱신 전체가 실패하지 않게 행 단위로 걸러 담는다 */
     var feedArr = [];
     try { feedArr = sortFeed(Array.isArray(p.feed) ? p.feed : []); } catch (e0) { feedArr = Array.isArray(p.feed) ? p.feed.slice() : []; }
+    /* KOVO /stat/real-time 은 p.feed 에 득점(rgrade===1)을 먼저 올리고 p.game 점수를 1~2점 늦게 갱신한다.
+       진행 중 세트(cur>=0)에서 feed 득점 집계와 game 점수 차이가 1~3점일 때는 즉시 최신 득점으로 맞춘다. */
+    if (state === 'live' && cur >= 0 && sets[cur] && feedArr.length) {
+      var fH = 0, fA = 0, hcStr = String(gm.homeCode || g.h), acStr = String(gm.awayCode || g.a);
+      for (var fi = 0; fi < feedArr.length; fi++) {
+        var fe = feedArr[fi];
+        if (!fe || fe.rgrade !== 1) continue;
+        var ftc = String(fe.rtcode || '');
+        if (ftc === hcStr) fH++;
+        else if (ftc === acStr) fA++;
+      }
+      var gH = nz(sets[cur][0]), gA = nz(sets[cur][1]);
+      var dH = fH - gH, dA = fA - gA;
+      if (dH >= 0 && dA >= 0 && (dH + dA) > 0 && (dH + dA) <= 3) {
+        sets[cur] = [fH, fA];
+      }
+    }
     var L = {
       hp: hp, ap: ap, setIng: setIng, sets: sets,
       cur: cur,
