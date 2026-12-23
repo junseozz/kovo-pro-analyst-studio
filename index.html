@@ -8037,6 +8037,38 @@ function gmSubsHtml(data, g, L, done) {
     return (x.s - y.s) || String(x.t).localeCompare(String(y.t)) || String(x.n).localeCompare(String(y.n));
   });
   var pairs = feedPairs(L);
+  var libNoteHtml = '';
+  if (!done && L && L.lineup) {
+    try {
+      var _rotL = k2ComputeLiveRotation(g, L);
+      if (_rotL) {
+        var _lItems = [];
+        [['h', g.h, g.hc || teamName(g.h), _rotL.hRot, (L.lineup.h_lib || [L.lineup.hp7, L.lineup.hp8]).filter(Boolean)],
+         ['a', g.a, g.ac || teamName(g.a), _rotL.aRot, (L.lineup.a_lib || [L.lineup.ap7, L.lineup.ap8]).filter(Boolean)]].forEach(function (cfg) {
+          var _side = cfg[0], _tc = String(cfg[1]), _tn = cfg[2], _rm = cfg[3], _ll = cfg[4];
+          if (!_ll.length) return;
+          var _lib = _ll[0];
+          var _fd = L.feed || [];
+          for (var _k = _fd.length - 1; _k >= 0; _k--) {
+            if (_fd[_k] && String(_fd[_k].rtcode || '') === _tc && _ll.indexOf(_fd[_k].rpname) >= 0) { _lib = _fd[_k].rpname; break; }
+          }
+          for (var _z = 1; _z <= 6; _z++) {
+            var _nm = _rm[_z];
+            var _isSrv = (_z === 1 && _side === _rotL.srvSide);
+            var _isBack = (_z === 5 || _z === 6 || (_z === 1 && !_isSrv));
+            if (_isBack && _nm && k2NamePos(_nm, _tc, g, GM.season) === 'MB') {
+              _lItems.push('<div style="font-size:12px;padding:3px 0"><b>' + esc(_tn) + '</b> P' + _z + ' · ' + esc(_nm) + '(MB, 웜업존) <b>→</b> ' + esc(_lib) + '(L, 코트)</div>');
+            }
+          }
+        });
+        if (_lItems.length) {
+          libNoteHtml = '<div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.3)">' +
+            '<div style="font-size:11px;font-weight:600;margin-bottom:3px;color:#93c5fd">리베로 자연 교대 (공식 교체 횟수 미포함)</div>' +
+            _lItems.join('') + '</div>';
+        }
+      }
+    } catch (_eL) {}
+  }
   if (!rows.length && !pairs.length) {
     if (!done) {
       return '<div class="sec-head" style="margin-top:10px"><span class="t">교체 기록</span><span class="card-sub">KOVO 실시간</span></div>' +
@@ -8094,7 +8126,7 @@ function gmSubsHtml(data, g, L, done) {
     });
     h.push('<div class="mini-note">OUT → IN 은 KOVO 문자중계 기록 그대로입니다. 세트 번호는 그 선수의 공식 세트별 투입이 한 세트로 확정될 때만 표기하고, 문자중계에 교체 시점 점수가 없어 점수는 표기하지 않습니다.</div>');
   }
-  return h.join('');
+  return h.join('') + libNoteHtml;
 }
 
 function gmCourtHtml(data, g) {
@@ -16273,13 +16305,36 @@ function gmRotationHtml(g) {
     (setLabel + (rot && rot.ralliesCount ? ' · ' + rot.ralliesCount + '랠리 추적' : '') + (rot && rot.subsCount ? ' · 교체 ' + rot.subsCount + '건 반영' : '')) + '</span></div>';
   if (!rot) return head + '<div class="hint">KOVO 실시간 라인업 수신 대기 중 — 라인업이 공시되면 로테이션을 역산해 표시합니다.</div></div>';
   var hRot = rot.hRot, aRot = rot.aRot, rcH = rot.rcH, rcA = rot.rcA, srvSide = rot.srvSide;
+  var hLibList = (L.lineup && (L.lineup.h_lib || [L.lineup.hp7, L.lineup.hp8]).filter(Boolean)) || [];
+  var aLibList = (L.lineup && (L.lineup.a_lib || [L.lineup.ap7, L.lineup.ap8]).filter(Boolean)) || [];
+  function activeLib(side, fallbackList) {
+    var tc = side === 'h' ? hc : ac;
+    var fd = (L && L.feed) || [];
+    for (var k = fd.length - 1; k >= 0; k--) {
+      var fr = fd[k];
+      if (!fr || String(fr.rtcode || '') !== tc) continue;
+      if (fallbackList.indexOf(fr.rpname) >= 0) return fr.rpname;
+    }
+    return fallbackList[0] || '';
+  }
+  var hLibNow = activeLib('h', hLibList);
+  var aLibNow = activeLib('a', aLibList);
   function cells(rMap, side) {
+    var tc = side === 'h' ? hc : ac;
+    var libNm = side === 'h' ? hLibNow : aLibNow;
     var out = '';
     for (var i = 1; i <= 6; i++) {
       var nm = rMap[i] || '—';
       var isSrv = (i === 1 && side === srvSide);
-      var mark = isSrv ? (' ' + side) : '';
-      out += '<div class="k2-z' + mark + '"><span class="p">P' + i + '</span>' + (isSrv ? '<span class="sv">서브</span>' : '') + '<span class="n">' + esc(nm) + '</span></div>';
+      var isBack = (i === 5 || i === 6 || (i === 1 && !isSrv));
+      var pos = (nm && nm !== '—') ? k2NamePos(nm, tc, g, GM.season) : '';
+      var isLibSub = !!(isBack && pos === 'MB' && libNm && libNm !== nm);
+      var mark = isSrv ? (' ' + side) : (isLibSub ? ' libsub' : '');
+      var badge = isSrv ? '<span class="sv">서브</span>' : (isLibSub ? '<span class="sv" style="background:rgba(59,130,246,.25);color:#93c5fd">L교대</span>' : '');
+      var nameHtml = isLibSub
+        ? ('<span class="n">' + esc(libNm) + '</span><span style="display:block;font-size:10px;opacity:.7;line-height:1.15">↕ ' + esc(nm) + '</span>')
+        : ('<span class="n">' + esc(nm) + '</span>');
+      out += '<div class="k2-z' + mark + '"><span class="p">P' + i + '</span>' + badge + nameHtml + '</div>';
     }
     return out;
   }
