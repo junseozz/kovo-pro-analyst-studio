@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KOVO PRO ANALYST STUDIO v2.13.0 · 배구 5종 UI 개선(전력분석 확장: 1줄 필 세그먼트 세터분배·블로킹콜·클러치 → 세터 분배 보드 · 블로킹 콜 보드 BACK 1~4×A/B(방향 좌표 미공시·루트 비중 기준 명시) · 24-24 클러치 보드(문자중계 랠리 로그 실측 역산) / 선수 분석 모달: .badges 아래 세그먼트 [기본·추이 | 포지션 비교 | 훈련 과제] → 포지션 5역할 벤치마크(리그 동포지션 가중 평균 비교) · 훈련 과제 보드(최근 3시즌 추이 + 갭 기반 규칙 처방 3개, 수행 로그 미공시 명시)) + 경기 중계(라이브)·종료 후(리캡) UI 개편 v2(상단 컴팩트 통합 바 · 공격 루트 분배 · 최근 12랠리/점수차 숫자 그래프(Y축 눈금·0 기준 점선·X축 랠리 번호·변곡점 라벨) · AI 전술 브리핑(영상 분석 아님) · 2D 코트 로테이션(P1~P6 역산) + 블로킹 콜 BACK 1~4 · 경기 중 선수 클릭 → 금일 실시간 선수 분석 시트(오버레이 최상단) · 금일 출전 선수 실시간 비교(주공격수/OH/MB/S/L) · 종료 후 컴팩트 스코어카드 + 팀 핵심 효율 6종 · 세트별 승부처 모멘텀 리캡 · 양팀 포지션별 베스트 퍼포머/팀 갭 카드 · 랠리 로그 없는 경기 미공시 폴백) · v2.12.1의 실시간 타임아웃·테크니컬 타임아웃·비디오판독 배너·상태 줄·점수 정정·멈춤 방지 로직 전부 유지 · 외부 중계 링크/바 미포함 -->
+<!-- KOVO PRO ANALYST STUDIO v2.14.2 · 배구 5종 UI 개선(전력분석 확장: 1줄 필 세그먼트 세터분배·블로킹콜·클러치 → 세터 분배 보드 · 블로킹 콜 보드 BACK 1~4×A/B(방향 좌표 미공시·루트 비중 기준 명시) · 24-24 클러치 보드(문자중계 랠리 로그 실측 역산) / 선수 분석 모달: .badges 아래 세그먼트 [기본·추이 | 포지션 비교 | 훈련 과제] → 포지션 5역할 벤치마크(리그 동포지션 가중 평균 비교) · 훈련 과제 보드(최근 3시즌 추이 + 갭 기반 규칙 처방 3개, 수행 로그 미공시 명시)) + 경기 중계(라이브)·종료 후(리캡) UI 개편 v2(상단 컴팩트 통합 바 · 공격 루트 분배 · 최근 12랠리/점수차 숫자 그래프(Y축 눈금·0 기준 점선·X축 랠리 번호·변곡점 라벨) · AI 전술 브리핑(영상 분석 아님) · 2D 코트 로테이션(P1~P6 역산) + 블로킹 콜 BACK 1~4 · 경기 중 선수 클릭 → 금일 실시간 선수 분석 시트(오버레이 최상단) · 금일 출전 선수 실시간 비교(주공격수/OH/MB/S/L) · 종료 후 컴팩트 스코어카드 + 팀 핵심 효율 6종 · 세트별 승부처 모멘텀 리캡 · 양팀 포지션별 베스트 퍼포머/팀 갭 카드 · 랠리 로그 없는 경기 미공시 폴백) · v2.12.1의 실시간 타임아웃·테크니컬 타임아웃·비디오판독 배너·상태 줄·점수 정정·멈춤 방지 로직 전부 유지 · 외부 중계 링크/바 미포함 -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
@@ -1734,7 +1734,7 @@ span.kp2-face{display:flex;align-items:center;justify-content:center;font-size:1
 .vcourt-to-bar .to-dots{gap:2px;margin:0 2px}
 .vcourt-to-bar .to-dot{width:7px;height:7px}
 
-/* ===== v2.13.0 · 전력분석 확장 5종(세터분배·블로킹콜·클러치 / 선수 모달 포지션 비교·훈련 과제) ===== */
+/* ===== v2.14.2 · 전력분석 확장 5종(세터분배·블로킹콜·클러치 / 선수 모달 포지션 비교·훈련 과제) ===== */
 .uo-sub{font-size:11.5px;color:var(--ink-2);margin:7px 0 5px;display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;line-height:1.3}
 .uo-sub:first-child{margin-top:0}
 .uo-sub>span:first-child{color:var(--ink)}
@@ -1812,7 +1812,7 @@ span.kp2-face{display:flex;align-items:center;justify-content:center;font-size:1
 .uo-pane-h{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;margin:0 0 5px}
 .uo-hint{font-size:11px;color:var(--muted);line-height:1.45;padding:6px 0}
 
-/* ===== v2.13.0 · 경기 중계(라이브) · 리캡 UI 개편 v2 ===== */
+/* ===== v2.14.2 · 경기 중계(라이브) · 리캡 UI 개편 v2 ===== */
 .k2-root,.k2-root *{box-sizing:border-box;letter-spacing:-.1px}
 .k2-root{font-size:12px;color:var(--ink);line-height:1.35;--h:#1d4ed8;--hs:#eff6ff;--hl:#bfdbfe;--a:#ea580c;--as:#fff7ed;--al:#fed7aa}
 .k2-note{font-size:9.6px;color:var(--muted);line-height:1.5;margin-top:5px;word-break:keep-all}
@@ -2146,7 +2146,7 @@ span.kp2-face{display:flex;align-items:center;justify-content:center;font-size:1
 <script>
 (function(){
 'use strict';
-/* KOVO PRO ANALYST STUDIO — v2.13.0 (KOVO 공식 API 실측 데이터)
+/* KOVO PRO ANALYST STUDIO — v2.14.2 (KOVO 공식 API 실측 데이터)
    v2.12.1 · (1) 실시간 타임아웃/테크니컬 타임아웃/비디오판독 표시 정확화:
                · 작전타임 = KOVO 문자중계 CT 행(rtcode=호출 팀)을 현재 세트 기준 2회·잔여 도트·호출 팀명으로 표시
                · 테크니컬 타임아웃 = KOVO 문자중계에 이벤트가 없어 V-리그 운영요강(1~4세트 리드팀 8·16점 60초, 5세트 없음·8점 코트 교체)을
@@ -4319,8 +4319,8 @@ function gameStateNote(g) {
   var ph = phaseOf(g);
   if (ph === 'live') {
     var L = liveOf(g);
-    var baseSt = '진행 중';
-    if (L && isN(L.cur) && L.sets && L.sets[L.cur]) baseSt = (L.cur + 1) + '세트 ' + L.sets[L.cur][0] + '-' + L.sets[L.cur][1] + ' 진행';
+    var sp = k2SetPhaseInfo(L);
+    var baseSt = sp.between ? sp.label : (sp.curSet ? (sp.setNo + '세트 ' + sp.curSet[0] + '-' + sp.curSet[1] + ' 진행') : '진행 중');
     /* v2.12.1: 진행 중인 작전타임·테크니컬 타임아웃·비디오판독을 상태 줄에도 함께 표시 */
     try {
       var sitSt = liveSituation(g, L);
@@ -7366,7 +7366,7 @@ function fetchRealTime(g, season) {
     '&hcode=' + g.h + '&acode=' + g.a + '&page=0&size=2000&_d=' + Date.now();
   var req = null;
   function clearReq() { if (LIVE_REQ[key] === req) LIVE_REQ[key] = null; }
-  req = fetchJSON(url, 9000).then(function (p) {
+  req = fetchJSON(url, 5000).then(function (p) {
     if (!p || !p.game) throw new Error('empty');
     var gm = p.game;
     var hp = toN(gm.homeSetPoint), ap = toN(gm.awaySetPoint), setIng = toN(gm.setIng);
@@ -7417,10 +7417,13 @@ function fetchRealTime(g, season) {
       players: (p.player || []).map(function (x) { try { return normRecFromJson(x); } catch (e1) { return null; } }).filter(Boolean),
       team: (p.team || []).map(function (x) { try { return normRecFromJson(x); } catch (e2) { return null; } }).filter(Boolean)
     };
+    var lastEv = feedArr.length ? feedArr[feedArr.length - 1] : null;
+    var subCntSig = 0;
+    for (var si = 0; si < feedArr.length; si++) { var fa = feedArr[si] && feedArr[si].raction; if (fa === 'CO' || fa === 'CI') subCntSig++; }
     L.sig = [L.hp, L.ap, L.setIng, L.cur, L.state,
       (L.sets || []).map(function (x) { return x[0] + '-' + x[1]; }).join(','),
-      feedArr.length,
-      feedArr.length ? (feedNum(feedArr[feedArr.length - 1].rpage) + ':' + feedNum(feedArr[feedArr.length - 1].rindex)) : '',
+      feedArr.length, subCntSig,
+      lastEv ? (feedNum(lastEv.rpage) + ':' + feedNum(lastEv.rindex) + ':' + (lastEv.raction || '') + ':' + (lastEv.rpname || '') + ':' + (lastEv.rgrade == null ? '' : lastEv.rgrade)) : '',
       ['hp1','hp2','hp3','hp4','hp5','hp6','hp7','hp8','ap1','ap2','ap3','ap4','ap5','ap6','ap7','ap8']
         .map(function (k) { return newLu && newLu[k] ? newLu[k] : ''; }).join(',')
     ].join('#');
@@ -7905,19 +7908,47 @@ function officialSubRows(data, L) {
 }
 /* 문자중계 교체쌍 */
 function feedPairs(L) {
-  var pairs = [], pend = null;
+  var pairs = [], pendByTeam = {}, seen = {};
   function norm(ev) {
     return { n: ev ? (ev.n || ev.rpname || '') : '', p: ev ? (ev.p || ev.rpcode || '') : '',
       no: ev ? (ev.no != null ? ev.no : ev.rbnum) : '' };
   }
-  if (L && L.subs_ev && L.subs_ev.length) {
-    L.subs_ev.forEach(function (e) { pairs.push({ t: String(e.t || ''), s: Number(e.s || 0), out: norm(e.out), in: norm(e.in) }); });
-    return pairs;
+  function pushPair(pr, key) {
+    if (!pr || (!pr.out.n && !pr.in.n)) return;
+    if (key) {
+      if (seen[key]) return;
+      seen[key] = 1;
+    }
+    pairs.push(pr);
   }
-  ((L && L.feed) || []).forEach(function (f) {
-    if (f.raction === 'CO') pend = f;
-    else if (f.raction === 'CI') { pairs.push({ t: String(f.rtcode || (pend && pend.rtcode) || ''), s: 0, out: norm(pend), in: norm(f) }); pend = null; }
+  var baseFeed = sortFeed((L && L.feed) || []);
+  var feedCountBySig = {};
+  baseFeed.forEach(function (f) {
+    var tc = String(f.rtcode || '');
+    if (f.raction === 'CO') {
+      if (!pendByTeam[tc]) pendByTeam[tc] = [];
+      pendByTeam[tc].push(f);
+    } else if (f.raction === 'CI') {
+      var q = pendByTeam[tc];
+      var outEv = (q && q.length) ? q.shift() : null;
+      var pr = { t: tc || String((outEv && outEv.rtcode) || ''), s: 0, out: norm(outEv), in: norm(f) };
+      var sig = pr.t + '|' + pr.out.n + '|' + pr.in.n;
+      feedCountBySig[sig] = (feedCountBySig[sig] || 0) + 1;
+      pushPair(pr, 'F:' + sig + ':' + feedCountBySig[sig]);
+    }
   });
+  var evCountBySig = {};
+  if (L && L.subs_ev && L.subs_ev.length) {
+    L.subs_ev.forEach(function (e) {
+      var pr = { t: String(e.t || ''), s: Number(e.s || 0), out: norm(e.out), in: norm(e.in) };
+      var sig = pr.t + '|' + pr.out.n + '|' + pr.in.n;
+      evCountBySig[sig] = (evCountBySig[sig] || 0) + 1;
+      /* L.feed 에 이미 같은 순서로 들어온 쌍은 중복 추가하지 않고, 누락된 쌍(이전 세트 등)만 보충 */
+      if (evCountBySig[sig] > (feedCountBySig[sig] || 0)) {
+        pushPair(pr, 'E:' + sig + ':' + evCountBySig[sig]);
+      }
+    });
+  }
   return pairs;
 }
 /* 문자중계 교체에 세트 번호를 붙인다.
@@ -7967,19 +7998,7 @@ function gmSubsHtml(data, g, L, done) {
   rows.sort(function (x, y) {
     return (x.s - y.s) || String(x.t).localeCompare(String(y.t)) || String(x.n).localeCompare(String(y.n));
   });
-  var pairs = [], pend = null;
-  function norm(ev) {
-    return { n: ev ? (ev.n || ev.rpname || '') : '', p: ev ? (ev.p || ev.rpcode || '') : '',
-             no: ev ? (ev.no != null ? ev.no : ev.rbnum) : '' };
-  }
-  if (L && L.subs_ev && L.subs_ev.length) {
-    L.subs_ev.forEach(function (e) { pairs.push({ t: e.t, out: norm(e.out), in: norm(e.in) }); });
-  } else {
-    ((L && L.feed) || []).forEach(function (f) {
-      if (f.raction === 'CO') pend = f;
-      else if (f.raction === 'CI') { pairs.push({ t: f.rtcode || (pend && pend.rtcode), out: norm(pend), in: norm(f) }); pend = null; }
-    });
-  }
+  var pairs = feedPairs(L);
   if (!rows.length && !pairs.length) {
     if (!done) {
       return '<div class="sec-head" style="margin-top:10px"><span class="t">교체 기록</span><span class="card-sub">KOVO 실시간</span></div>' +
@@ -8056,9 +8075,11 @@ function gmCourtHtml(data, g) {
   } else if (!done) {
     GM.setSel = 0;
   }
-  var lu = done ? ((selSet && setMap[selSet]) || (ini && ini.lu)) : (L && L.lineup);
-  var headLive = '<div class="sec-head"><span class="t">실시간 2D 배구장 · 라인업</span><span class="card-sub">5초 자동 반영 · ' +
-    ((L && L.setIng) ? L.setIng + '세트' : '진행 중') + '</span></div>';
+  var liveRot = (!done && L) ? k2ComputeLiveRotation(g, L) : null;
+  var lu = done ? ((selSet && setMap[selSet]) || (ini && ini.lu)) : ((liveRot && liveRot.luMerged) || (L && L.lineup));
+  var spLive = (!done && L) ? k2SetPhaseInfo(L) : null;
+  var headLive = '<div class="sec-head"><span class="t">실시간 2D 배구장 · 라인업</span><span class="card-sub">2.5초 자동 반영 · ' +
+    (spLive ? (spLive.between ? spLive.label : spLive.setNo + '세트') : ((L && L.setIng) ? L.setIng + '세트' : '진행 중')) + '</span></div>';
   var headDone = '<div class="sec-head"><span class="t">세트별 스타팅 라인업</span><span class="card-sub">KOVO 공식 · 세트별 선발 6명+리베로</span></div>';
   if (!lu) {
     if (ph === 'live') return headLive + '<div class="hint">KOVO 공식 실시간 라인업 수신 대기 중입니다. 라인업이 공시되면 2D 코트에 자동 배치되고 교체 시 바로 바뀝니다.</div>';
@@ -10058,7 +10079,7 @@ function gmLiveFlowHtml(g) {
   h.push('<div class="mini-note">문자중계 랠리 득점 순서로 현재 세트 누적 점수와 연속 득점 구간을 계산했습니다 · 구간 점수는 한 팀이 8점·16점에 도달한 시점 기준 · 실시간 랠리가 들어오면 자동 갱신됩니다.</div>');
   return h.join('');
 }
-/* v2.13.0: gmLiveExtHtml 은 아래 v2.13.0 모듈에서 재정의(공격 루트 분배 · 3연속 흐름 · AI 전술 + 기존 공수 5대 지표 · 작전타임 흐름 유지) */
+/* v2.14.2: gmLiveExtHtml 은 아래 v2.14.2 모듈에서 재정의(공격 루트 분배 · 3연속 흐름 · AI 전술 + 기존 공수 5대 지표 · 작전타임 흐름 유지) */
 /* ---------- [배구 종료 1·2] 득점 루트·MVP 리캡 + 수비·범실 리캡 ---------- */
 function gmRecapPlayers(g, season) {
   var data = gameTeamsData(season, g) || { players: [] };
@@ -14724,7 +14745,7 @@ function refreshLive() {
 }
 
 /* ---------- 실시간 경기 상세 폴링 (10~15초) ---------- */
-var TICK_LIVE = 5000, TICK_MAIN = 30000;
+var TICK_LIVE = 2500, TICK_MAIN = 30000;
 function liveCandidates() {
   var out = [];
   var sc = (KD.seasons[0] || {}).c;
@@ -15179,7 +15200,7 @@ document.addEventListener('visibilitychange', function () {
 })();
 
 
-/* ================= v2.13.0 · 배구 5종 UI 개선(세터분배·블로킹콜·클러치 / 포지션 비교·훈련 과제) =================
+/* ================= v2.14.2 · 배구 5종 UI 개선(세터분배·블로킹콜·클러치 / 포지션 비교·훈련 과제) =================
    모든 수치는 KOVO 공식 기록(pr·tstat·sch·box·GDET payload)과 실제 경기 문자중계
    랠리 로그(live_patch.rally)에서 그때그때 계산한다 — 고정값·추정 없음. */
 var V213 = { mpSeg: 'base', cmpSeg: 'star', posBest: 'S' };
@@ -15623,7 +15644,7 @@ function mpShowSeg(seg, keepScroll) {
 }
 
 
-/* ================= v2.13.0 · 경기 중계(라이브) · 종료 후 리캡 UI 개편 v2 ================= */
+/* ================= v2.14.2 · 경기 중계(라이브) · 종료 후 리캡 UI 개편 v2 ================= */
 
 /* ---------- 숫자 완비 선 그래프 (Y축 눈금 · 0 기준 점선 · X축 랠리 번호 · 변곡점 라벨) ---------- */
 function k2AxisRange(diffs) {
@@ -15755,6 +15776,129 @@ function k2RotatedLineup(lu, pre, r) {
   for (var z = 1; z <= 6; z++) { var dest = (((z - 1 - r) % 6) + 6) % 6 + 1; out[dest] = names[z - 1]; }
   return out;
 }
+/* 세트 종료 후 다음 세트 대기(n세트 준비중) 판정 헬퍼 */
+function k2SetPhaseInfo(L) {
+  if (!L) return { between: false, nextSet: 1, setNo: 1, curSet: null, label: '진행 중' };
+  var sets = Array.isArray(L.sets) ? L.sets : [];
+  var cur = isN(L.cur) ? Number(L.cur) : -1;
+  if (cur >= 0 && sets[cur]) {
+    return { between: false, nextSet: cur + 1, setNo: cur + 1, curSet: sets[cur], label: (cur + 1) + '세트 ' + nz(sets[cur][0]) + '–' + nz(sets[cur][1]) + ' · 진행 중' };
+  }
+  var n = sets.length;
+  if (n > 0 && n < 5) {
+    var last = sets[n - 1] || [];
+    var sH = nz(last[0]), sA = nz(last[1]);
+    var need = (n === 5) ? 15 : 25;
+    var hasEt = false;
+    var fd = Array.isArray(L.feed) ? L.feed : [];
+    for (var i = fd.length - 1; i >= 0; i--) {
+      if (fd[i] && fd[i].raction === 'ET') { hasEt = true; break; }
+    }
+    if (hasEt || (Math.max(sH, sA) >= need && Math.abs(sH - sA) >= 2)) {
+      var nxt = n + 1;
+      return { between: true, nextSet: nxt, setNo: nxt, curSet: null, prevSet: n, label: nxt + '세트 준비중' };
+    }
+  }
+  var sn = (L.setIng && Number(L.setIng) >= 1) ? Number(L.setIng) : (n || 1);
+  return { between: false, nextSet: sn, setNo: sn, curSet: null, label: sn + '세트 진행 중' };
+}
+/* 현재 세트 스타팅 라인업(L.lineup 우선) + rpage 순 CO/CI 교체 큐 + VV/VS 사이드아웃 회전 추적 */
+function k2ComputeLiveRotation(g, L) {
+  if (!L) return null;
+  var hc = String(g.h), ac = String(g.a);
+  var usedCurrent = !!L.lineup;
+  var base = L.lineup || L.initial_lineup || null;
+  if (!base) return null;
+  function rotCw(r) {
+    return { 1: r[2], 2: r[3], 3: r[4], 4: r[5], 5: r[6], 6: r[1] };
+  }
+  var hRot = {}, aRot = {};
+  for (var i = 1; i <= 6; i++) {
+    hRot[i] = base['hp' + i] || '';
+    aRot[i] = base['ap' + i] || '';
+  }
+  var feed = sortFeed((L && L.feed) || []);
+  var pages = {}, pOrder = [];
+  for (var k = 0; k < feed.length; k++) {
+    var f = feed[k];
+    var rp = Math.floor(feedNum(f.rpage));
+    if (!rp || rp === 200) continue;
+    if (!pages[rp]) { pages[rp] = []; pOrder.push(rp); }
+    pages[rp].push(f);
+  }
+  pOrder.sort(function (a, b) { return a - b; });
+  var prevSrv = '', rcH = 0, rcA = 0, subsCount = 0, verified = 0, mismatch = 0;
+  var pendCo = {};
+  var lastWin = '';
+  for (var pi = 0; pi < pOrder.length; pi++) {
+    var items = pages[pOrder[pi]];
+    var srvEv = null, winEv = '';
+    for (var j = 0; j < items.length; j++) {
+      var ev = items[j];
+      var act = ev.raction || '';
+      var tc = String(ev.rtcode || '');
+      if (act === 'CO') {
+        if (!pendCo[tc]) pendCo[tc] = [];
+        pendCo[tc].push(ev.rpname || '');
+      } else if (act === 'CI') {
+        var q = pendCo[tc];
+        var outN = (q && q.length) ? q.shift() : '';
+        var inN = ev.rpname || '';
+        if (outN && inN) {
+          var tRot = tc === hc ? hRot : (tc === ac ? aRot : null);
+          if (tRot) {
+            for (var z = 1; z <= 6; z++) {
+              if (tRot[z] === outN) { tRot[z] = inN; subsCount++; break; }
+            }
+          }
+        }
+      }
+      if (!srvEv && (act === 'VV' || act === 'VS')) srvEv = ev;
+      if (ev.rgrade === 1 && !winEv && tc) winEv = tc;
+    }
+    if (srvEv) {
+      var st = String(srvEv.rtcode || '');
+      if (prevSrv && st && st !== prevSrv) {
+        if (st === hc) { hRot = rotCw(hRot); rcH++; }
+        else if (st === ac) { aRot = rotCw(aRot); rcA++; }
+      }
+      if (st) prevSrv = st;
+      var sn = srvEv.rpname || '';
+      var chkRot = st === hc ? hRot : (st === ac ? aRot : null);
+      if (chkRot && sn) {
+        verified++;
+        if (chkRot[1] !== sn) mismatch++;
+      }
+    }
+    if (winEv) lastWin = winEv;
+  }
+  /* 마지막 랠리 직후 아직 다음 서브(VV/VS)가 올라오지 않은 사이드아웃 반영 */
+  var srvTeam = prevSrv;
+  if (lastWin && prevSrv && lastWin !== prevSrv) {
+    if (lastWin === hc) { hRot = rotCw(hRot); rcH++; }
+    else if (lastWin === ac) { aRot = rotCw(aRot); rcA++; }
+    srvTeam = lastWin;
+  } else if (!srvTeam && lastWin) {
+    srvTeam = lastWin;
+  }
+  var srvSide = srvTeam === hc ? 'h' : (srvTeam === ac ? 'a' : '');
+  var luMerged = {};
+  for (var m = 1; m <= 6; m++) {
+    luMerged['hp' + m] = hRot[m] || '';
+    luMerged['ap' + m] = aRot[m] || '';
+  }
+  luMerged.hp7 = base.hp7 || ''; luMerged.hp8 = base.hp8 || '';
+  luMerged.ap7 = base.ap7 || ''; luMerged.ap8 = base.ap8 || '';
+  return {
+    hRot: hRot, aRot: aRot, rcH: rcH, rcA: rcA,
+    srvSide: srvSide, subsCount: subsCount,
+    verified: verified, mismatch: mismatch,
+    usedCurrentLineup: usedCurrent,
+    rset: base.rset || L.setIng || 1,
+    luMerged: luMerged,
+    ralliesCount: pOrder.length
+  };
+}
 function k2ShortTeam(n) {
   n = String(n || '');
   var m = /^([A-Za-z]{1,3})/.exec(n);
@@ -15766,21 +15910,21 @@ function k2ShortTeam(n) {
 function gmCoreLiveHtml(g, season, sc, L, prob) {
   var hc = String(g.h), ac = String(g.a);
   var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
-  var curSet = (L && isN(L.cur) && L.cur >= 0 && L.sets && L.sets[L.cur]) ? L.sets[L.cur] : null;
-  var setNo = (L && isN(L.cur) && L.cur >= 0) ? L.cur + 1 : ((L && L.setIng) || 1);
+  var spInfo = k2SetPhaseInfo(L);
+  var curSet = spInfo.curSet;
+  var setNo = spInfo.setNo || ((L && L.setIng) || 1);
   var curH = curSet ? nz(curSet[0]) : null, curA = curSet ? nz(curSet[1]) : null;
-  var stTxt = curSet ? (setNo + '세트 ' + num(curH) + '–' + num(curA) + ' · 진행 중') : '진행 중';
+  var stTxt = spInfo.label;
   var rs = k2RallySummary(g, L);
-  if (curH == null && rs.rallies.length) { curH = rs.h; curA = rs.a; stTxt = setNo + '세트 ' + curH + '–' + curA + ' · 진행 중'; }
+  if (!spInfo.between && curH == null && rs.rallies.length) { curH = rs.h; curA = rs.a; stTxt = setNo + '세트 ' + curH + '–' + curA + ' · 진행 중'; }
   var hw = 50, hpct = null, apct = null;
   if (isN(prob)) { hpct = prob * 100; apct = 100 - hpct; hw = Math.max(4, Math.min(96, hpct)); }
   var deuce = curH != null && ((setNo === 5 && curH >= 14 && curA >= 14) || (setNo < 5 && curH >= 24 && curA >= 24));
-  /* 로테이션 · 세터 전위 */
-  var luBase = (L && (L.initial_lineup || L.lineup)) || null;
-  var rcH = 0, rcA = 0;
-  rs.rallies.forEach(function (rr) { var w = String(rr.win); if (String(rr.srv) !== w) { if (w === hc) rcH++; else if (w === ac) rcA++; } });
-  var hRot = luBase ? k2RotatedLineup(luBase, 'hp', rcH) : null;
-  var aRot = luBase ? k2RotatedLineup(luBase, 'ap', rcA) : null;
+  /* 로테이션 · 세터 전위 (현재 세트 스타팅 + CO/CI 교체 + 사이드아웃 추적) */
+  var liveRot = k2ComputeLiveRotation(g, L);
+  var rcH = liveRot ? liveRot.rcH : 0, rcA = liveRot ? liveRot.rcA : 0;
+  var hRot = liveRot ? liveRot.hRot : null;
+  var aRot = liveRot ? liveRot.aRot : null;
   function setterZone(rot, tc) {
     if (!rot) return 0;
     for (var z = 1; z <= 6; z++) { var nm = rot[z]; if (!nm) continue; if (k2NamePos(nm, tc, g, season) === 'S') return z; }
@@ -16084,33 +16228,32 @@ function gmRotationHtml(g) {
   if (!L) return '';
   var hc = String(g.h), ac = String(g.a);
   var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
-  var base = L.initial_lineup || L.lineup;
-  var rs = k2RallySummary(g, L);
+  var sp = k2SetPhaseInfo(L);
+  var rot = k2ComputeLiveRotation(g, L);
+  var setLabel = sp.between ? (sp.nextSet + '세트 준비중 (직전 ' + sp.prevSet + '세트 종료 기준)') : ((rot ? rot.rset : (L.setIng || 1)) + '세트');
   var head = '<div class="k2-root" id="k2-3rot" style="margin-bottom:6px"><div class="k2-sh"><span class="l">현재 로테이션</span><span class="r">' +
-    ((L.setIng || 1) + '세트' + (rs.rallies.length ? ' · ' + rs.rallies.length + '랠리 역산' : '')) + '</span></div>';
-  if (!base) return head + '<div class="hint">KOVO 실시간 라인업 수신 대기 중 — 라인업이 공시되면 로테이션을 역산해 표시합니다.</div></div>';
-  var rcH = 0, rcA = 0;
-  rs.rallies.forEach(function (r) { var w = String(r.win); if (String(r.srv) !== w) { if (w === hc) rcH++; else if (w === ac) rcA++; } });
-  var hRot = k2RotatedLineup(base, 'hp', rcH), aRot = k2RotatedLineup(base, 'ap', rcA);
-  var srvSide = rs.lastWinner === hc ? 'h' : (rs.lastWinner === ac ? 'a' : '');
-  function cells(rot, side) {
+    (setLabel + (rot && rot.ralliesCount ? ' · ' + rot.ralliesCount + '랠리 추적' : '') + (rot && rot.subsCount ? ' · 교체 ' + rot.subsCount + '건 반영' : '')) + '</span></div>';
+  if (!rot) return head + '<div class="hint">KOVO 실시간 라인업 수신 대기 중 — 라인업이 공시되면 로테이션을 역산해 표시합니다.</div></div>';
+  var hRot = rot.hRot, aRot = rot.aRot, rcH = rot.rcH, rcA = rot.rcA, srvSide = rot.srvSide;
+  function cells(rMap, side) {
     var out = '';
     for (var i = 1; i <= 6; i++) {
-      var nm = rot[i] || '—';
+      var nm = rMap[i] || '—';
       var isSrv = (i === 1 && side === srvSide);
       var mark = isSrv ? (' ' + side) : '';
       out += '<div class="k2-z' + mark + '"><span class="p">P' + i + '</span>' + (isSrv ? '<span class="sv">서버</span>' : '') + '<span class="n">' + esc(nm) + '</span></div>';
     }
     return out;
   }
-  function setterInfo(rot, tc) {
-    for (var z = 1; z <= 6; z++) { var nm = rot[z]; if (nm && k2NamePos(nm, tc, g, GM.season) === 'S') return { name: nm, zone: z, front: z >= 2 && z <= 4 }; }
+  function setterInfo(rMap, tc) {
+    for (var z = 1; z <= 6; z++) { var nm = rMap[z]; if (nm && k2NamePos(nm, tc, g, GM.season) === 'S') return { name: nm, zone: z, front: z >= 2 && z <= 4 }; }
     return null;
   }
   var sh = setterInfo(hRot, hc), sa = setterInfo(aRot, ac);
   var noteBits = [];
-  if (!L.initial_lineup) noteBits.push('초기 라인업 미공시로 현재 라인업 기준');
-  noteBits.push('P1~P6 = KOVO 세트 스타팅 라인업 순서(P1=서버 자리)에 사이드아웃(서브권 획득) 횟수를 적용 · 세트 중 교체 투입은 반영 전(교체 시점 점수 미공시)');
+  if (!rot.usedCurrentLineup) noteBits.push('현재 세트 라인업 미공시로 1세트 라인업 기준');
+  noteBits.push('KOVO ' + rot.rset + '세트 스타팅 + 문자중계 교체(CO/CI) · 사이드아웃 회전 반영');
+  if (rot.verified > 0) noteBits.push('실제 서버 ' + (rot.verified - rot.mismatch) + '/' + rot.verified + ' 일치');
   if (sh && sa && sh.front && sa.front) noteBits.push('세터 ' + sh.name + '·' + sa.name + ' 모두 전위');
   else if (sh || sa) {
     var ss2 = [];
@@ -16664,7 +16807,7 @@ window.KOVO_DEBUG = {
   teamRoundHtml: teamRoundHtml, teamAttackRouteHtml: teamAttackRouteHtml, preloadBoxSeason: preloadBoxSeason,
   gmRecapScoreHtml: gmRecapScoreHtml, gmRecapDefHtml: gmRecapDefHtml, renderTeams: renderTeams,
   newsBrief: newsBrief,
-  /* v2.13.0 점검용 */
+  /* v2.14.2 점검용 */
   V213: V213, gmCoreLiveHtml: gmCoreLiveHtml, gmCoreDoneHtml: gmCoreDoneHtml, gmRouteDistHtml: gmRouteDistHtml,
   gmStreakHtml: gmStreakHtml, gmAiTacticHtml: gmAiTacticHtml, gmRotationHtml: gmRotationHtml, gmBlockCallHtml: gmBlockCallHtml,
   gmLiveCompareHtml: gmLiveCompareHtml, gmMomentumRecapHtml: gmMomentumRecapHtml, gmPosBestHtml: gmPosBestHtml,
@@ -16676,6 +16819,90 @@ window.KOVO_DEBUG = {
 
 })();
 
+</script>
+
+<style id="kovo-v2141-ai-style">
+.kai-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.2);font-size:11px;color:#1e3a8a;margin:6px 0;}
+.kai-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0;}
+.kai-kpi>div{background:var(--surface-2,#f1f5f9);border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:6px 4px;text-align:center;}
+.kai-kpi .k{font-size:10px;color:var(--muted,#64748b);}
+.kai-kpi .v{font-size:12px;color:var(--ink,#0f172a);margin-top:1px;}
+.kai-q{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 8px;}
+.kai-q button{text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);font-size:11.5px;color:var(--ink,#0f172a);cursor:pointer;}
+.kai-q button:active{background:rgba(37,99,235,0.08);}
+/* 기존 1줄 칩이 잠깐 보였다 사라지지 않도록 CSS로 선제 숨김 */
+#screen-ai .kai-old-chips-hide{display:none !important;}
+</style>
+<script id="kovo-v2141-ai-js">
+(function(){
+  'use strict';
+  var cachedWrap = null;
+  var syncing = false;
+  function askAi(q) {
+    try {
+      var scr = document.getElementById('screen-ai') || document;
+      var inp = scr.querySelector('input[placeholder*="질문"], textarea[placeholder*="질문"]');
+      if (!inp) return;
+      inp.value = q;
+      inp.dispatchEvent(new Event('input', {bubbles:true}));
+      var btn = inp.parentElement ? [...inp.parentElement.querySelectorAll('button')].find(function(b){ return (b.innerText||'').indexOf('전송')>=0; }) : null;
+      if (!btn) btn = [...scr.querySelectorAll('button')].find(function(b){ return (b.innerText||'').trim()==='전송'; });
+      if (btn) btn.click();
+    } catch(e){}
+  }
+  function buildWrap() {
+    if (cachedWrap) return cachedWrap;
+    var wrap = document.createElement('div');
+    wrap.id = 'kovo-v2140-ai-wrap';
+    wrap.innerHTML = '<div class="kai-bar"><span>KOVO 공식 API 실시간 연동</span><span>현역 · 군입대 기준</span></div>'
+      + '<div class="kai-kpi"><div><div class="k">조회 범위</div><div class="v">남·여 14구단</div></div><div><div class="k">시즌 데이터</div><div class="v">23개 시즌</div></div><div><div class="k">박스스코어</div><div class="v">715경기</div></div></div>'
+      + '<div class="kai-q"></div>';
+    var qgrid = wrap.querySelector('.kai-q');
+    var qs = [
+      ['📅 오늘 · 다음 경기', '오늘 경기'],
+      ['🏆 남·여부 순위', '7개 구단 순위'],
+      ['🏐 OK저축은행 전력', 'OK저축은행 전력'],
+      ['🔥 득점 · 효율 1위', '득점 1위'],
+      ['🔎 선수 이력 · 신분', '군입대 선수'],
+      ['📖 배구 용어 설명', '공격 효율 뜻']
+    ];
+    qs.forEach(function(item){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = item[0];
+      b.onclick = function(){ askAi(item[1]); };
+      qgrid.appendChild(b);
+    });
+    cachedWrap = wrap;
+    return wrap;
+  }
+  function syncKovoAI() {
+    if (syncing) return;
+    var scr = document.getElementById('screen-ai');
+    if (!scr) return;
+    var h = [...scr.querySelectorAll('div,h2,h3')].find(function(el){ return el.children.length === 0 && (el.textContent||'').trim() === '배구 AI 비서'; });
+    if (!h || !h.parentElement) return;
+    syncing = true;
+    try {
+      var wrap = buildWrap();
+      if (wrap.parentElement !== h.parentElement.parentElement || h.parentElement.nextElementSibling !== wrap) {
+        h.parentElement.insertAdjacentElement('afterend', wrap);
+      }
+      var oldChip = [...scr.querySelectorAll('button')].find(function(x){ return (x.innerText||'').trim()==='오늘 경기' && !x.closest('#kovo-v2140-ai-wrap'); });
+      if (oldChip && oldChip.parentElement) oldChip.parentElement.classList.add('kai-old-chips-hide');
+    } finally {
+      syncing = false;
+    }
+  }
+  function startObserver() {
+    syncKovoAI();
+    var target = document.getElementById('screen-ai') || document.body;
+    var mo = new MutationObserver(function(){ syncKovoAI(); });
+    mo.observe(target, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver);
+  else startObserver();
+})();
 </script>
 </body>
 </html>
