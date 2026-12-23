@@ -12913,11 +12913,11 @@ function labTerms() {
   return h.join('');
 }
 function labTermsResultsHtml() {
-  var q = (S.labQ || '').trim().toLowerCase(), lv = S.labLevel || 'all';
+  var q = (S.labQ || '').trim().toLowerCase(), lv = S.labLevel || 'all', cat = S.labCat || '';
   var items = TERMS.filter(function (t) {
-    var lvOk = (lv === 'all') || ((TERM_LEVEL[t[0]] || 'mid') === lv);
-    if (!lvOk) return false;
-    return !q || (t[0] + ' ' + t[1] + ' ' + t[2] + ' ' + t[3]).toLowerCase().indexOf(q) >= 0;
+    if (lv !== 'all' && t[1] !== lv) return false;
+    if (cat && t[2] !== cat) return false;
+    return !q || (t[0] + ' ' + t[1] + ' ' + t[2] + ' ' + t[3] + ' ' + (t[4] || '')).toLowerCase().indexOf(q) >= 0;
   });
   var h = [];
   h.push('<div class="lvl-row"><div class="seg seg-sm lvl-seg">' + [['all', '전체'], ['easy', '입문'], ['mid', '중급·전술'], ['hard', '심화·데이터']].map(function (x) {
