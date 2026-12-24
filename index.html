@@ -2232,11 +2232,32 @@ var EMBEDDED_PHOTOS = (function () {
 function photoOf(p) {
   if (!p) return '';
   var code = typeof p === 'string' ? p : (p.p || '');
-  if (code && EMBEDDED_PHOTOS[String(code)]) return EMBEDDED_PHOTOS[String(code)];
-  return (typeof p === 'object' && p.img) ? p.img : '';
+  var sc = String(code || '');
+  var img = (typeof p === 'object' && p.img) ? p.img : '';
+  /* v2.14.2-hdpic: 공식 CDN 원본(500~1000px)을 먼저 쓴다. 내장 EMBEDDED_PHOTOS(240px)는 로드 실패 시 폴백 */
+  if (img && !photoIsPlaceholder(img)) return img;
+  if (/^\d{7}$/.test(sc) && sc !== '0000000') return 'https://cdn.kovo.co.kr/kovo-prod/player/webp/' + sc + '.webp';
+  if (sc && EMBEDDED_PHOTOS[sc]) return EMBEDDED_PHOTOS[sc];
+  return '';
 }
+/* 공식 CDN 로드 실패(오프라인·404·403) 시 내장 240px 사본으로 딱 한 번만 대체한다 */
+window._photoFb = function (el) {
+  try {
+    if (!el || !el.getAttribute || el.getAttribute('data-fb-tried') === '1') return false;
+    var src = el.getAttribute('src') || '';
+    var m = src.match(/\/player\/webp\/(\d{7})\.webp/);
+    var code = m ? m[1] : (el.getAttribute('data-pcode') || '');
+    if (code && EMBEDDED_PHOTOS[String(code)]) {
+      el.setAttribute('data-fb-tried', '1');
+      el.src = EMBEDDED_PHOTOS[String(code)];
+      return true;
+    }
+  } catch (e) {}
+  return false;
+};
 window._imgPh = function (el, init, cls) {
   try {
+    if (window._photoFb && window._photoFb(el)) return;
     var d = document.createElement(cls.indexOf('entry-ph') >= 0 || cls.indexOf('t3-ph') >= 0 ? 'span' : 'div');
     d.className = cls;
     d.textContent = init || '?';
@@ -10708,6 +10729,7 @@ function computeBestLineup(sc, g) {
   return { slots: slots, minS: minS, poolSize: pool.length };
 }
 window._bestImgErr = function(img) {
+  try { if (window._photoFb && window._photoFb(img)) return; } catch (e) {}
   var d = document.createElement('div');
   d.className = img.getAttribute('data-ph') || 'bf-ph';
   d.style.borderColor = img.getAttribute('data-tc') || '#2563eb';
