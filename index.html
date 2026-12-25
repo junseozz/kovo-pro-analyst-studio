@@ -17164,6 +17164,7 @@ function wbCourtExtraHtml(g, season, data) {
   var ph = phaseOf(g), L = gameLive(g);
   var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
   var h = [];
+  h.push(v216NextAtkHtml(g, season, data));
   /* 0) 팀 핵심 효율 6 + AI 승률 요약 */
   var th0 = wbTeamSide(data, g, 'h'), ta0 = wbTeamSide(data, g, 'a');
   if (th0 && ta0 && (nz(th0.att) + nz(ta0.att)) > 0) {
@@ -18746,6 +18747,114 @@ function v216AiForecastHtml(g, season, data) {
   return h.join('');
 }
 
+/* ---------- 다음 공격 예상 확률 (양팀 · 코트 6인 중 OP·OH·MB, 합계 정확히 100.0%) ---------- */
+function v216Round100(list) {
+  var tot = 0; list.forEach(function (l) { tot += l.pct; });
+  if (!(tot > 0)) return list;
+  var used = 0;
+  list.forEach(function (l) { l._t = l.pct / tot * 1000; l._f = Math.floor(l._t); l._r = l._t - l._f; used += l._f; });
+  var rem = 1000 - used;
+  list.slice().sort(function (a, b) { return b._r - a._r; }).forEach(function (l) { if (rem > 0) { l._f += 1; rem--; } });
+  list.forEach(function (l) { l.pct = l._f / 10; });
+  return list;
+}
+function v216NextAtkModel(g, season, data) {
+  var ps = (data && data.players) || [];
+  var cl = null; try { cl = wbCourtLineup(g, season, data); } catch (e) { cl = null; }
+  var sit = V216.sit || 'all';
+  var SW = { all: { eff: 0.8, err: 1.0, flow: 0.30 }, atk: { eff: 1.4, err: 0.8, flow: 0.35 }, def: { eff: 0.5, err: 1.0, flow: 0.20 }, srv: { eff: 0.6, err: 0.6, flow: 0.20 }, clutch: { eff: 1.0, err: 2.0, flow: 0.30 } };
+  var sw = SW[sit] || SW.all;
+  /* 최근 공격 비중(라이브 문자중계 feed, 현재 세트) — 있으면 흐름 보정에만 사용 */
+  var recent = null, recentTotal = 0;
+  var L = gameLive(g);
+  if (L && L.feed && L.feed.length) {
+    recent = {};
+    var ATK = { AC: 1, AA: 1, AT: 1, AE: 1, AQ: 1, AW: 1, AZ: 1, VS: 1 };
+    for (var i = 0; i < L.feed.length; i++) {
+      var f = L.feed[i]; if (!f) continue;
+      if (!ATK[f.raction]) continue;
+      var key = String(f.rpcode || f.rpname || '');
+      if (!key) continue;
+      recent[key] = (recent[key] || 0) + 1; recentTotal++;
+    }
+    if (!recentTotal) recent = null;
+  }
+  var out = { h: [], a: [], sit: sit, hasLu: !!(cl && cl.lu) };
+  [['h', String(g.h)], ['a', String(g.a)]].forEach(function (sd) {
+    var side = sd[0], tc = sd[1];
+    var list = [];
+    var names = [];
+    if (cl && cl.lu) for (var z = 1; z <= 6; z++) { var nm0 = cl.lu[side + 'p' + z]; if (nm0) names.push(nm0); }
+    var attSum = 0;
+    names.forEach(function (nm) {
+      var rec = wbRecOf(ps, '', nm, tc); if (!rec) return;
+      var pos = recPos(rec) || '';
+      if (pos !== 'OP' && pos !== 'OH' && pos !== 'MB') return;   /* 리베로·세터 제외 */
+      var att = nz(rec.att);
+      attSum += att;
+    });
+    if (!names.length) return;
+    names.forEach(function (nm) {
+      var rec = wbRecOf(ps, '', nm, tc); if (!rec) return;
+      var pos = recPos(rec) || '';
+      if (pos !== 'OP' && pos !== 'OH' && pos !== 'MB') return;
+      var att = nz(rec.att);
+      var sab = v216SabOf(rec, data);
+      var eff = isN(sab.atEff) ? sab.atEff : 30;
+      var er = isN(sab.errRate) ? sab.errRate : 0;
+      var w = att > 0 ? att : 0;
+      if (w > 0) {
+        w *= Math.max(0.45, Math.min(1.8, 1 + sw.eff * (eff - 30) / 100));
+        w *= Math.max(0.45, Math.min(1.5, 1 - sw.err * er / 100));
+        if (recent && recentTotal > 0) {
+          var rc = recent[String(rec.pcode || '')] || 0;
+          if (!rc) { var k2 = String(rec.pcode || ''); for (var fk in recent) { if (fk.indexOf(k2) >= 0) { rc += recent[fk]; } } }
+          if (!rc) rc = recent[nm] || 0;
+          var rs = rc / recentTotal, base = attSum > 0 ? att / attSum : 0;
+          w *= Math.max(0.6, Math.min(1.5, 1 + sw.flow * (rs - base) * 4));
+        }
+      }
+      list.push({ pc: String(rec.pcode || ''), nm: rec.pname || nm, pos: pos, att: att, eff: eff, errRate: er, w: w });
+    });
+    var tot = 0; list.forEach(function (x) { tot += x.w; });
+    if (tot > 0) list.forEach(function (x) { x.pct = x.w / tot * 100; });
+    else list.forEach(function (x) { x.pct = 0; });
+    v216Round100(list);
+    list.sort(function (a, b) { return b.pct - a.pct || b.att - a.att; });
+    out[side] = list;
+  });
+  return out;
+}
+function v216NextAtkHtml(g, season, data) {
+  var m = null; try { m = v216NextAtkModel(g, season, data); } catch (e) { m = null; }
+  var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
+  var sd = v216SitDef(V216.sit);
+  var h = ['<div class="wb-block wb-root" id="wb-atkprob"><div class="wb-sh"><span class="l">다음 공격 예상 확률 · 양팀</span><span class="r"><em class="wb-calc">계산</em> ' + esc(sd[1]) + ' · 코트 6인 중 OP·OH·MB</span></div>'];
+  if (!m || (!m.h.length && !m.a.length)) {
+    h.push('<div class="hint">라인업 또는 공격 기록이 공시되지 않아 다음 공격 예상 확률을 계산할 수 없습니다(미공시).</div></div>');
+    return h.join('');
+  }
+  function col(side, tc, nm) {
+    var list = m[side] || [];
+    var rows = list.map(function (x) {
+      var rec = wbRecOf((data && data.players) || [], x.pc, x.nm || '', tc);
+      var p = x.pc ? playerByCode(x.pc) : null;
+      var img = (rec && photoByRec(rec)) || (x.pc ? photoPcode(x.pc, tc, x.nm) : '');
+      var pct = (x.pct || 0);
+      return '<div class="wb-aprow' + (String(V215.sel) === x.pc ? ' is-sel' : '') + '"' + (x.pc ? ' data-wb-sel="' + esc(x.pc) + '"' : '') + ' title="' + esc(x.nm + ' ' + x.pos + ' · 예상 ' + f1(pct) + '% · 이 경기 공격 시도 ' + x.att) + '">' +
+        photoTag(img, x.nm, 'wb-aph') +
+        '<span class="apn"><span class="nm">' + esc(x.nm) + '</span><span class="ps">' + esc(x.pos) + '</span></span>' +
+        '<span class="bt"><i style="width:' + Math.max(2, Math.min(100, pct)).toFixed(1) + '%"></i></span>' +
+        '<span class="pc">' + f1(pct) + '%</span></div>';
+    }).join('');
+    if (!list.length) rows = '<div class="hint">이 팀의 코트 공격수 기록이 없습니다.</div>';
+    return '<div class="wb-apcol"><div class="wb-aphead">' + emblem(tc, 'sm') + '<span class="nm">' + esc(nm) + '</span><span class="cs">' + esc(sd[1]) + '</span></div>' + rows + '</div>';
+  }
+  h.push('<div class="wb-apgrid">' + col('h', g.h, hn) + col('a', g.a, an) + '</div>');
+  h.push('<div class="wb-note"><em class="wb-calc">계산</em> 다음 공격이 누구에게 갈지 확률 — 코트 6인 중 OP·OH·MB의 이 경기 공격 시도 점유율을 기본으로, 현재 국면(' + esc(sd[1]) + ')·공격 효율·범실률·최근 공격 흐름(라이브 문자중계가 있을 때)을 소폭 보정해 양팀 100.0%로 정규화한 추정값(공식 지표 아님) · 클릭 → 선수 상세 전환.</div></div>');
+  return h.join('');
+}
+
 /* ================= LIVE 즉시 재계산 · 경기 종료 확정(FINAL) 훅 ================= */
 function v216AllGames() {
   var out = [];
@@ -19129,7 +19238,8 @@ window.KOVO_DEBUG = {
   v216TeamDerivedHtml: v216TeamDerivedHtml, v216AiSitHtml: v216AiSitHtml, v216AiModelsHtml: v216AiModelsHtml,
   v216AiForecastHtml: v216AiForecastHtml, v216ScanLiveStates: v216ScanLiveStates, v216FinalizeGame: v216FinalizeGame,
   v2160OnLiveData: v2160OnLiveData, v216CtxFor: v216CtxFor, v216TmMetrics: v216TmMetrics, v216PythModel: v216PythModel,
-  v216CourtBalance: v216CourtBalance, v216SitWeighted: v216SitWeighted, v216TargetItems: v216TargetItems
+  v216CourtBalance: v216CourtBalance, v216SitWeighted: v216SitWeighted, v216TargetItems: v216TargetItems,
+  v216NextAtkModel: v216NextAtkModel, v216NextAtkHtml: v216NextAtkHtml
 };
 
 })();
@@ -19471,6 +19581,24 @@ window.KOVO_DEBUG = {
 .wb-fx{font-size:9px;color:var(--ink-2);line-height:1.5;padding:1px 0;border-bottom:1px solid var(--line-2);word-break:keep-all}
 .wb-fx:last-child{border-bottom:0}
 .wb-fx b{font-weight:400;color:var(--ink)}
+/* ── 다음 공격 예상 확률 (양팀) ── */
+.wb-apgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media (max-width:899px){.wb-apgrid{grid-template-columns:minmax(0,1fr)}}
+.wb-apcol{min-width:0;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);padding:3px 5px}
+.wb-aphead{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--ink);margin-bottom:2px;min-width:0}
+.wb-aphead .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb-aphead .cs{margin-left:auto;font-size:8.6px;color:var(--muted);white-space:nowrap;flex:none}
+.wb-aprow{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(36px,.9fr) 40px;align-items:center;gap:4px;padding:2px 1px;border-radius:6px;cursor:pointer;min-width:0}
+.wb-aprow.is-sel{background:var(--primary-soft)}
+.wb-aprow+.wb-aprow{border-top:1px solid var(--line-2)}
+.wb-aph{width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:50% 18%;background:var(--surface);border:1px solid var(--border);flex:none;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--ink-3);overflow:hidden}
+.wb-aprow .apn{display:flex;align-items:baseline;gap:3px;min-width:0}
+.wb-aprow .apn .nm{font-size:10px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb-aprow .apn .ps{font-size:8.2px;color:var(--muted);white-space:nowrap;flex:none}
+.wb-aprow .bt{display:block;height:7px;border-radius:2px;background:var(--surface-3);overflow:hidden}
+.wb-aprow .bt i{display:block;height:100%;border-radius:2px;background:var(--primary)}
+.wb-apcol:last-child .wb-aprow .bt i{background:var(--a)}
+.wb-aprow .pc{font-size:10.5px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 <script id="kovo-v2141-ai-js">
 (function(){
