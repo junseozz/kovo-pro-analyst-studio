@@ -17496,7 +17496,7 @@ function wbAiWin(g, season, data) {
       '<span class="bb"><i class="' + cls + '" style="width:' + w.toFixed(0) + '%"></i></span>' +
       '<span class="cv ' + cls + '">' + (f.c >= 0 ? '+' : '') + f.c.toFixed(2) + '</span></div>');
   });
-  h.push('<div class="wb-note">실측 기반 모델 — 공격효율 1.0 · 리시브효율 0.6 · 서브·블로킹 0.5 · 공격성공률·범실 0.45 · 디그 0.3 가중 (차/기준) 합 ×0.55 로지스틱' +
+  h.push('<div class="wb-note">실측 기반 모델 — 공격효율·리시브효율·서브·블로킹·공격성공률·범실·디그를 가중 결합한 로지스틱 모델' +
     (ph === 'live' ? ' + 세트 스코어 0.42 · 현재 세트 점수차 0.085 (' + esc(wm.stateTxt) + ')' : ' · 종료 경기는 사후 모델 검증값(참고)') +
     '. 막대 = 요인 기여도(파랑 ' + esc(k2ShortTeam(hn)) + ' 우세 / 주황 ' + esc(k2ShortTeam(an)) + ' 우세). 공식 지표 아님.</div></div>');
   return h.join('');
@@ -17563,7 +17563,7 @@ function wbAiRoutesHtml(g, season, data) {
     });
     h.push('<div class="wb-rtsub">금일 ' + rows.map(function (r) { return r.nm + ' ' + r.scT + '/' + r.atT + (isN(r.spT) ? '(' + f1(r.spT * 100) + '%)' : ''); }).join(' · ') + '</div>');
   });
-  if (any) h.push('<div class="wb-note">점유 예측 = 금일 시도 비중·시즌 팀 비중 가중 평균(가중 n/(n+12)) · 기대 성공률 = (금일 성공 + 시즌 팀 성공률×8)/(금일 시도+8) · 세터 전위/후위 = 현재 로테이션(라이브) · 실측 기반 모델.</div>');
+  if (any) h.push('<div class="wb-note">점유 예측 = 금일 시도 비중과 시즌 팀 비중을 결합한 가중 평균 · 기대 성공률 = 금일 성공 수와 시즌 팀 성공률을 결합 · 세터 전위/후위 = 현재 로테이션(라이브) · 실측 기반 모델.</div>');
   h.push('</div>');
   return h.join('');
 }
@@ -17608,7 +17608,7 @@ function wbPaceHtml(g, season, data) {
       '<td>' + (isN(r.tsp) ? f1(r.tsp) + '%' : '—') + ' / ' + (isN(r.sp) ? f1(r.sp) + '%' : '—') + '</td></tr>');
   });
   h.push('</tbody></table></div>');
-  h.push('<div class="wb-note">기대 = ' + esc(seasonShort(season)) + ' 시즌 세트당 득점(득점÷출전세트) × 금일 출전 세트 · Δ = 당일 실제 득점 − 기대' +
+  h.push('<div class="wb-note">기대 = ' + esc(seasonShort(season)) + ' 시즌 세트당 득점 기준으로 금일 출전 세트만큼 환산한 값 · Δ = 당일 실제 득점 − 기대' +
     (ph === 'live' ? ' · 마감 예상 = 당일 + 시즌 세트당 득점 × 남은 최대 세트(' + remain + '세트)' : ' · 마감 예상 = 종료 경기 실제 득점') +
     ' · 실측 기반 모델.</div></div>');
   return h.join('');
@@ -17654,7 +17654,7 @@ function wbClutchHtml(g, season, data) {
     h.push('<div class="wb-clrow"><span>시즌 20-20 이후 득점 점유</span><b>' + esc(k2ShortTeam(hn)) + ' ' + (isN(sRateH) ? f1(sRateH) + '%' : '—') + ' (' + cH.pf20 + '·' + cH.pa20 + ') · ' + esc(k2ShortTeam(an)) + ' ' + (isN(sRateA) ? f1(sRateA) + '%' : '—') + ' (' + cA.pf20 + '·' + cA.pa20 + ')</b></div>');
     h.push('<div class="wb-clrow"><span>시즌 듀스(24-24 등) 진입</span><b>' + esc(k2ShortTeam(hn)) + ' ' + cH.dW + '승 ' + Math.max(0, cH.dSet - cH.dW) + '패 · ' + esc(k2ShortTeam(an)) + ' ' + cA.dW + '승 ' + Math.max(0, cA.dSet - cA.dW) + '패</b></div>');
   }
-  h.push('<div class="wb-note">클러치 확률 = ' + (gH != null && isN(sRateH) ? '이 경기 20점 이후 득점 점유 65% + 시즌 20-20 이후 점유 35%' : (gH != null ? '이 경기 20점 이후 득점 점유' : '시즌 20-20 이후 득점 점유')) +
+  h.push('<div class="wb-note">클러치 확률 = ' + (gH != null && isN(sRateH) ? '이 경기 20점 이후 득점 점유와 시즌 20-20 이후 점유를 결합한 값' : (gH != null ? '이 경기 20점 이후 득점 점유' : '시즌 20-20 이후 득점 점유')) +
     ' · 랠리 로그 없는 경기는 시즌 기준·미공시로 둠(추정 없음) · 실측 기반 모델.</div></div>');
   return h.join('');
 }
