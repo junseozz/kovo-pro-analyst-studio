@@ -17160,6 +17160,43 @@ function wbCourtExtraHtml(g, season, data) {
   var ph = phaseOf(g), L = gameLive(g);
   var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
   var h = [];
+  /* 0) 팀 핵심 효율 6 + AI 승률 요약 */
+  var th0 = wbTeamSide(data, g, 'h'), ta0 = wbTeamSide(data, g, 'a');
+  if (th0 && ta0 && (nz(th0.att) + nz(ta0.att)) > 0) {
+    var rse0H = pct(nz(th0.rs) - nz(th0.rf), th0.rt), rse0A = pct(nz(ta0.rs) - nz(ta0.rf), ta0.rt);
+    var effRows = [
+      ['공격 성공률', recAtsp(th0), recAtsp(ta0), '%', 1],
+      ['공격 효율', recEff(th0), recEff(ta0), '%', 1],
+      ['리시브 효율', rse0H, rse0A, '%', 1],
+      ['블로킹', nz(th0.bs), nz(ta0.bs), '', 0],
+      ['서브', nz(th0.ss), nz(ta0.ss), '', 0],
+      ['범실', nz(th0.err), nz(ta0.err), '', 0]
+    ];
+    var eH = ['<div class="wb-block wb-root"><div class="wb-sh"><span class="l">팀 핵심 효율 6 · AI 승률 예측</span><span class="r">KOVO 공식 경기 기록 실측</span></div>'];
+    effRows.forEach(function (m) {
+      var lv = m[1], rv = m[2], d = m[4], u = m[3];
+      if (!isN(lv) && !isN(rv)) return;
+      var mx = Math.max(isN(lv) ? Math.abs(lv) : 0, isN(rv) ? Math.abs(rv) : 0, 0.001);
+      var lw = isN(lv) ? Math.max(0, Math.min(100, Math.abs(lv) / mx * 100)) : 0;
+      var rw = isN(rv) ? Math.max(0, Math.min(100, Math.abs(rv) / mx * 100)) : 0;
+      var dtxt = '—', dcls = '';
+      if (isN(lv) && isN(rv)) {
+        var diff = v213Rnd(lv, d) - v213Rnd(rv, d);
+        dtxt = (diff > 0 ? '+' : '') + diff.toFixed(d) + (u === '%' ? '%p' : '');
+        if (Math.abs(diff) > 1e-9) dcls = (m[0] === '범실' ? (diff < 0 ? ' up' : ' dn') : (diff > 0 ? ' up' : ' dn'));
+      }
+      var fmt = function (v) { return isN(v) ? v.toFixed(d) + u : '—'; };
+      eH.push('<div class="wb-er"><span class="lv">' + fmt(lv) + '</span><span class="kk">' + m[0] + ' <b class="' + dcls + '">' + dtxt + '</b></span><span class="rv">' + fmt(rv) + '</span></div>' +
+        '<div class="wb-ebar"><span class="h"><i style="width:' + lw.toFixed(0) + '%"></i></span><span class="a"><i style="width:' + rw.toFixed(0) + '%"></i></span></div>');
+    });
+    var wm0 = wbWinModel(g, season, data);
+    if (wm0) {
+      eH.push('<div class="wb-pbar-row" style="margin-top:5px"><span class="h">' + esc(k2ShortTeam(hn)) + ' <b>' + f1(wm0.ph1) + '%</b></span><span class="a"><b>' + f1(wm0.pa1) + '%</b> ' + esc(k2ShortTeam(an)) + '</span></div>');
+      eH.push('<div class="wb-pbar"><i class="h" style="width:' + wm0.ph1.toFixed(1) + '%"></i><i class="a" style="width:' + wm0.pa1.toFixed(1) + '%"></i></div>');
+    }
+    eH.push('<div class="wb-note">좌 ' + esc(hn) + ' / 우 ' + esc(an) + ' · 차이 = ' + esc(k2ShortTeam(hn)) + ' − ' + esc(k2ShortTeam(an)) + ' · 승률 = 실측 기반 로지스틱 모델(공식 지표 아님).</div></div>');
+    h.push(eH.join(''));
+  }
   /* 1) 공격 루트 분배 */
   var defs = wbRouteDefs();
   var rH = ['<div class="wb-block wb-root"><div class="wb-sh"><span class="l">금일 공격 루트 분배</span><span class="r">시도 비중 · KOVO 공식 박스</span></div>'];
@@ -17408,14 +17445,9 @@ function wbEntryHtml(g, season, data) {
 }
 
 /* ---------- AI 예측·분석 ① 팀 승률 예측 ---------- */
-function wbAiWin(g, season, data) {
-  var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
+function wbWinModel(g, season, data) {
   var th = wbTeamSide(data, g, 'h'), ta = wbTeamSide(data, g, 'a');
-  var h = ['<div class="wb-ai-card"><div class="wb-ai-ch"><span class="n">1</span><span class="t">팀 승률 예측</span><span class="s">실측 기반 로지스틱</span></div>'];
-  if (!th || !ta || (nz(th.att) + nz(ta.att)) <= 0) {
-    h.push('<div class="hint">공식 팀 기록이 공시되지 않아 승률 모델을 계산할 수 없습니다(미공시).</div></div>');
-    return h.join('');
-  }
+  if (!th || !ta || (nz(th.att) + nz(ta.att)) <= 0) return null;
   var rseH = pct(nz(th.rs) - nz(th.rf), th.rt), rseA = pct(nz(ta.rs) - nz(ta.rf), ta.rt);
   var defs = [
     ['공격 효율', recEff(th), recEff(ta), 15, 1.0, 1, '%'],
@@ -17445,11 +17477,21 @@ function wbAiWin(g, season, data) {
     stateTxt = '세트 ' + sH + '–' + sA + ' · 현재 세트 ' + cH + '–' + cA;
   }
   var p0 = 1 / (1 + Math.exp(-logit));
-  var ph1 = p0 * 100, pa1 = 100 - ph1;
-  h.push('<div class="wb-pbar-row"><span class="h">' + esc(hn) + ' <b>' + f1(ph1) + '%</b></span><span class="a"><b>' + f1(pa1) + '%</b> ' + esc(an) + '</span></div>');
-  h.push('<div class="wb-pbar"><i class="h" style="width:' + ph1.toFixed(1) + '%"></i><i class="a" style="width:' + pa1.toFixed(1) + '%"></i></div>');
-  facs.forEach(function (f) {
-    var w = Math.max(4, Math.min(100, Math.abs(f.c) / maxC * 100));
+  return { facs: facs, maxC: maxC, logit: logit, p0: p0, ph1: p0 * 100, pa1: 100 - p0 * 100, stateTxt: stateTxt };
+}
+function wbAiWin(g, season, data) {
+  var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
+  var h = ['<div class="wb-ai-card"><div class="wb-ai-ch"><span class="n">1</span><span class="t">팀 승률 예측</span><span class="s">실측 기반 로지스틱</span></div>'];
+  var wm = wbWinModel(g, season, data);
+  if (!wm) {
+    h.push('<div class="hint">공식 팀 기록이 공시되지 않아 승률 모델을 계산할 수 없습니다(미공시).</div></div>');
+    return h.join('');
+  }
+  var ph = phaseOf(g);
+  h.push('<div class="wb-pbar-row"><span class="h">' + esc(hn) + ' <b>' + f1(wm.ph1) + '%</b></span><span class="a"><b>' + f1(wm.pa1) + '%</b> ' + esc(an) + '</span></div>');
+  h.push('<div class="wb-pbar"><i class="h" style="width:' + wm.ph1.toFixed(1) + '%"></i><i class="a" style="width:' + wm.pa1.toFixed(1) + '%"></i></div>');
+  wm.facs.forEach(function (f) {
+    var w = Math.max(4, Math.min(100, Math.abs(f.c) / wm.maxC * 100));
     var cls = f.c >= 0 ? 'h' : 'a';
     h.push('<div class="wb-fac"><span class="lb">' + esc(f.lb) + '</span>' +
       '<span class="vv">' + f.hv.toFixed(f.dec) + (f.unit || '') + ' / ' + f.av.toFixed(f.dec) + (f.unit || '') + '</span>' +
@@ -17457,7 +17499,7 @@ function wbAiWin(g, season, data) {
       '<span class="cv ' + cls + '">' + (f.c >= 0 ? '+' : '') + f.c.toFixed(2) + '</span></div>');
   });
   h.push('<div class="wb-note">실측 기반 모델 — 공격효율 1.0 · 리시브효율 0.6 · 서브·블로킹 0.5 · 공격성공률·범실 0.45 · 디그 0.3 가중 (차/기준) 합 ×0.55 로지스틱' +
-    (ph === 'live' ? ' + 세트 스코어 0.42 · 현재 세트 점수차 0.085 (' + esc(stateTxt) + ')' : ' · 종료 경기는 사후 모델 검증값(참고)') +
+    (ph === 'live' ? ' + 세트 스코어 0.42 · 현재 세트 점수차 0.085 (' + esc(wm.stateTxt) + ')' : ' · 종료 경기는 사후 모델 검증값(참고)') +
     '. 막대 = 요인 기여도(파랑 ' + esc(k2ShortTeam(hn)) + ' 우세 / 주황 ' + esc(k2ShortTeam(an)) + ' 우세). 공식 지표 아님.</div></div>');
   return h.join('');
 }
@@ -18089,6 +18131,20 @@ window.KOVO_DEBUG = {
 .wb-setbtns button{font:inherit;font-size:10.5px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:2px 8px;cursor:pointer}
 .wb-setbtns button.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-2)}
 /* ── 좌측 확장: 루트 분배 · 모멘텀 · 클러치 · 블로킹 콜 ── */
+/* ── 좌측: 팀 핵심 효율 6 ── */
+.wb-er{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:9.8px;line-height:1.3;margin-top:2px}
+.wb-er .lv{color:var(--wb-h);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px}
+.wb-er .rv{color:var(--wb-a);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px;text-align:right}
+.wb-er .kk{color:var(--ink-2);white-space:nowrap;flex:1 1 auto;text-align:center}
+.wb-er .kk b{font-weight:400;font-size:9px;color:var(--muted)}
+.wb-er .kk b.up{color:var(--wb-h)}
+.wb-er .kk b.dn{color:var(--wb-a)}
+.wb-ebar{display:flex;gap:4px;margin:1px 0 2px}
+.wb-ebar span{flex:1 1 0;display:flex;height:5px;border-radius:2px;background:var(--surface-3);overflow:hidden}
+.wb-ebar span.h{justify-content:flex-end}
+.wb-ebar span i{display:block;height:100%}
+.wb-ebar span.h i{background:var(--wb-h)}
+.wb-ebar span.a i{background:var(--wb-a)}
 .wb-rrow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:5px;font-size:9.8px;line-height:1.25;margin-bottom:2px}
 .wb-rrow .nm{color:var(--ink-2);white-space:nowrap}
 .wb-rrow .bt{height:8px;border-radius:2px;background:var(--surface-3);overflow:hidden;display:block}
