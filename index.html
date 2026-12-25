@@ -18016,59 +18016,59 @@ var V216_MET = {};
     V216_MET[k] = { lb: lb, sh: sh, dec: dec, u: u, f: f, fx: fx, sub: sub || null, raw: !!raw };
   }
   add('scoreRate', '득점률', '득점률', 1, '%', function (v) { return v216P(v.point, v.att + v.st + v.bt); },
-    '득점 ÷ (공격+서브+블로킹 시도) × 100', function (v) { return v.point + '득점 ÷ ' + (v.att + v.st + v.bt) + '시도'; });
+    '', function (v) { return v.point + '득점 · ' + (v.att + v.st + v.bt) + '시도'; });
   add('errRate', '범실률', '범실률', 1, '%', function (v) { return v216P(v.err, v.att + v.st + v.bt + v.rt + v.dt + v.sett); },
-    '총범실 ÷ (공격+서브+블로킹+리시브+디그+세트 시도) × 100', function (v) { return v.err + '범실 ÷ ' + (v.att + v.st + v.bt + v.rt + v.dt + v.sett) + '시도'; });
+    '', function (v) { return '범실 ' + v.err + ' · 관여 ' + (v.att + v.st + v.bt + v.rt + v.dt + v.sett) + '시도'; });
   add('netPts', '순득점', '순득점', 0, '', function (v) { return (isFinite(v.point) && isFinite(v.err)) ? (v.point - v.err) : null; },
-    '득점 − 총범실', function (v) { return '득점 ' + v.point + ' − 범실 ' + v.err; });
+    '', function (v) { return '득점 ' + v.point + ' · 범실 ' + v.err; });
   add('pts', '득점', '득점', 0, '', function (v) { return isFinite(v.point) ? v.point : null; },
-    'KOVO 공식 득점(point)', function (v) { return '공격 ' + v.ats + '·블로킹 ' + v.bs + '·서브 ' + v.ss; }, true);
+    '', function (v) { return '공격 ' + v.ats + '·블로킹 ' + v.bs + '·서브 ' + v.ss; }, true);
   add('atsp', '공격 성공률', '공성률', 1, '%', function (v) { return v216P(v.ats, v.att); },
-    '공격 성공 ÷ 공격 시도 × 100', function (v) { return v.ats + '/' + v.att + ' 성공'; });
+    '', function (v) { return v.ats + '/' + v.att + ' 성공'; });
   add('atEff', '공격 효율', '공효율', 1, '%', function (v) { return v216P(v.ats - v.atf - v.ate, v.att); },
-    '(공격 성공 − 상대블록 − 범실) ÷ 공격 시도 × 100', function (v) { return (v.ats - v.atf - v.ate) + '/' + v.att; });
+    '', function (v) { return (v.ats - v.atf - v.ate) + '/' + v.att + ' · 차단 ' + v.atf + '·범실 ' + v.ate; });
   add('atShare', '공격 점유율', '공점유', 1, '%', function (v, c) { return v216P(v.att, c.attTot); },
-    '개인 공격 시도 ÷ 팀 공격 시도 × 100', function (v, c) { return v.att + ' ÷ 팀 ' + c.attTot; });
+    '', function (v, c) { return v.att + ' / 팀 ' + c.attTot; });
   add('srvRate', '서브 득점률', '서득점', 1, '%', function (v) { return v216P(v.ss, v.st); },
-    '서브 성공 ÷ 서브 시도 × 100', function (v) { return v.ss + '/' + v.st; });
+    '', function (v) { return v.ss + '/' + v.st; });
   add('srvErr', '서브 범실률', '서범실', 1, '%', function (v) { return v216P(v.sf, v.st); },
-    '서브 범실 ÷ 서브 시도 × 100', function (v) { return v.sf + '/' + v.st; });
+    '', function (v) { return v.sf + '/' + v.st; });
   add('srvEff', '서브 효율', '서브효', 1, '%', function (v) { return v216P(v.ss - v.sf, v.st); },
-    '(서브 성공 − 서브 범실) ÷ 서브 시도 × 100', function (v) { return (v.ss - v.sf) + '/' + v.st; });
+    '', function (v) { return '성공 ' + v.ss + ' · 범실 ' + v.sf + ' / ' + v.st; });
   add('digRate', '디그 성공률', '디그률', 1, '%', function (v) { return v216P(v.ds, v.dt); },
-    '디그 성공 ÷ 디그 시도 × 100', function (v) { return v.ds + '/' + v.dt; });
+    '', function (v) { return v.ds + '/' + v.dt; });
   add('digEff', '디그 효율', '디그효', 1, '%', function (v) { return v216P(v.ds - v.df - v.de, v.dt); },
-    '(디그 성공 − 실패 − 범실) ÷ 디그 시도 × 100', function (v) { return (v.ds - v.df - v.de) + '/' + v.dt; });
+    '', function (v) { return (v.ds - v.df - v.de) + '/' + v.dt + ' · 실패 ' + v.df + '·범실 ' + v.de; });
   add('digShare', '디그 점유율', '디점유', 1, '%', function (v, c) { return v216P(v.dt, c.dtTot); },
-    '개인 디그 시도 ÷ 팀 디그 시도 × 100', function (v, c) { return v.dt + ' ÷ 팀 ' + c.dtTot; });
+    '', function (v, c) { return v.dt + ' / 팀 ' + c.dtTot; });
   add('recEff', '리시브 효율', '리시브', 1, '%', function (v) { return v216P(v.rs - v.rf, v.rt); },
-    '(리시브 정확 − 실패) ÷ 리시브 시도 × 100 (=KOVO rsp)', function (v) { return (v.rs - v.rf) + '/' + v.rt; });
+    '', function (v) { return '정확 ' + v.rs + '·실패 ' + v.rf + ' / ' + v.rt; });
   add('recRate', '리시브 정확률', '리정확', 1, '%', function (v) { return v216P(v.rs, v.rt); },
-    '리시브 정확 ÷ 리시브 시도 × 100', function (v) { return v.rs + '/' + v.rt; });
+    '', function (v) { return v.rs + '/' + v.rt; });
   add('recShare', '리시브 점유율', '리점유', 1, '%', function (v, c) { return v216P(v.rt, c.rtTot); },
-    '개인 리시브 시도 ÷ 팀 리시브 시도 × 100', function (v, c) { return v.rt + ' ÷ 팀 ' + c.rtTot; });
+    '', function (v, c) { return v.rt + ' / 팀 ' + c.rtTot; });
   add('setRate', '세트 성공률', '세트률', 1, '%', function (v) { return v216P(v.sets, v.sett); },
-    '세트 성공 ÷ 세트 시도 × 100', function (v) { return v.sets + '/' + v.sett; });
+    '', function (v) { return v.sets + '/' + v.sett; });
   add('setErr', '세트 범실률', '세트범', 1, '%', function (v) { return v216P(v.sete, v.sett); },
-    '세트 범실 ÷ 세트 시도 × 100', function (v) { return v.sete + '/' + v.sett; });
+    '', function (v) { return v.sete + '/' + v.sett; });
   add('setShare', '세트 점유율', '세트점', 1, '%', function (v, c) { return v216P(v.sett, c.settTot); },
-    '개인 세트 시도 ÷ 팀 세트 시도 × 100', function (v, c) { return v.sett + ' ÷ 팀 ' + c.settTot; });
+    '', function (v, c) { return v.sett + ' / 팀 ' + c.settTot; });
   add('blkEff', '블로킹 유효+득점률', '블킹률', 1, '%', function (v) { return v216P(v.bs + v.blkvb, v.bt); },
-    '(블로킹 득점 + 유효블로킹) ÷ 블로킹 시도 × 100', function (v) { return (v.bs + v.blkvb) + '/' + v.bt; });
+    '', function (v) { return '득점 ' + v.bs + '·유효 ' + v.blkvb + ' / ' + v.bt; });
   add('blkRate', '블로킹 득점률', '블득점', 1, '%', function (v) { return v216P(v.bs, v.bt); },
-    '블로킹 득점 ÷ 블로킹 시도 × 100', function (v) { return v.bs + '/' + v.bt; });
+    '', function (v) { return v.bs + '/' + v.bt; });
   add('blkErr', '블로킹 범실률', '블범실', 1, '%', function (v) { return v216P(v.blke, v.bt); },
-    '블로킹 범실 ÷ 블로킹 시도 × 100', function (v) { return v.blke + '/' + v.bt; });
+    '', function (v) { return v.blke + '/' + v.bt; });
   add('blkTry', '블로킹 참여(시도)', '블참여', 0, '', function (v) { return isFinite(v.bt) ? v.bt : null; },
-    'KOVO 블로킹 시도(bt)', function (v) { return '득점 ' + v.bs + '·유효 ' + v.blkvb; }, true);
+    '', function (v) { return '득점 ' + v.bs + '·유효 ' + v.blkvb; }, true);
   add('defErr', '수비·리시브 범실률', '수범실', 1, '%', function (v) { return v216P(v.rf + v.de + v.sete, v.rt + v.dt + v.sett); },
-    '(리시브 실패 + 디그 범실 + 세트 범실) ÷ (리시브+디그+세트 시도) × 100', function (v) { return '(' + v.rf + '+' + v.de + '+' + v.sete + ') ÷ ' + (v.rt + v.dt + v.sett); });
+    '', function (v) { return '리시브실패 ' + v.rf + '·디그범실 ' + v.de + '·세트범실 ' + v.sete; });
   V216_ROUTES.forEach(function (d) {
     var lb = d[0], pre = d[1], tf = d[2], sf2 = d[3], ff2 = d[4], ef = d[5];
     add(pre + 'Rate', lb + ' 성공률', lb + '률', 1, '%', function (v) { return v216P(v[sf2], v[tf]); },
-      lb + ' 성공 ÷ ' + lb + ' 시도 × 100', function (v) { return v[sf2] + '/' + v[tf]; });
+      '', function (v) { return v[sf2] + '/' + v[tf]; });
     add(pre + 'Eff', lb + ' 효율', lb + '효', 1, '%', function (v) { return v216P(v[sf2] - v[ff2] - v[ef], v[tf]); },
-      '(' + lb + ' 성공 − 차단 − 범실) ÷ ' + lb + ' 시도 × 100', function (v) { return (v[sf2] - v[ff2] - v[ef]) + '/' + v[tf]; });
+      '', function (v) { return (v[sf2] - v[ff2] - v[ef]) + '/' + v[tf] + ' · 차단 ' + v[ff2] + '·범실 ' + v[ef]; });
   });
 })();
 
@@ -18226,7 +18226,7 @@ function v216NodeBadge(rec, pos, data) {
   if (!isN(val)) { k = 'scoreRate'; val = sab[k]; }
   if (!isN(val)) return null;
   var m = V216_MET[k];
-  return { key: k, lb: m.sh || m.lb, txt: v216Fmt(k, val), tip: '계산 · ' + m.lb + ' = ' + m.fx };
+  return { key: k, lb: m.sh || m.lb, txt: v216Fmt(k, val), tip: '계산 · ' + m.lb + ' (KOVO 원시 수치에서 앱이 산출)' };
 }
 /* ---------- 엔트리 핵심 수치 줄 ---------- */
 function v216EntryLine(rec, pos, data) {
@@ -18252,7 +18252,7 @@ function v216TopKpis(rec, pos, data) {
     var val = sab[k];
     out.push({
       key: k, k: m.lb, v: esc(v216Fmt(k, val)), s: v216SubOf(k, rec, data),
-      hi: out.length < 3, badge: m.raw ? 'KOVO' : '계산', raw: !!m.raw, tip: m.fx + ' · ' + m.lb
+      hi: out.length < 3, badge: m.raw ? 'KOVO' : '계산', raw: !!m.raw, tip: (m.raw ? 'KOVO 원시값 · ' : '계산 · ') + m.lb
     });
   }
   return out;
@@ -18280,10 +18280,9 @@ function v216SaberSectionHtml(rec, pos, data) {
     var val = sab[k];
     var badge = m.raw ? '<em class="wb-calc raw">KOVO</em>' : '<em class="wb-calc">계산</em>';
     var sub = v216SubOf(k, rec, data);
-    return '<div class="wb-sc' + (i < 3 ? ' hi' : '') + '" title="' + esc('산식: ' + m.fx + ' · ' + m.lb) + '">' +
+    return '<div class="wb-sc' + (i < 3 ? ' hi' : '') + '" title="' + esc((m.raw ? 'KOVO 원시값 · ' : '계산 · ') + m.lb) + '">' +
       '<div class="k">' + esc(m.lb) + badge + '</div>' +
       '<div class="v">' + esc(v216Fmt(k, val)) + '</div>' +
-      '<div class="f">' + esc(m.fx) + '</div>' +
       (sub ? '<div class="s2">' + esc(sub) + '</div>' : '') + '</div>';
   }).join('');
   var h = [];
@@ -18298,7 +18297,7 @@ function v216SaberSectionHtml(rec, pos, data) {
   } else {
     h.push('<div class="wb-note">공격 유형별 시도 기록(오픈·퀵오픈·백어택·속공·시간차·이동)이 이 선수에게 공시되지 않았습니다(미공시).</div>');
   }
-  h.push('<div class="wb-note"><em class="wb-calc">계산</em> = KOVO 공식 경기기록 원시 수치에서 앱이 즉석 산출(분모 0·미공시 = —) · <em class="wb-calc raw">KOVO</em> = 원시값 그대로 · ' +
+  h.push('<div class="wb-note"><em class="wb-calc">계산</em> = KOVO 공식 경기기록 원시 수치에서 앱이 즉석 산출(기록 없음·시도 0 = —) · <em class="wb-calc raw">KOVO</em> = 원시값 그대로 · ' +
     esc(pos || '—') + ' 포지션·현재 국면(' + esc(sd[1]) + ') 순서 · 상단 3개 강조 · KOVO 데이터가 갱신되면 다시 계산됩니다.</div>');
   return h.join('');
 }
@@ -18308,25 +18307,22 @@ function v216Wide() { return (typeof window !== 'undefined' && window.innerWidth
 function v216SaberGridHeadHtml(rec, pos, data) {
   if (!rec || !rec.pname) return '';
   var sd = v216SitDef(V216.sit);
-  return '<div class="wb-sh" style="margin-top:8px"><span class="l">포지션 맞춤 세이버 · ' + esc(pos || '—') + '</span><span class="r"><em class="wb-calc">계산</em> ' + esc(sd[1]) + ' · 상단 3개 강조 · 산식은 각 카드 툴팁</span></div>';
+  return '<div class="wb-sh" style="margin-top:8px"><span class="l">포지션 맞춤 세이버 · ' + esc(pos || '—') + '</span><span class="r"><em class="wb-calc">계산</em> ' + esc(sd[1]) + ' · 상단 3개 강조</span></div>';
 }
 /* 접힘 보조: 산식 표기 목록 + 공격 유형 세부 (모바일 기본 접힘, 패드 펼침) */
 function v216SaberExtraHtml(rec, pos, data) {
   if (!rec || !rec.pname) return '';
-  var keys = v216Order(V216.sit, pos);
   var sd = v216SitDef(V216.sit);
-  var fx = keys.map(function (k) { var m = V216_MET[k]; return m ? ('<div class="wb-fx"><b>' + esc(m.lb) + '</b> = ' + esc(m.fx) + '</div>') : ''; }).join('');
   var rts = v216RouteRows(rec);
   var h = [];
-  h.push('<details class="wb-fold" id="wb-fold-fx"' + (v216Wide() ? ' open' : '') + '><summary>산식 표기 — ' + esc(sd[1]) + ' ' + keys.length + '종 지표 <span class="cs">열기/닫기</span></summary><div class="wb-foldbody">' + fx +
-    '<div class="wb-note"><em class="wb-calc">계산</em> = KOVO 공식 경기기록 원시 수치에서 앱이 즉석 산출(분모 0·미공시 = —) · <em class="wb-calc raw">KOVO</em> = 원시값 그대로 · ' + esc(pos || '—') + ' 포지션·현재 국면(' + esc(sd[1]) + ') 순서 · 상단 3개 강조 · 데이터가 갱신되면 다시 계산됩니다.</div></div></details>');
   if (rts.length) {
     h.push('<details class="wb-fold" id="wb-fold-rt"' + (v216Wide() ? ' open' : '') + '><summary>공격 유형 세부 — ' + rts.length + '개 유형(시도 &gt; 0) 성공률·효율 <span class="cs"><em class="wb-calc">계산</em></span></summary><div class="wb-foldbody"><div class="wb-scrollx"><table class="wb-tbl wb-rtbl"><thead><tr><th>유형</th><th>시도</th><th>성공</th><th>성공률</th><th>효율</th><th>차단</th><th>범실</th></tr></thead><tbody>' +
       rts.map(function (r) { return '<tr><td class="nm">' + esc(r.lb) + '</td><td>' + r.t + '</td><td>' + r.s + '</td><td>' + r.rate + '</td><td>' + r.eff + '</td><td>' + r.f + '</td><td>' + r.e + '</td></tr>'; }).join('') +
       '</tbody></table></div></div></details>');
   } else {
-    h.push('<div class="wb-note">공격 유형별 시도 기록(오픈·퀵오퀸·백어택·속공·시간차·이동)이 이 선수에게 공시되지 않았습니다(미공시).</div>');
+    h.push('<div class="wb-note">공격 유형별 시도 기록(오픈·퀵오쿤·백어택·속공·시간차·이동)이 이 선수에게 공시되지 않았습니다(미공시).</div>');
   }
+  h.push('<div class="wb-note"><em class="wb-calc">계산</em> = KOVO 공식 경기기록 원시 수치에서 앱이 즉석 산출(기록 없음·시도 0 = —) · <em class="wb-calc raw">KOVO</em> = 원시값 그대로 · ' + esc(pos || '—') + ' 포지션·현재 국면(' + esc(sd[1]) + ') 순서 · 상단 3개 강조 · 데이터가 갱신되면 다시 계산됩니다.</div>');
   return h.join('');
 }
 /* 지표·리캡 탭: 맨 위 = AI 국면 판단·기대승률 멀티모델·예측 확장 / 나머지 = 접힘 아코디언 */
@@ -18381,7 +18377,7 @@ function v216TeamDerivedHtml(g, season, data) {
 }
 
 /* ---------- 국면 선택기 바 ---------- */
-function v216GameKey(g, season) { return String(season || g.sn || S.season || '') + '|' + String(g.lc || '201') + '|' + String(g.n); }
+function v216GameKey(g, season) { return String(season || g.sn || S.season || '') + '|' + String(g.lc == null ? '' : g.lc) + '|' + String(g.n); }
 function v216CtxLine(g) {
   var ph = phaseOf(g), L = gameLive(g);
   if (ph === 'live') {
@@ -18488,7 +18484,7 @@ function v216TargetItems(g, data) {
   b = [];
   [tcH, tcA].forEach(function (tc) {
     var w = v216WorstErr(rows, tc);
-    if (w) b.push(nmOf(tc) + ' ' + w.nm + ' 범실률 ' + v216Fmt('errRate', w.sab.errRate) + ' (총범실 ' + nz(w.rec.err) + ' ÷ ' + v216ErrDen(w.rec) + ' 관여)');
+    if (w) b.push(nmOf(tc) + ' ' + w.nm + ' 범실률 ' + v216Fmt('errRate', w.sab.errRate) + ' (총범실 ' + nz(w.rec.err) + ' · 관여 ' + v216ErrDen(w.rec) + ')');
   });
   if (b.length) out.push({ t: '범실 리스크 선수', x: b.join(' · ') });
   return out;
@@ -18654,7 +18650,7 @@ function v216SitWeighted(g, season, data) {
     var hv = th.m[d[0]], av = ta.m[d[0]];
     if (!isN(hv) || !isN(av)) { miss.push(V216_MET[d[0]].lb); return; }
     sum += d[1] * (hv - av) / 10;
-    used.push(V216_MET[d[0]].lb + '×' + d[1]);
+    used.push(V216_MET[d[0]].lb);
   });
   if (!used.length) return null;
   var p = 1 / (1 + Math.exp(-0.30 * sum));
@@ -18681,24 +18677,24 @@ function v216AiModelsHtml(g, season, data) {
   /* ① 효율 로지스틱 (v2.15.0 기존 모델) */
   if (wm) {
     row(1, '효율 로지스틱 (기존 ① 모델)', wm.ph1, wm.pa1,
-      '공격효율·공격성공률·리시브효율·서브·블로킹·디그·범실 가중 로지스틱 ×0.55' +
-      (wm.stateTxt ? (' + ' + wm.stateTxt) : '') + ' · 종료 경기는 사후 검증값', false);
+      '공격효율·공격성공률·리시브효율·서브·블로킹·디그·범실을 가중 결합한 로지스틱 모델' +
+      (wm.stateTxt ? (' · ' + wm.stateTxt) : '') + ' · 종료 경기는 사후 검증값', false);
   } else row(1, '효율 로지스틱 (기존 ① 모델)', null, null, '팀 기록 미공시로 계산 불가');
   /* ② 피타고리안 (세트 득실) */
   if (py) {
     row(2, '피타고리안 기대승률 (세트 득실)', py.h, py.a,
-      'SW² ÷ (SW²+SL²) 정규화 · 시즌 세트 ' + k2ShortTeam(hn) + ' ' + py.swH + '-' + py.slH + ' / ' + k2ShortTeam(an) + ' ' + py.swA + '-' + py.slA +
+      '시즌 세트 득실 기반 피타고리안 기대승률 · 시즌 세트 ' + k2ShortTeam(hn) + ' ' + py.swH + '-' + py.slH + ' / ' + k2ShortTeam(an) + ' ' + py.swA + '-' + py.slA +
       ' · 실제 승률 ' + (isN(py.wH) ? f1(py.wH) + '%' : '—') + ' / ' + (isN(py.wA) ? f1(py.wA) + '%' : '—') + ' (KOVO 공식 순위표)');
   } else row(2, '피타고리안 기대승률 (세트 득실)', null, null, '시즌 순위표(세트 득실) 미공시로 계산 불가');
   /* ③ 코트 6인 밸런스 */
   if (cb) {
     row(3, '코트 6인 밸런스 기대승률', cb.h, cb.a,
-      '현재 코트 6명 포지션 맞춤 세이버 가중 평균: ' + k2ShortTeam(hn) + ' ' + f1(cb.mh) + ' (' + cb.nh + '명) vs ' + k2ShortTeam(an) + ' ' + f1(cb.ma) + ' (' + cb.na + '명) → 차이 ×0.12 로지스틱');
+      '현재 코트 6명 포지션 맞춤 세이버 가중 평균 비교: ' + k2ShortTeam(hn) + ' ' + f1(cb.mh) + ' (' + cb.nh + '명) vs ' + k2ShortTeam(an) + ' ' + f1(cb.ma) + ' (' + cb.na + '명) · 차이를 로지스틱으로 환산');
   } else row(3, '코트 6인 밸런스 기대승률', null, null, '코트 라인업 또는 선수 기록 미공시로 계산 불가');
   /* ④ 국면 가중 */
   if (sw) {
     row(4, '국면 가중 기대승률 (현재: ' + sd[1] + ')', sw.h, sw.a,
-      '가중치 ' + sw.used.join(' · ') + (sw.miss.length ? (' · 제외(미공시): ' + sw.miss.join(',')) : '') + ' → 차이 ÷10 × 0.30 로지스틱');
+      '현재 국면 강조 지표로 재가중: ' + sw.used.join(' · ') + (sw.miss.length ? (' · 제외(미공시): ' + sw.miss.join(',')) : '') + ' · 차이를 로지스틱으로 환산');
   } else row(4, '국면 가중 기대승률 (현재: ' + sd[1] + ')', null, null, '팀 기록 미공시로 계산 불가');
   h.push(parts.join(''));
   h.push('<div class="wb-note">4종 모두 KOVO 공식 경기기록·순위표 실측값에서 즉석 계산한 모델 확률이며 공식 지표가 아닙니다 · ④는 국면 칩을 바꾸면 가중치가 자동으로 바뀌고, 새 데이터가 들어오면 4종 모두 즉시 재계산됩니다.</div></div>');
@@ -18731,13 +18727,13 @@ function v216AiForecastHtml(g, season, data) {
   function sg(v, u) { if (!isN(v)) return '—'; return (v > 0 ? '+' : '') + v.toFixed(1) + (u || ''); }
   var cells = [];
   cells.push(cell('예상 사이드아웃 성공률', CALC, sh + ' ' + (isN(soH) ? f1(soH) + '%' : '—'), (isN(soA) ? f1(soA) + '%' : '—') + ' ' + sa,
-    '모델: 30 + 0.5×리시브 효율 + 0.5×공격 효율 · 리시브 효율 ' + (isN(mh.recEff) ? f1(mh.recEff) + '%' : '—') + ' / ' + (isN(ma.recEff) ? f1(ma.recEff) + '%' : '—') + ' · 공격 효율 ' + (isN(mh.atEff) ? f1(mh.atEff) + '%' : '—') + ' / ' + (isN(ma.atEff) ? f1(ma.atEff) + '%' : '—')));
+    '리시브 효율 ' + (isN(mh.recEff) ? f1(mh.recEff) + '%' : '—') + ' / ' + (isN(ma.recEff) ? f1(ma.recEff) + '%' : '—') + ' · 공격 효율 ' + (isN(mh.atEff) ? f1(mh.atEff) + '%' : '—') + ' / ' + (isN(ma.atEff) ? f1(ma.atEff) + '%' : '—') + ' 결합 모델'));
   cells.push(cell('예상 브레이크 포인트 창출률', CALC, sh + ' ' + (isN(bpH) ? f1(bpH) + '%' : '—'), (isN(bpA) ? f1(bpA) + '%' : '—') + ' ' + sa,
-    '모델: 20 + 0.35×서브 효율 + 0.35×블로킹 유효+득점률 · 서브 효율 ' + (isN(mh.srvEff) ? f1(mh.srvEff) + '%' : '—') + ' / ' + (isN(ma.srvEff) ? f1(ma.srvEff) + '%' : '—') + ' · 블킹 ' + (isN(mh.blkEff) ? f1(mh.blkEff) + '%' : '—') + ' / ' + (isN(ma.blkEff) ? f1(ma.blkEff) + '%' : '—')));
+    '서브 효율 ' + (isN(mh.srvEff) ? f1(mh.srvEff) + '%' : '—') + ' / ' + (isN(ma.srvEff) ? f1(ma.srvEff) + '%' : '—') + ' · 블로킹 유효+득점률 ' + (isN(mh.blkEff) ? f1(mh.blkEff) + '%' : '—') + ' / ' + (isN(ma.blkEff) ? f1(ma.blkEff) + '%' : '—') + ' 결합 모델'));
   cells.push(cell('순득점 페이스 (세트당)', CALC, sh + ' ' + (isN(perH) ? f1(perH) + '점' : '—'), (isN(perA) ? f1(perA) + '점' : '—') + ' ' + sa,
-    '순득점(point−총범실) ÷ ' + setsN + '세트 · ' + sh + ' ' + (isN(netH) ? netH : '—') + '점 ÷ ' + setsN + ' = ' + (isN(perH) ? f1(perH) : '—') + ' · ' + sa + ' ' + (isN(netA) ? netA : '—') + '점 ÷ ' + setsN + ' = ' + (isN(perA) ? f1(perA) : '—')));
+    '순득점(득점−총범실) ' + sh + ' ' + (isN(netH) ? netH : '—') + '점 · ' + sa + ' ' + (isN(netA) ? netA : '—') + '점 (이 경기 ' + setsN + '세트 기준)'));
   cells.push(cell('예상 득실 마진 (순득점 페이스 기반)', AIE, '세트당 ' + sg(marginSet, '점'), '경기 ' + sg(marginGame, '점'),
-    '세트당 마진 ' + sg(marginSet, '점') + ' × ' + setsN + '세트 = ' + sg(marginGame, '점') + (isN(margin5) ? ' · 5세트 환산 ' + sg(margin5, '점') : '') + ' · +면 ' + sh + ' 우위'));
+    '이 경기 마진 ' + sg(marginGame, '점') + (isN(margin5) ? ' · 5세트 환산 ' + sg(margin5, '점') : '') + ' · +면 ' + sh + ' 우위 · 순득점 페이스 기반'));
   h.push('<div class="wb-fc">' + cells.join('') + '</div>');
   var tg = v216TargetItems(g, data);
   if (tg.length) {
@@ -18746,7 +18742,7 @@ function v216AiForecastHtml(g, season, data) {
       return '<div class="wb-tac-i"><span class="no">' + (i + 1) + '</span><div><b>' + esc(it.t) + '</b> ' + esc(it.x) + '</div></div>';
     }).join('') + '</div>');
   }
-  h.push('<div class="wb-note">사이드아웃·브레이크포인트·득실 마진은 KOVO 공식 팀 합산 기록에서 계산한 추정 모델이며 공식 지표가 아닙니다(산식 병기) · 공략 타깃은 리시브 효율(시도 3+)·공격 점유율·범실률(관여 15+) 실측값 기준 자동 지목 · 국면 칩 전환·새 데이터 투입 시 즉시 재계산됩니다.</div></div>');
+  h.push('<div class="wb-note">사이드아웃·브레이크포인트·득실 마진은 KOVO 공식 팀 합산 기록에서 계산한 추정 모델이며 공식 지표가 아닙니다 · 공략 타깃은 리시브 효율(시도 3+)·공격 점유율·범실률(관여 15+) 실측값 기준 자동 지목 · 국면 칩 전환·새 데이터 투입 시 즉시 재계산됩니다.</div></div>');
   return h.join('');
 }
 
@@ -18800,7 +18796,7 @@ function v216ScanLiveStates() {
 }
 function v216SyncLiveLists(g) {
   var L = KD.live; if (!L) return;
-  function same(row) { return row && String(row.n) === String(g.n) && String(row.lc || '201') === String(g.lc || '201'); }
+  function same(row) { return row && String(row.n) === String(g.n) && String(row.lc == null ? '' : row.lc) === String(g.lc == null ? '' : g.lc); }
   ['today', 'recent'].forEach(function (k) {
     ['M', 'W'].forEach(function (gg) {
       var arr = (L[k] || {})[gg]; if (!arr) return;
@@ -18990,7 +18986,7 @@ function v216Ingest(payload) {
   }
   if (payload.players || payload.player) {
     var sc = payload.season || (KD.seasons[0] || {}).c || '';
-    var k = payload.key || (sc + '|' + (payload.lc || '201') + '|' + (payload.n || payload.gnum));
+    var k = payload.key || (sc + '|' + (payload.lc == null ? '' : payload.lc) + '|' + (payload.n || payload.gnum));
     mergeOne(k, payload.players || payload.player, payload.team);
   }
   if (payload.recent_details) {
