@@ -10,6 +10,9 @@
     live_games       오늘·진행 중 경기와 최근 종료 경기의 실시간 라인업·문자중계
                      (+ initial_lineup 초기 라인업 · subs 세트별 교체 투입 · subs_ev 문자중계 교체쌍)
     recent_details   남/녀 최근 종료 4경기의 경기 상세(양팀 엔트리·선수 세부 기록)
+    set_snaps        진행 중·방금 끝난 경기의 세트별 누적 스냅샷(set_snaps[시즌|리그|경기번호][세트] = {captured_at, exact, sets_done, lineup, players})
+                     — KOVO 는 세트별 선수 기록을 공시하지 않아, 실시간 응답(player)이 세트 종료를 지나간 직후의 누적 기록을 그대로 저장한다.
+                     앱(v2.16.1 V2161)은 1세트 = snap[1], N세트 = Δ = snap[N] − snap[N−1] 로 세트별 실측 세이버를 계산한다.
     gen·checked_at   실행 시각
 - 왜 필요한가: 안드로이드에서 단일 HTML 을 `file://` 로 열면 `Origin: null` 이 전송되어
   KOVO 공식 API 가 403 으로 막힌다. 그래서 순위·실시간 라인업·경기 상세를 여기에 실어
@@ -48,6 +51,10 @@ HEADERS = {
 }
 RECENT_N = 10
 DETAIL_N = 4          # 남/녀 각각 최근 종료 몇 경기의 상세를 싣는지
+SET_SNAP_KEYS = ['point', 'err', 'att', 'ats', 'atf', 'ate', 'oat', 'oas', 'oaf', 'oae', 'tat', 'tas', 'taf', 'tae',
+                 'mat', 'mas', 'maf', 'mae', 'bat', 'bas', 'baf', 'bae', 'sat', 'sas', 'saf', 'sae',
+                 'csat', 'csas', 'csaf', 'csae', 'st', 'ss', 'sf', 'bt', 'bs', 'blkvb', 'bf', 'blke',
+                 'dt', 'ds', 'df', 'de', 'sett', 'sets', 'setf', 'sete', 'rt', 'rs', 'rf']   # 세트 스냅샷에 담는 원시 누적 필드
 FEED_N = 600          # 화면 표시용 문자중계 최근 몇 건 — 현재 세트 전체를 보존한다
                       # (v2.12.1: 2026-27 실측 한 세트 최대 476행(86경기 2세트). 200 이면 초반 작전타임·테크니컬 타임아웃
                       #  랠리가 GitHub live_patch 에서 잘려 파일 열기/동기화 지연 때 타임아웃 집계가 틀어졌다)
@@ -663,6 +670,95 @@ def rebuild_recent_details(lp, season, games_by_gender, now, details=None):
     return hit, tried, changed
 
 
+# --------------------------------------------------- 세트별 실측 스냅샷 (set_snaps)
+def snap_player(p):
+    """세트 스냅샷용 선수 1명 — recent_details.player(normRecFromJson)와 같은 키의 원시 누적 수치만."""
+    o = {'pcode': str(p.get('pcode') or ''), 'tcode': str(p.get('tcode') or ''),
+         'pname': str(p.get('pname') or ''), 'pos': str(p.get('pos') or p.get('position') or '')}
+    sets = p.get('sets')
+    if isinstance(sets, list):
+        for i, v in enumerate(sets[:5]):
+            o['ynS%d' % (i + 1)] = v
+    for k in SET_SNAP_KEYS:
+        v = p.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            o[k] = v
+    return o
+
+
+def rebuild_set_snaps(lp, season, games_by_gender, now):
+    """진행 중·방금 끝난 경기의 세트별 누적 스냅샷(live_patch.set_snaps).
+
+    KOVO 는 세트별 선수 기록을 공시하지 않는다 — 그래서 실시간 응답(player)이 세트 종료를 지나간 직후의
+    누적 기록을 그대로 저장하고, 앱이 Δ = snap[N] − snap[N−1] 로 세트별 실측 기록을 계산한다.
+      · exact=True  : 세트 사이(cur=-1) 또는 경기 종료 직후 관측 — 다음 세트 점수가 섞이지 않은 정확한 경계
+      · exact=False : 다음 세트가 이미 시작된 뒤 관측 — 다음 세트 앞부분이 섞일 수 있음(앱이 음수 Δ 를 정합성 경고로 표시)
+      · 이미 저장한 세트는 덮어쓰지 않는다(그 시점의 누적 기록은 다시 오지 않는다).
+    """
+    store = lp.get('set_snaps')
+    if not isinstance(store, dict):
+        store = {}
+    old = json.loads(json.dumps(store))
+    now_iso = now.isoformat(timespec='seconds')
+    lgs = lp.get('live_games') or {}
+    by_n = {}
+    for games in games_by_gender.values():
+        for e in (games or []):
+            by_n[str(e.get('n'))] = e
+    for k, v in lgs.items():
+        if not isinstance(v, dict):
+            continue
+        st = v.get('state')
+        if st not in ('live', 'done'):
+            continue
+        players = v.get('players') or []
+        if not players:
+            continue                      # 종료 경기 lite 항목에는 선수 기록이 없다
+        parts = str(k).split('|')
+        sc, gnum = parts[0], parts[-1]
+        e = by_n.get(str(gnum)) or {}
+        lc = str(e.get('lc') or '201')
+        key = '%s|%s|%s' % (sc, lc, gnum)
+        sets = v.get('sets') or []
+        try:
+            cur = int(v.get('cur'))
+        except (TypeError, ValueError):
+            cur = -1
+        if st == 'live':
+            comp = cur if cur >= 0 else len(sets)
+        else:
+            comp = len(sets)
+        comp = max(0, min(5, comp))
+        if comp <= 0:
+            continue
+        gs = store.setdefault(key, {})
+        if str(comp) in gs:
+            continue
+        exact = (st == 'done') or (cur == -1)
+        gs[str(comp)] = {
+            'captured_at': now_iso,
+            'exact': bool(exact),
+            'sets_done': comp,
+            'lineup': v.get('lineup') or None,
+            'players': [snap_player(p) for p in players],
+        }
+    # 오래된 경기 정리 — 최근 종료 경기 상세(recent_details)와 진행 중 경기(live_games)의 키만 남긴다
+    keep = set((lp.get('recent_details') or {}).keys())
+    for k, v in lgs.items():
+        if not isinstance(v, dict):
+            continue
+        if v.get('players'):
+            gnum = str(k).split('|')[-1]
+            e = by_n.get(gnum) or {}
+            keep.add('%s|%s|%s' % (str(k).split('|')[0], str(e.get('lc') or '201'), gnum))
+    for k in list(store.keys()):
+        if k not in keep:
+            del store[k]
+    changed = store != old
+    lp['set_snaps'] = store
+    return sum(len(v) for v in store.values()), changed
+
+
 def main():
     check_only = '--check' in sys.argv
     now = datetime.datetime.now(KST)
@@ -684,6 +780,7 @@ def main():
     pr_m, pr_w, pr_changed = rebuild_pr(lp, season)
     lg_hit, lg_tried, lg_changed = rebuild_live_games(lp, season, games, now, details)
     rd_hit, rd_tried, rd_changed = rebuild_recent_details(lp, season, games, now, details)
+    ss_cnt, ss_changed = rebuild_set_snaps(lp, season, games, now)
     lp['gen'] = now_iso
     lp['checked_at'] = now_iso
 
@@ -695,6 +792,7 @@ def main():
     print('[auto_sync] live_games', lg_hit, '/', lg_tried, '| changed:', lg_changed,
           '| details', len(details), '/', det_tried)
     print('[auto_sync] recent_details', rd_hit, '/', rd_tried, '| changed:', rd_changed)
+    print('[auto_sync] set_snaps', ss_cnt, 'sets | changed:', ss_changed)
     print('[auto_sync] today M/W:', len(lp['live']['today'].get('M') or []),
           len(lp['live']['today'].get('W') or []))
     if lp['live']['recent'].get('M'):

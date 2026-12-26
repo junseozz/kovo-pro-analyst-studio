@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- KOVO PRO ANALYST STUDIO v2.16.1 · 세트별 실측 스냅샷(Δ) 세이버 저장·전환(전체·1~5세트 버튼 · 앱 2.5초 실시간 폴링이 세트 전환/종료를 감지해 KOVO 공식 24명 누적 원시 기록을 localStorage 저장 · live_patch.json set_snaps[시즌|리그|경기번호][세트] 서버 자동 동기화 저장분 자동 병합 · Δ = snap[N]−snap[N−1], 음수 보정 없이 정합성 경고 · 스냅샷 없는 세트는 'N세트 스탯 미공시 · 누적 기준' 배지 + ynS 세트 공식 라인업 전환 · 2D 코트 배지·선수 상세·엔트리 세이버 줄·다음 공격 예상 확률 동시 전환) — v2.16.0 위에 최소 diff로 추가(기존 기능 전부 유지) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.0 · 포지션별·국면별 세이버 지표 고도화(국면 칩 5종 · 2D 코트 노드 세이버 배지 · 상단 KPI 국면/포지션 순서+강조 · 포지션 맞춤 세이버 카드+산식+공격 유형 세부 · 팀 계산 세이버 24명 합산 · AI 국면 판단·기대승률 멀티모델 4종(효율 로지스틱·피타고리안·코트 6인 밸런스·국면 가중)·AI 예측 지표 확장(사이드아웃·브레이크포인트·득실 마진·공략 타깃) · 계산 배지 · LIVE 즉시 재계산 훅 v2160OnLiveData · 경기 종료 확정(FINAL) 전 화면 동기화 훅) — v2.15.0 워크벤치 위에 최소 diff로 추가(기존 기능 전부 유지) -->
 <!-- KOVO PRO ANALYST STUDIO v2.15.0 · 패드·모바일 전력분석원 워크벤치(LIVE·경기 결과 리캡 모달: 패드 3단 그리드 = 2D 코트 양팀 6명 전원+프로필 사진 / 선택 선수 상세 카드 / 양팀 엔트리, 모바일 4탭 = 2D 코트 · 엔트리 · 선수 분석 · 지표·리캡(예측), 모바일 활성 탭 1개만 표시) + AI 실측 기반 예측 5종(팀 승률 로지스틱·요인 분해 / 다음 공격 루트 Top3·기대 성공률 / 선수별 기대 득점 페이스 Δ / 클러치 20점+·듀스 득점 확률 / 전술 어드바이저 3) + 경기 결과 리캡 확장(세트별 비교·팀 박스 비교·포지션별 베스트&갭·엔트리 전원→선수 분석) + v2.14.2 기능 전부 유지 · 배구 5종 UI 개선(전력분석 확장: 1줄 필 세그먼트 세터분배·블로킹콜·클러치 → 세터 분배 보드 · 블로킹 콜 보드 BACK 1~4×A/B(방향 좌표 미공시·루트 비중 기준 명시) · 24-24 클러치 보드(문자중계 랠리 로그 실측 역산) / 선수 분석 모달: .badges 아래 세그먼트 [기본·추이 | 포지션 비교 | 훈련 과제] → 포지션 5역할 벤치마크(리그 동포지션 가중 평균 비교) · 훈련 과제 보드(최근 3시즌 추이 + 갭 기반 규칙 처방 3개, 수행 로그 미공시 명시)) + 경기 중계(라이브)·종료 후(리캡) UI 개편 v2(상단 컴팩트 통합 바 · 공격 루트 분배 · 최근 12랠리/점수차 숫자 그래프(Y축 눈금·0 기준 점선·X축 랠리 번호·변곡점 라벨) · AI 전술 브리핑(영상 분석 아님) · 2D 코트 로테이션(P1~P6 역산) + 블로킹 콜 BACK 1~4 · 경기 중 선수 클릭 → 금일 실시간 선수 분석 시트(오버레이 최상단) · 금일 출전 선수 실시간 비교(주공격수/OH/MB/S/L) · 종료 후 컴팩트 스코어카드 + 팀 핵심 효율 6종 · 세트별 승부처 모멘텀 리캡 · 양팀 포지션별 베스트 퍼포머/팀 갭 카드 · 랠리 로그 없는 경기 미공시 폴백) · v2.12.1의 실시간 타임아웃·테크니컬 타임아웃·비디오판독 배너·상태 줄·점수 정정·멈춤 방지 로직 전부 유지 · 외부 중계 링크/바 미포함 -->
 <html lang="ko">
@@ -14529,6 +14530,8 @@ function applyLivePatchBody(body) {
   var changed = false;
   if (body.gen) KD.gen = body.gen;
   if (body.rally) { KD.rally = body.rally; changed = true; }   /* v2.12.0: 문자중계 서브권 랠리 로그(실측) */
+  /* v2.16.1: 서버 자동 동기화가 저장한 세트별 스냅샷(set_snaps) — 기기 localStorage 스냅샷과 병합 */
+  if (body.set_snaps) { KD.setSnaps = body.set_snaps; try { if (typeof V2161 !== 'undefined' && V2161 && typeof v2161MergeServer === 'function') { if (v2161MergeServer(body.set_snaps)) changed = true; } } catch (eSN) { } }
   if (body.live) {
     /* today/upcoming/recent 행에는 시즌 코드(sn)가 없다. 그대로 두면 실시간 키가
        '|57' 이 되어 KD.LIVE['023|57'] 과 이어지지 않는다. */
@@ -16904,6 +16907,7 @@ function wbDataOf(g, season) {
   var d = null;
   try { d = gameTeamsData(season, g); } catch (e) { d = null; }
   if (!d) d = { players: [], h: null, a: null, src: 'none' };
+  try { d = v2161View(g, season, d) || d; } catch (eV) { }
   return d;
 }
 function wbTeamSide(data, g, side) {
@@ -17075,11 +17079,9 @@ function wbCourtHtml(g, season, data) {
   var cl = wbCourtLineup(g, season, data);
   var ps = (data && data.players) || [];
   var h = ['<div class="wb-block wb-root"><div class="wb-sh"><span class="l">2D 코트 · 양팀 6명</span><span class="r">' +
-    (ph === 'live' ? ('실시간 ' + (cl.setNo || 1) + '세트 · 로테이션 역산') : (cl.setNo ? (cl.setNo + '세트 스타팅 · KOVO 공식') : 'KOVO 공식')) + '</span></div>'];
-  if (ph === 'done' && cl.setTabs.length > 1) {
-    h.push('<div class="wb-setbtns">' + cl.setTabs.map(function (n) {
-      return '<button type="button" data-wb-set="' + n + '" class="' + (n === cl.setNo ? 'on' : '') + '">' + n + '세트</button>';
-    }).join('') + '</div>');
+    (ph === 'live' ? (cl.src === 'official' ? (cl.setNo + '세트 스타팅 · KOVO 공식') : ('실시간 ' + (cl.setNo || 1) + '세트 · 로테이션 역산')) : (cl.setNo ? (cl.setNo + '세트 스타팅 · KOVO 공식') : 'KOVO 공식')) + v2161BadgeHtml(g, season) + '</span></div>'];
+  if (v2161ShowSetBar(g, season, ph, cl)) {
+    h.push('<div class="wb-setbtns" id="wb-setbtns">' + v2161SetButtonsHtml(g, season, cl) + '</div>');
   }
   if (!cl.lu) {
     h.push('<div class="hint">KOVO 공식 라인업이 공시되지 않아 2D 코트를 표시할 수 없습니다(미공시). 라인업이 공시되면 자동으로 배치됩니다.</div></div>');
@@ -17315,7 +17317,7 @@ function wbPlayerHtml(g, season, data) {
   var gender = gameGender(g);
   var img = (rec && photoByRec(rec)) || (pc ? photoPcode(pc, tc, nm) : '');
   var h = ['<div class="wb-block wb-root" id="wb-player-card">'];
-  h.push('<div class="wb-sh"><span class="l">선수 상세 분석</span><span class="r">엔트리 클릭 → 전환</span></div>');
+  h.push('<div class="wb-sh"><span class="l">선수 상세 분석</span><span class="r">' + v2161BadgeHtml(g, season) + '엔트리 클릭 → 전환</span></div>');
   h.push('<div class="wb-ph-top">' + photoTag(img, nm, 'wb-ph-big') +
     '<div class="wb-pinfo"><div class="wb-pname">' + esc(nm) + ((no !== '' && no != null) ? '<span class="no">#' + num(no) + '</span>' : '') + '</div>' +
     '<div class="wb-pmeta">' + esc(teamName(tc) || p.tn || '—') + ' · ' + esc(posKo(pos)) + (hgt ? ' · ' + num(hgt) + 'cm' : '') + (age != null ? ' · ' + age + '세(한국나이)' : '') + '</div>' +
@@ -17383,7 +17385,7 @@ function wbPlayerHtml(g, season, data) {
 function wbEntryHtml(g, season, data) {
   var ps = ((data && data.players) || []).filter(function (p) { return p && p.pname; });
   var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
-  var h = ['<div class="wb-block wb-root"><div class="wb-sh"><span class="l">양팀 엔트리</span><span class="r">KOVO 공식 · ' + ps.length + '명</span></div>'];
+  var h = ['<div class="wb-block wb-root"><div class="wb-sh"><span class="l">양팀 엔트리</span><span class="r">' + v2161BadgeHtml(g, season) + 'KOVO 공식 · ' + ps.length + '명</span></div>'];
   if (!ps.length) { h.push('<div class="hint">KOVO 공식 경기 엔트리(player)가 공시되지 않았습니다(미공시).</div></div>'); return h.join(''); }
   var team = V215.team === 'a' ? 'a' : 'h';
   var tc = team === 'h' ? String(g.h) : String(g.a);
@@ -17922,11 +17924,18 @@ function wbPosFilter(pf) {
   wbApplyTabs();
 }
 function wbSetSel(n) {
-  V215.setSel = Number(n) || 0;
+  var v = Number(n) || 0;
+  V215.setSel = v;
+  V2161.setSel = v;
+  V2161.rev++;
   if (!GM.g) return;
-  var data = wbDataOf(GM.g, GM.season);
-  wbSet('wb-court', wbCourtHtml(GM.g, GM.season, data));
-  wbSet('wb-extra', wbCourtExtraHtml(GM.g, GM.season, data));
+  var g = GM.g, season = GM.season, data = wbDataOf(g, season);
+  wbSet('wb-sit', v216SitHtml(g, season));
+  wbSet('wb-court', wbCourtHtml(g, season, data));
+  wbSet('wb-extra', wbCourtExtraHtml(g, season, data));
+  wbSet('wb-player', wbPlayerHtml(g, season, data));
+  wbSet('wb-entry', wbEntryHtml(g, season, data));
+  wbSet('wb-metrics', wbMetricsHtml(g, season, data));
   wbApplyTabs();
 }
 function wbMetricsHtml(g, season, data) {
@@ -17954,6 +17963,8 @@ function wbShellHtml(g, season) {
 }
 function wbRenderSections(g, season, data) {
   v215Reset(g, season);
+  if ((V2161.setSel || 0) !== (V215.setSel || 0)) V2161.setSel = V215.setSel || 0;
+  try { data = v2161View(g, season, data) || data; } catch (eV) { }
   var ph = phaseOf(g);
   if (!V215.sel) V215.sel = wbDefaultSel(g, data);
   wbSet('wb-top', wbTopHtml(g, season));
@@ -18414,7 +18425,7 @@ function v216SitHtml(g, season) {
   }).join('');
   return '<div class="wb-sitbar wb-root" id="wb-sitbar">' +
     '<div class="wb-sitchips">' + chips + '</div>' +
-    '<div class="wb-sitmeta"><span class="wb-sitctx">' + esc(v216CtxLine(g)) + '</span><span class="wb-lsync" id="wb-sync">' + esc(v216SyncText()) + '</span></div>' +
+    '<div class="wb-sitmeta"><span class="wb-sitctx">' + esc(v216CtxLine(g)) + '</span>' + v2161BadgeHtml(g, season) + '<span class="wb-lsync" id="wb-sync">' + esc(v216SyncText()) + '</span></div>' +
     '<div class="wb-sitdesc"><em class="wb-calc">계산</em><b>' + esc(sd[1]) + '</b> — ' + esc(sd[2]) + ' · 칩 전환 → 코트·엔트리·상세·AI 즉시 갱신</div>' +
     '</div>';
 }
@@ -18422,7 +18433,7 @@ function v216Sit(k) {
   if (!k) k = 'all';
   V216.sit = k;
   if (!GM.g) return;
-  var g = GM.g, season = GM.season, data = gameTeamsData(season, g);
+  var g = GM.g, season = GM.season, data = wbDataOf(g, season);
   V216.rev++;
   V216.liveAt = V216.liveAt || '';
   wbSet('wb-sit', v216SitHtml(g, season));
@@ -18829,7 +18840,7 @@ function v216NextAtkHtml(g, season, data) {
   var m = null; try { m = v216NextAtkModel(g, season, data); } catch (e) { m = null; }
   var hn = g.hc || teamName(g.h), an = g.ac || teamName(g.a);
   var sd = v216SitDef(V216.sit);
-  var h = ['<div class="wb-block wb-root" id="wb-atkprob"><div class="wb-sh"><span class="l">다음 공격 예상 확률 · 양팀</span><span class="r"><em class="wb-calc">계산</em> ' + esc(sd[1]) + ' · 코트 6인 중 OP·OH·MB</span></div>'];
+  var h = ['<div class="wb-block wb-root" id="wb-atkprob"><div class="wb-sh"><span class="l">다음 공격 예상 확률 · 양팀</span><span class="r">' + v2161BadgeHtml(g, season) + '<em class="wb-calc">계산</em> ' + esc(sd[1]) + ' · 코트 6인 중 OP·OH·MB</span></div>'];
   if (!m || (!m.h.length && !m.a.length)) {
     h.push('<div class="hint">라인업 또는 공격 기록이 공시되지 않아 다음 공격 예상 확률을 계산할 수 없습니다(미공시).</div></div>');
     return h.join('');
@@ -19116,6 +19127,8 @@ function v216Ingest(payload) {
 }
 function v2160OnLiveData(payload, alreadyApplied) {
   if (!alreadyApplied) { try { v216Ingest(payload); } catch (e0) { } }
+  try { if (payload && payload.set_snaps) v2161MergeServer(payload.set_snaps); } catch (eS) { }
+  try { v2161ObserveAll(); } catch (eO) { }
   WB_CACHE = {};
   V216.rev++;
   V216.liveAt = nowHMS();
@@ -19163,6 +19176,324 @@ window.v2160FinalizeGame = function (season, g) { return v216FinalizeGame(season
     try { return v216ApplyStdOverlay(sc || S.season, g || S.gender, rows); } catch (e) { return rows; }
   };
 })();
+
+/* ================= v2.16.1 · 세트별 실측 스냅샷(Δ) 세이버 저장·전환 ================= */
+/* KOVO는 경기 종료 후 선수 누적 기록만 공시한다 — 세트별 기록은 공시하지 않는다.
+   그래서 세트가 끝나는 순간의 KOVO 공식 선수 누적 기록(24명)을 실측 그대로 저장하고,
+   1세트 기록 = snap[1] 그대로 · N세트(2~5) = Δ = snap[N] − snap[N−1] 로 계산한다(음수 보정 없음 — 음수가 나오면 정합성 경고 표기).
+   · 저장 경로 ① 이 기기 localStorage(2.5초 폴링이 세트 전환/종료를 감지) ② live_patch.json set_snaps[gameKey][setNo]
+     (서버 자동 동기화가 저장한 세트별 스냅샷 — gameKey = 시즌|리그|경기번호, 예 '023|201|95'). 둘 다 있으면 이 기기 실시간 캡처 우선.
+   · 스냅샷이 없는 세트는 지어내지 않는다: 'N세트 스탯 미공시 · 누적 기준' 배지 + 경기 누적 스탯 유지(2D 코트 선발 6명은 ynS 세트 라인업 전환).
+   · 스냅샷 플레이어 배열은 live_patch.recent_details[gameKey].payload.player(normRecFromJson)와 같은 모양의 부분집합(원시 누적 필드만). */
+var V2161 = { setSel: 0, setSnaps: {}, obs: {}, rev: 0, boot: false, KEY: 'kovo_set_snaps_v1', MAXG: 6 };
+var V2161_FIELDS = ['point', 'err', 'att', 'ats', 'atf', 'ate', 'oat', 'oas', 'oaf', 'oae', 'tat', 'tas', 'taf', 'tae', 'mat', 'mas', 'maf', 'mae',
+  'bat', 'bas', 'baf', 'bae', 'sat', 'sas', 'saf', 'sae', 'csat', 'csas', 'csaf', 'csae', 'st', 'ss', 'sf', 'bt', 'bs', 'blkvb', 'bf', 'blke',
+  'dt', 'ds', 'df', 'de', 'sett', 'sets', 'setf', 'sete', 'rt', 'rs', 'rf'];
+
+function v2161Iso(ms) {
+  try {
+    var d = new Date(ms + 9 * 3600000);
+    function p2(x) { return (x < 10 ? '0' : '') + x; }
+    return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ':' + p2(d.getUTCSeconds()) + '+09:00';
+  } catch (e) { return ''; }
+}
+function v2161TimeMs(x) {
+  if (typeof x === 'number' && isFinite(x)) return x;
+  if (x && typeof x === 'string') { var t = Date.parse(x); return isFinite(t) ? t : 0; }
+  return 0;
+}
+function v2161KeyOf(r) { return String((r && r.pcode) || '') || (String((r && r.tcode) || '') + '|' + String((r && r.pname) || '')); }
+function v2161Trim(players) {
+  var out = [];
+  (players || []).forEach(function (p) {
+    if (!p || !p.pname) return;
+    var o = { pcode: String(p.pcode || ''), tcode: String(p.tcode || ''), pname: String(p.pname || ''), pos: String(p.pos || p.position || '') };
+    V2161_FIELDS.forEach(function (k) { if (p[k] != null && isFinite(+p[k])) o[k] = +p[k]; });
+    out.push(o);
+  });
+  return out;
+}
+function v2161AtOf(sn) { return sn ? (sn.at || v2161TimeMs(sn.captured_at) || 0) : 0; }
+function v2161MaxAt(gameKey) {
+  var gs = V2161.setSnaps[gameKey] || {}, m = 0;
+  Object.keys(gs).forEach(function (k) { var t = v2161AtOf(gs[k]); if (t > m) m = t; });
+  return m;
+}
+function v2161Save() {
+  try {
+    var keys = Object.keys(V2161.setSnaps);
+    keys.sort(function (a, b) { return v2161MaxAt(b) - v2161MaxAt(a); });
+    keys.slice(V2161.MAXG).forEach(function (k) { delete V2161.setSnaps[k]; });
+    localStorage.setItem(V2161.KEY, JSON.stringify(V2161.setSnaps));
+  } catch (e) { }
+}
+function v2161MergeStore(store, src) {
+  var n = 0;
+  if (!store || typeof store !== 'object') return 0;
+  Object.keys(store).forEach(function (gk) {
+    var gs = store[gk]; if (!gs || typeof gs !== 'object') return;
+    Object.keys(gs).forEach(function (sk) {
+      var sn = Number(sk); if (!(sn >= 1 && sn <= 5)) return;
+      var e = gs[sk]; if (!e || !e.players || !e.players.length) return;
+      var cur = V2161.setSnaps[gk] && V2161.setSnaps[gk][String(sn)];
+      var t = v2161AtOf(e) || Date.now();
+      var s = e.src || src || 'local';
+      if (cur) {
+        if (cur.src === 'local' && s !== 'local') return;          /* 이 기기 실시간 캡처 우선 */
+        if (cur.src === s && v2161AtOf(cur) > t) return;
+      }
+      if (!V2161.setSnaps[gk]) V2161.setSnaps[gk] = {};
+      V2161.setSnaps[gk][String(sn)] = { at: t, at_iso: e.at_iso || e.captured_at || v2161Iso(t), src: s, exact: e.exact !== false,
+        sets_done: e.sets_done || sn, lineup: e.lineup || null, players: v2161Trim(e.players) };
+      n++;
+    });
+  });
+  if (n) V2161.rev++;
+  return n;
+}
+/* 서버(live_patch.json) set_snaps 병합 — { gameKey: { "1": { captured_at, exact, sets_done, lineup, players }, ... } } */
+function v2161MergeServer(ss) {
+  var n = 0;
+  if (!ss || typeof ss !== 'object') return 0;
+  Object.keys(ss).forEach(function (gk) {
+    var gs = ss[gk]; if (!gs || typeof gs !== 'object') return;
+    Object.keys(gs).forEach(function (sk) {
+      var sn = Number(sk); if (!(sn >= 1 && sn <= 5)) return;
+      var e = gs[sk]; if (!e || !e.players || !e.players.length) return;
+      var cur = V2161.setSnaps[gk] && V2161.setSnaps[gk][String(sn)];
+      if (cur && cur.src === 'local') return;                      /* 이 기기 실시간 캡처 우선 */
+      var t = v2161TimeMs(e.captured_at) || Date.now();
+      if (cur && v2161AtOf(cur) > t) return;
+      if (!V2161.setSnaps[gk]) V2161.setSnaps[gk] = {};
+      V2161.setSnaps[gk][String(sn)] = { at: t, at_iso: e.captured_at || v2161Iso(t), src: 'server', exact: e.exact !== false,
+        sets_done: e.sets_done || sn, lineup: e.lineup || null, players: v2161Trim(e.players) };
+      n++;
+    });
+  });
+  if (n) { V2161.rev++; try { v2161Save(); } catch (e) { } }
+  return n;
+}
+function v2161Load() {
+  if (V2161.boot) return;
+  V2161.boot = true;
+  try {
+    var raw = localStorage.getItem(V2161.KEY);
+    if (raw) { var o = JSON.parse(raw); if (o && typeof o === 'object') v2161MergeStore(o, 'local'); }
+  } catch (e) { }
+  try { if (KD && KD.setSnaps) v2161MergeServer(KD.setSnaps); } catch (e1) { }
+}
+/* 공개 API: V2161.recordSetSnapshot(gameKey, setNo, playersArray) */
+V2161.recordSetSnapshot = function (gameKey, setNo, players, opts) {
+  try {
+    gameKey = String(gameKey || ''); setNo = Number(setNo) || 0;
+    if (!gameKey || !(setNo >= 1 && setNo <= 5)) return false;
+    var pl = v2161Trim(players || []);
+    if (!pl.length) return false;
+    opts = opts || {};
+    var cur = V2161.setSnaps[gameKey] && V2161.setSnaps[gameKey][String(setNo)];
+    if (cur && cur.src === 'local' && !opts.force) return false;  /* 같은 세트는 1회만 저장 */
+    var t = opts.at || Date.now();
+    if (!V2161.setSnaps[gameKey]) V2161.setSnaps[gameKey] = {};
+    V2161.setSnaps[gameKey][String(setNo)] = { at: t, at_iso: v2161Iso(t), src: 'local', exact: opts.exact !== false,
+      sets_done: setNo, lineup: opts.lineup || null, players: pl };
+    V2161.rev++;
+    v2161Save();
+    return true;
+  } catch (e) { return false; }
+};
+function v2161SnapGet(gameKey, setNo) {
+  var gs = V2161.setSnaps[gameKey]; if (!gs) return null;
+  var e = gs[String(setNo)]; if (!e || !e.players) return null;
+  return e;
+}
+function v2161SnapSets(gameKey) {
+  var gs = V2161.setSnaps[gameKey] || {}, out = [];
+  Object.keys(gs).forEach(function (k) { var n = Number(k); if (n >= 1 && n <= 5 && gs[k] && gs[k].players) out.push(n); });
+  return out.sort(function (a, b) { return a - b; });
+}
+function v2161SnapLineup(gameKey, setNo) {
+  var e = v2161SnapGet(gameKey, setNo);
+  if (!e || !e.lineup) return null;
+  var lu = e.lineup, ok = false;
+  for (var i = 1; i <= 6; i++) if (lu['hp' + i] || lu['ap' + i]) ok = true;
+  return ok ? lu : null;
+}
+/* Δ = snap[N] − snap[N−1] (1세트는 snap[1] 그대로). 직전 세트 스냅샷이 없으면 null(미공시 처리) */
+function v2161DeltaFor(gameKey, setNo) {
+  setNo = Number(setNo) || 0;
+  if (!(setNo >= 1 && setNo <= 5)) return null;
+  var cur = v2161SnapGet(gameKey, setNo);
+  if (!cur) return null;
+  var prev = setNo > 1 ? v2161SnapGet(gameKey, setNo - 1) : null;
+  if (setNo > 1 && !prev) return null;
+  var byC = {}, byP = {}, order = [], seen = {};
+  (cur.players || []).forEach(function (p) { var k = v2161KeyOf(p); byC[k] = p; if (!seen[k]) { seen[k] = 1; order.push(k); } });
+  (prev ? prev.players : []).forEach(function (p) { var k = v2161KeyOf(p); byP[k] = p; if (!seen[k]) { seen[k] = 1; order.push(k); } });
+  var out = [], neg = [];
+  order.forEach(function (k) {
+    var c = byC[k] || {}, pr = byP[k] || {};
+    var r = { pcode: String(c.pcode || pr.pcode || ''), tcode: String(c.tcode || pr.tcode || ''), pname: String(c.pname || pr.pname || '') };
+    V2161_FIELDS.forEach(function (f) {
+      var a = isFinite(+c[f]) ? +c[f] : 0, b = isFinite(+pr[f]) ? +pr[f] : 0;
+      var v = a - b;
+      r[f] = v;
+      if (v < 0) neg.push({ p: r.pname, k: f, v: v });
+    });
+    out.push(r);
+  });
+  var warn = [];
+  if (neg.length) warn.push('음수 Δ ' + neg.length + '건 (' + neg.slice(0, 3).map(function (x) { return x.p + ' ' + x.k + ' ' + x.v; }).join(', ') + (neg.length > 3 ? ' …' : '') + ')');
+  if (prev && v2161AtOf(prev) && v2161AtOf(cur) && v2161AtOf(cur) < v2161AtOf(prev)) warn.push('스냅샷 시각 역전');
+  return { setNo: setNo, players: out, neg: neg, warn: warn, at: v2161AtOf(cur), at_iso: cur.at_iso || v2161Iso(v2161AtOf(cur)),
+    prevAt: prev ? v2161AtOf(prev) : 0, prevAtIso: prev ? (prev.at_iso || v2161Iso(v2161AtOf(prev))) : '',
+    src: cur.src || 'local', srcPrev: prev ? (prev.src || 'local') : '' };
+}
+/* 선택한 세트의 Δ 실측 기록을 워크벤치 데이터로 전환 (스냅샷 없으면 원본 누적 그대로) */
+function v2161View(g, season, data) {
+  if (!g || !data) return data;
+  var sel = V2161.setSel || 0;
+  if (!sel) return data;
+  var key = v216GameKey(g, season);
+  var d = null; try { d = v2161DeltaFor(key, sel); } catch (e) { d = null; }
+  if (!d) return data;
+  var dm = {}; d.players.forEach(function (p) { dm[v2161KeyOf(p)] = p; });
+  var list = [];
+  (data.players || []).forEach(function (p) {
+    if (!p || !p.pname) return;
+    var k = v2161KeyOf(p), dv = dm[k];
+    var r = {};
+    for (var kk in p) if (Object.prototype.hasOwnProperty.call(p, kk)) r[kk] = p[kk];
+    V2161_FIELDS.forEach(function (f) { r[f] = (dv && isFinite(+dv[f])) ? +dv[f] : 0; });
+    list.push(r);
+    delete dm[k];
+  });
+  Object.keys(dm).forEach(function (k) {
+    var dv = dm[k]; if (!dv || !dv.pname) return;
+    var r = { src: 'set', pcode: dv.pcode, tcode: dv.tcode, pname: dv.pname, pos: '', bnum: '', cap: '0', sets: [] };
+    V2161_FIELDS.forEach(function (f) { r[f] = isFinite(+dv[f]) ? +dv[f] : 0; });
+    list.push(r);
+  });
+  return { h: teamSumFromPlayers(list, g.h), a: teamSumFromPlayers(list, g.a), players: list, src: data.src, setView: sel };
+}
+/* 상단 세트 배지 — 'N세트 실측' / 'N세트 스탯 미공시 · 누적 기준' (+ 음수 Δ 정합성 경고) */
+function v2161BadgeInfo(g, season) {
+  var sel = V2161.setSel || 0;
+  if (!sel || !g) return null;
+  var key = v216GameKey(g, season);
+  var d = null; try { d = v2161DeltaFor(key, sel); } catch (e) { d = null; }
+  if (d) {
+    var srcTxt = d.src === 'server' ? '서버 자동 동기화 저장분' : '이 기기 실시간 캡처';
+    var tip = sel + '세트 실측 Δ' + (sel > 1 ? ' = ' + sel + '세트 스냅샷 − ' + (sel - 1) + '세트 스냅샷' : ' = 1세트 스냅샷') +
+      ' · ' + srcTxt + ' · 캡처 ' + String(d.at_iso || '').replace('T', ' ').slice(0, 19) +
+      (d.warn.length ? ' · 정합성 경고: ' + d.warn.join(' / ') : '');
+    return { ok: true, sel: sel, text: sel + '세트 실측', cls: d.warn.length ? 'live warn' : 'live', tip: tip, warn: d.warn };
+  }
+  return { ok: false, sel: sel, text: sel + '세트 스탯 미공시 · 누적 기준', cls: 'miss',
+    tip: 'KOVO가 세트별 선수 기록을 공시하지 않아 이 세트의 실측 스냅샷이 없습니다 — 스탯은 경기 누적 기준, 2D 코트 선발은 ' + sel + '세트 공식 라인업(ynS)' };
+}
+function v2161BadgeHtml(g, season) {
+  var b = null; try { b = v2161BadgeInfo(g, season); } catch (e) { b = null; }
+  if (!b) return '';
+  return '<span class="wb-setbadge ' + b.cls + ' inline" title="' + esc(b.tip) + '">' + esc(b.text) + (b.warn && b.warn.length ? '<em class="wb-setwarn">정합성 경고</em>' : '') + '</span>';
+}
+function v2161ShowSetBar(g, season, ph, cl) {
+  var key = v216GameKey(g, season);
+  var sn = v2161SnapSets(key).length;
+  if (ph === 'done') return !!(cl && cl.setTabs && cl.setTabs.length > 1) || sn > 0;
+  if (ph === 'live') return sn > 0 || !!(cl && cl.setTabs && cl.setTabs.length > 1);
+  return false;
+}
+function v2161SetButtonsHtml(g, season, cl) {
+  var sel = V2161.setSel || 0;
+  var tabs = (cl && cl.setTabs) || [];
+  var h = ['<button type="button" data-wb-set="0" class="' + (sel === 0 ? 'on' : '') + '">전체</button>'];
+  tabs.forEach(function (n) {
+    h.push('<button type="button" data-wb-set="' + n + '" class="' + (sel === n ? 'on' : '') + '">' + n + '세트</button>');
+  });
+  h.push(v2161BadgeHtml(g, season));
+  return h.join('');
+}
+
+/* ---------- 실시간 세트 전환/종료 감지 → 스냅샷 저장 ---------- */
+function v2161CompletedSets(L) {
+  if (!L) return 0;
+  var sets = L.sets || [];
+  if (L.state === 'done') return Math.min(5, sets.length);
+  if (L.state !== 'live') return 0;
+  if (L.cur >= 0) return Math.min(5, L.cur);
+  return Math.min(5, sets.length);
+}
+function v2161ObserveLive(g, season, L) {
+  try {
+    if (!g || !L || !(L.players && L.players.length)) return 0;
+    season = season || g.sn || GM.season || S.season;
+    var key = v216GameKey(g, season);
+    var comp = v2161CompletedSets(L);
+    var curNo = (L.state === 'live' && L.cur >= 0) ? (L.cur + 1) : 0;
+    var st = V2161.obs[key] || (V2161.obs[key] = { comp: 0, seen: {} });
+    if (curNo > 0) st.seen[curNo] = 1;
+    var rec = 0;
+    if (comp >= 1 && comp <= 5 && comp > st.comp) {
+      var boundary = (L.state === 'done' || L.cur === -1);   /* 세트 종료 직후 경계(다음 세트 점수 없음) = 정확 캡처 */
+      if ((st.seen[comp] || boundary) && !v2161SnapGet(key, comp)) {
+        if (V2161.recordSetSnapshot(key, comp, L.players, { exact: boundary, lineup: L.lineup || null })) rec++;
+      }
+    }
+    if (comp > st.comp) st.comp = comp;
+    return rec;
+  } catch (e) { return 0; }
+}
+function v2161ObserveAll() {
+  try {
+    var games = (typeof v216AllGames === 'function') ? v216AllGames() : [];
+    var byKey = {};
+    games.forEach(function (x) { if (x && x.g) byKey[String(x.sc) + '|' + String(x.g.n)] = x; });
+    Object.keys(KD.LIVE || {}).forEach(function (lk) {
+      var L = KD.LIVE[lk];
+      if (!L || !L.players || !L.players.length) return;
+      var x = byKey[String(lk)] || null;
+      if (!x) {
+        var parts = String(lk).split('|'), n = parts[parts.length - 1];
+        for (var i = 0; i < games.length; i++) { if (String(games[i].g.n) === n && String(games[i].sc) === String(parts[0])) { x = games[i]; break; } }
+      }
+      if (x) v2161ObserveLive(x.g, x.sc, L);
+    });
+  } catch (e) { }
+}
+
+/* ---------- 기존 워크벤치 연결 (최소 diff: 함수 래핑) ---------- */
+(function () {
+  /* 2D 코트 라인업: 세트 선택 시 그 세트 공식 라인업(ynS, 없으면 스냅샷 당시 라인업)으로 전환 + 세트 버튼 목록에 스냅샷 세트 합침 */
+  var _wcl = wbCourtLineup;
+  wbCourtLineup = function (g, season, data) {
+    var res = _wcl(g, season, data);
+    if (!res || !g) return res;
+    var key = v216GameKey(g, season);
+    var tab = {};
+    (res.setTabs || []).forEach(function (n) { tab[Number(n)] = 1; });
+    v2161SnapSets(key).forEach(function (n) { tab[n] = 1; });
+    res.setTabs = Object.keys(tab).map(Number).sort(function (a, b) { return a - b; });
+    var sel = V2161.setSel || 0;
+    if (sel > 0) {
+      var sm = null; try { sm = lineupsBySet(data, g); } catch (e) { sm = null; }
+      var lu = (sm && sm[sel]) ? sm[sel] : v2161SnapLineup(key, sel);
+      if (lu) {
+        var ph = phaseOf(g);
+        if (ph === 'live') { res.lu = lu; res.setNo = sel; res.src = 'official'; res.rot = null; }
+        else if (ph === 'done' && res.setNo !== sel) { res.lu = lu; res.setNo = sel; res.src = 'official'; }
+        if (res.lu) { res.hLib = [res.lu.hp7, res.lu.hp8].filter(Boolean); res.aLib = [res.lu.ap7, res.lu.ap8].filter(Boolean); }
+      }
+    }
+    return res;
+  };
+  /* 2.5초 실시간 폴링 경로: applyLiveToGame 훅에서 세트 종료를 감지해 스냅샷 저장(재렌더 전에 기록) */
+  var _applyLiveToGame = applyLiveToGame;
+  applyLiveToGame = function (g, L) {
+    try { v2161ObserveLive(g, g && (g.sn || GM.season || S.season), L); } catch (e) { }
+    return _applyLiveToGame(g, L);
+  };
+})();
+v2161Load();
 
 /* 진단용 훅 (자체 점검·검증에서 내부 상태를 읽기 위함, 읽기 전용) */
 window.KOVO_DEBUG = {
@@ -19239,7 +19570,12 @@ window.KOVO_DEBUG = {
   v216AiForecastHtml: v216AiForecastHtml, v216ScanLiveStates: v216ScanLiveStates, v216FinalizeGame: v216FinalizeGame,
   v2160OnLiveData: v2160OnLiveData, v216CtxFor: v216CtxFor, v216TmMetrics: v216TmMetrics, v216PythModel: v216PythModel,
   v216CourtBalance: v216CourtBalance, v216SitWeighted: v216SitWeighted, v216TargetItems: v216TargetItems,
-  v216NextAtkModel: v216NextAtkModel, v216NextAtkHtml: v216NextAtkHtml
+  v216NextAtkModel: v216NextAtkModel, v216NextAtkHtml: v216NextAtkHtml,
+  /* v2.16.1 점검용 */
+  V2161: V2161, v2161View: v2161View, v2161DeltaFor: v2161DeltaFor, v2161SnapGet: v2161SnapGet, v2161SnapSets: v2161SnapSets,
+  v2161RecordSnapshot: V2161.recordSetSnapshot, v2161MergeServer: v2161MergeServer, v2161BadgeInfo: v2161BadgeInfo,
+  v2161BadgeHtml: v2161BadgeHtml, v2161ObserveLive: v2161ObserveLive, v2161ObserveAll: v2161ObserveAll,
+  v2161Load: v2161Load, v2161Save: v2161Save, v2161SetButtonsHtml: v2161SetButtonsHtml, v2161ShowSetBar: v2161ShowSetBar
 };
 
 })();
@@ -19599,6 +19935,17 @@ window.KOVO_DEBUG = {
 .wb-aprow .bt i{display:block;height:100%;border-radius:2px;background:var(--primary)}
 .wb-apcol:last-child .wb-aprow .bt i{background:var(--a)}
 .wb-aprow .pc{font-size:10.5px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<style id="kovo-v2161-set-style">
+/* ===== v2.16.1 · 세트별 실측 스냅샷(Δ) 배지 · 세트 버튼 ===== */
+.wb-setbadge{font-style:normal;font-size:8.8px;line-height:1.5;border-radius:999px;padding:1px 7px;white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:3px;letter-spacing:-.1px;font-variant-numeric:tabular-nums}
+.wb-setbadge.live{color:var(--primary-2,#1d4ed8);background:var(--primary-soft,#eff6ff);border:1px solid var(--primary-line,#bfdbfe)}
+.wb-setbadge.warn{border-color:#fecaca;background:#fef2f2;color:#b91c1c}
+.wb-setbadge.miss{color:var(--muted);background:var(--surface-3);border:1px solid var(--border)}
+.wb-setbadge.inline{margin-left:2px}
+.wb-setwarn{font-style:normal;font-size:7.6px;color:#b91c1c;background:#fee2e2;border-radius:4px;padding:0 3px;margin-left:2px;white-space:nowrap}
+.wb-setbtns .wb-setbadge{margin-left:auto}
+@media (max-width:899px){.wb-setbtns .wb-setbadge{margin-left:0}}
 </style>
 <script id="kovo-v2141-ai-js">
 (function(){
