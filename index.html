@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- KOVO PRO ANALYST STUDIO v2.16.3 · 연구실 라인업 연습 전면 개편(팀별·포지션별 빌더 · 2D 코트 P1~P6+L · '라인업 N' localStorage 실제 저장 · 저장 라인업 맞대결 100회 시뮬레이션 · 종합·분포 / 약점·공략 / 변수·교체 3탭 심층 분석) + 프로 전력분석 종합 패널 #wb-pro-deep(LIVE·종료 후 7항목 · 4 서브탭 · 세트별 전환) + AI 심층 프리뷰/리뷰 4축 블록 — v2.16.2 위에 최소 diff로 추가(기존 기능 전부 유지) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.2 · 선수 개인별 세트별 · 득점 구간별 상세(KOVO 문자중계 rset 세트별 조회 집계 = 공식 경기기록 동일 필드 · 랠리 rgrade 누적으로 세트 스코어 재구성 → 초반/중반/승부처/듀스 구간 · 선택 선수 세트별 표 + 구간 카드 + 주요 랠리 장면 · 피드 없으면 스냅샷 Δ 실측 폴백 · LIVE 실시간 갱신 · 상단 세트 선택 칩 통합 · 빈 카드/잘림/중복 정리) — v2.16.1 위에 최소 diff로 추가(기존 기능 전부 유지) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.1 · 세트별 실측 스냅샷(Δ) 세이버 저장·전환(전체·1~5세트 버튼 · 앱 2.5초 실시간 폴링이 세트 전환/종료를 감지해 KOVO 공식 24명 누적 원시 기록을 localStorage 저장 · live_patch.json set_snaps[시즌|리그|경기번호][세트] 서버 자동 동기화 저장분 자동 병합 · Δ = snap[N]−snap[N−1], 음수 보정 없이 정합성 경고 · 스냅샷 없는 세트는 'N세트 스탯 미공시 · 누적 기준' 배지 + ynS 세트 공식 라인업 전환 · 2D 코트 배지·선수 상세·엔트리 세이버 줄·다음 공격 예상 확률 동시 전환) — v2.16.0 위에 최소 diff로 추가(기존 기능 전부 유지) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.0 · 포지션별·국면별 세이버 지표 고도화(국면 칩 5종 · 2D 코트 노드 세이버 배지 · 상단 KPI 국면/포지션 순서+강조 · 포지션 맞춤 세이버 카드+산식+공격 유형 세부 · 팀 계산 세이버 24명 합산 · AI 국면 판단·기대승률 멀티모델 4종(효율 로지스틱·피타고리안·코트 6인 밸런스·국면 가중)·AI 예측 지표 확장(사이드아웃·브레이크포인트·득실 마진·공략 타깃) · 계산 배지 · LIVE 즉시 재계산 훅 v2160OnLiveData · 경기 종료 확정(FINAL) 전 화면 동기화 훅) — v2.15.0 워크벤치 위에 최소 diff로 추가(기존 기능 전부 유지) -->
@@ -5450,7 +5451,7 @@ function pmReasonLines(team, ply) {
   return team.slice(0, Math.max(4, LIMIT - ply.length)).concat(ply);
 }
 
-function postMatchHtml(g, season) {
+function v2163BasePostMatchHtml(g, season) {
   if (!g || phaseOf(g) !== 'done') return '';
   var rows = pmSetRows(g);
   var hN = g.hc || teamName(g.h), aN = g.ac || teamName(g.a);
@@ -5782,7 +5783,7 @@ function pmCardLine(g, season) {
   return wN + ' 승리 · ' + bits.join(' · ');
 }
 
-function matchPreviewHtml(g, prob, sc) {
+function v2163BaseMatchPreviewHtml(g, prob, sc) {
   var lines = matchPreviewLines(g, prob, sc);
   if (!lines || !lines.length) return '';
   return '<div class="sec-head"><span class="t">전술 프리뷰 · 승부처 예측</span><span class="card-sub">' + esc(seasonShort(sc || S.season)) + ' 공식 기록 교차</span></div>' +
@@ -12224,7 +12225,7 @@ function renderLab() {
       return '<button class="seg-btn ' + (S.labTab === t[0] ? 'on' : '') + '" data-labtab="' + t[0] + '" aria-pressed="' + (S.labTab === t[0]) + '" title="' + (t[0] === 'terms' ? '용어·지표 사전' : t[1]) + '">' + LAB_ICO[t[0]] + '<span class="lb">' + t[1] + '</span></button>';
     }).join('') + '</div></div>');
   if (S.labTab === 'terms') return h.join('') + labTerms();
-  if (S.labTab === 'lineup') return h.join('') + labGuide(labLineup());
+  if (S.labTab === 'lineup') return h.join('') + v2163LabLineup();
   return h.join('') + labGuide(labMetrics());
 }
 
@@ -18358,7 +18359,9 @@ function v216AiTopHtml(g, season, data) {
 }
 function v216MetricsHtml(g, season, data) {
   var h = [];
+  try { h.push(v2163ProDeepHtml(g, season, data)); } catch (e63a) { }
   h.push(v216AiTopHtml(g, season, data));
+  try { h.push(v2163DeepAiHtml(g, season, data)); } catch (e63b) { }
   h.push('<details class="wb-fold" id="wb-fold-ai"' + (v216Wide() ? ' open' : '') + '><summary>AI 예측·분석 상세 — 팀 승률 로지스틱 · 다음 공격 루트 · 선수별 기대 득점 페이스 · 클러치 득점 확률 · 전술 어드바이저 5종 <span class="cs">펼치기</span></summary><div class="wb-foldbody">' + v216AiLegacyHtml(g, season, data) + '</div></details>');
   if (phaseOf(g) === 'done') {
     h.push('<details class="wb-fold" id="wb-fold-recap"' + (v216Wide() ? ' open' : '') + '><summary>경기 결과 리캡 확장 — 세트별 비교 · 팀 박스 비교 · 포지션별 베스트 &amp; 갭 · 엔트리 전원 <span class="cs">펼치기</span></summary><div class="wb-foldbody">' + wbRecapExtHtml(g, season, data) + '</div></details>');
@@ -19737,6 +19740,7 @@ function v2162Rev(key) {
   try {
     if (GM.open && GM.g && GM.wb && (!key || v216GameKey(GM.g, GM.season) === String(key))) v2162Render();
   } catch (e) { }
+  try { if (typeof v2163ProDeepRender === 'function') v2163ProDeepRender(); } catch (e63c) { }
 }
 
 /* ---------- 득점 구간 (랠리 직후 리드 스코어 기준) ---------- */
@@ -20105,6 +20109,2322 @@ function v2162SetChipsHtml(g, season) {
   return out.length ? '<div class="set-chips v62-pick">' + out.join('') + '</div>' : '';
 }
 
+function matchPreviewHtml(g, prob, sc) {
+  var b = v2163BaseMatchPreviewHtml(g, prob, sc);
+  try { b += v2163PreviewDeepHtml(g, sc); } catch (e63p) { }
+  return b;
+}
+function postMatchHtml(g, season) {
+  var b = v2163BasePostMatchHtml(g, season);
+  try { b += v2163ReviewDeepHtml(g, season); } catch (e63r) { }
+  return b;
+}
+
+/* ================= v2.16.3 · 연구실 라인업 빌더 · 저장 · 맞대결 100회 시뮬레이션 ================= */
+/* 사용자 지시(2026-12-27): 팀별·포지션별 분리 라인업 빌더 + '라인업 1' 실제 저장(localStorage) +
+   저장 라인업끼리 맞대결 · 100회 몬테카를로 시뮬레이션 + 경기 종료 후 수준의 전문 분석.
+   · 모든 수치는 KOVO 공식 선수 기록(KD.pr · 시즌 2026-27)의 실측값과 그 파생 계산값만 사용한다. 지어낸 숫자 없음.
+   · 파생값은 [계산] 배지, 기록 없는 선수는 '기록 없음'(추정 없음).
+   · 100회 시뮬레이션은 공식 기록으로 만든 랠리 확률 모델(서버 승리 확률 = 서브 득점 + 서브 범실 제외 × 상대 사이드아웃 실패)을
+     시드 고정 난수로 100경기·5세트·25점(5세트 15점)·듀스 규칙대로 실제로 돌린다 — 같은 시드 = 같은 결과. */
+var V2163 = {
+  _built: false, gender: '', season: '', team: '', scope: 'team',
+  posTab: 'OH', selSlot: 'OH1', swapFrom: '',
+  slots: { S: '', OP: '', OH1: '', OH2: '', MB1: '', MB2: '', L: '' },
+  saved: [], pendingDel: '', flash: '', saveMsg: '', nameDraft: '',
+  simA: '', simB: '', seed: '20261227', sim: null, simTab: 'overview', simMsg: '',
+  lgCache: {}, peerCache: {}, posLgCache: {}, statMemo: {},
+  pdTab: 'sideout', pdSet: 0
+};
+var V63_KEY = 'kovo_saved_lineups_v1';
+var V63_SLOTS = ['OH1', 'OH2', 'OP', 'MB1', 'MB2', 'S', 'L'];
+var V63_SLOT_KO = { S: '세터', OP: '아포짓', OH1: '아웃사이드 1', OH2: '아웃사이드 2', MB1: '미들블로커 1', MB2: '미들블로커 2', L: '리베로' };
+var V63_SLOT_POS = { S: 'S', OP: 'OP', OH1: 'OH', OH2: 'OH', MB1: 'MB', MB2: 'MB', L: 'L' };
+var V63_POS_KO = { OH: '아웃사이드 히터', OP: '아포짓', MB: '미들블로커', S: '세터', L: '리베로' };
+var V63_ROT_DEF = [['P1', 'S', '후위 우 · 서브'], ['P2', 'OP', '전위 우'], ['P3', 'MB1', '전위 중'], ['P4', 'OH1', '전위 좌'], ['P5', 'OH2', '후위 좌'], ['P6', 'MB2', '후위 중']];
+var V63_POS_MET = {
+  OH: [['eff', 0.45], ['atsp', 0.15], ['rsp', 0.25], ['ace', 0.15]],
+  OP: [['eff', 0.50], ['atsp', 0.15], ['bsps', 0.15], ['ace', 0.20]],
+  MB: [['bsps', 0.40], ['eff', 0.35], ['atsp', 0.10], ['ace', 0.15]],
+  S: [['setp', 0.45], ['bsps', 0.15], ['ace', 0.20], ['dsps', 0.20]],
+  L: [['rsp', 0.55], ['dsps', 0.25], ['rsa', 0.20]]
+};
+var V63_COUNT_KEYS = ['att', 'ats', 'atf', 'ate', 'st', 'ss', 'sf', 'bt', 'bs', 'dt', 'ds', 'rt', 'rs', 'rf', 'sett', 'sets', 'err', 'point', 'sp'];
+
+function v63Zero() { var o = {}; V63_COUNT_KEYS.forEach(function (k) { o[k] = 0; }); return o; }
+function v63CloneCounts(c) { var o = {}; V63_COUNT_KEYS.forEach(function (k) { o[k] = c && c[k] ? c[k] : 0; }); return o; }
+function v63CloneSlots(sl) { var o = {}; V63_SLOTS.forEach(function (k) { o[k] = sl && sl[k] ? String(sl[k]) : ''; }); return o; }
+function v63CloneRows(rows) { var o = {}; V63_SLOTS.forEach(function (k) { if (rows && rows[k]) o[k] = v63CloneCounts(rows[k]); }); return o; }
+function v63Add(c, r) { V63_COUNT_KEYS.forEach(function (k) { c[k] += (r[k] || 0); }); }
+function v63Signed(v, dig, unit) {
+  if (!isN(v)) return '—';
+  var s = v.toFixed(dig == null ? 1 : dig);
+  return (v > 0 ? '+' : '') + s + (unit || '');
+}
+function v63NowStr() {
+  var d = new Date();
+  function p2(x) { return (x < 10 ? '0' : '') + x; }
+  return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+function v63PName(pc) {
+  var p = playerByCode(pc); if (!p) return '';
+  var nm = p.n || '';
+  if (p.dup) { var b = String(p.birth || '').slice(0, 4); if (b) nm += ' (' + b + ')'; }
+  return nm;
+}
+function v63PNo(pc) { var p = playerByCode(pc); return (p && p.no != null && p.no !== '') ? p.no : null; }
+function v63PTeam(pc) { var p = playerByCode(pc); return p ? teamName(p.t) : ''; }
+function v63PPos(pc) { var p = playerByCode(pc); return p ? p.pos : ''; }
+function v63PhotoImg(pc, cls) {
+  var p = playerByCode(pc) || {};
+  var src = photoOf(pc);
+  var init = esc(String(p.n || '?').slice(0, 1));
+  if (src) return '<img class="' + cls + '" src="' + esc(src) + '" alt="" loading="eager" data-pcode="' + esc(pc) + '" data-pname="' + esc(p.n || '') + '" onerror="_imgPh(this,\'' + init + '\',\'' + cls + '\')">';
+  return '<span class="' + cls + ' ph-i">' + init + '</span>';
+}
+
+/* ---------- 데이터 접근 ---------- */
+function v63Teams(g, sc) {
+  var out = [], seen = {};
+  stdRows(sc || S.season, g).forEach(function (r) { var c = String(r[1]); if (!seen[c]) { seen[c] = 1; out.push({ c: c, n: teamName(c) }); } });
+  if (!out.length) {
+    var rt = ((KD.rosterTeams || {})[g] || {});
+    Object.keys(rt).forEach(function (c) { if (!seen[c]) { seen[c] = 1; out.push({ c: c, n: teamName(c) }); } });
+  }
+  out.sort(function (a, b) { return a.n.localeCompare(b.n, 'ko'); });
+  return out;
+}
+/* 팀 소속 선수 (로스터 시즌 = 공식 등록 로스터 · 과거 시즌 = 그 시즌 출전 기록 기준) */
+function v63Squad(team, g, sc) {
+  sc = sc || S.season;
+  var out = [], seen = {};
+  if (sc === rosterSeason()) {
+    var rt = ((KD.rosterTeams || {})[g] || {})[team] || [];
+    rt.forEach(function (pc) {
+      pc = String(pc);
+      var p = playerByCode(pc);
+      if (!p || !inScope(p) || seen[pc]) return;
+      seen[pc] = 1; out.push({ pc: pc, p: p });
+    });
+  }
+  if (!out.length) {
+    prRows(sc, g).forEach(function (r) {
+      var pc = String(r[0]);
+      if (seen[pc] || String(r[2]) !== String(team)) return;
+      var p = playerByCode(pc);
+      if (!p || !inScope(p)) return;
+      seen[pc] = 1; out.push({ pc: pc, p: p });
+    });
+  }
+  var order = { S: 0, OP: 1, OH: 2, MB: 3, L: 4 };
+  out.sort(function (a, b) { var oa = order[a.p.pos] == null ? 9 : order[a.p.pos], ob = order[b.p.pos] == null ? 9 : order[b.p.pos]; return oa - ob || ((a.p.no || 99) - (b.p.no || 99)); });
+  return out;
+}
+function v63RowCounts(pc, sc, g) {
+  var key = pc + '|' + sc + '|' + g;
+  if (V2163.statMemo[key] !== undefined) return V2163.statMemo[key];
+  var r = statOfG(String(pc), sc, g);
+  var out = null;
+  if (r) {
+    out = { att: nz(r[PR.att]), ats: nz(r[PR.ats]), atf: nz(r[PR.atf]), ate: nz(r[PR.ate]),
+      st: nz(r[PR.st]), ss: nz(r[PR.ss]), sf: nz(r[PR.sf]),
+      bt: nz(r[PR.bt]), bs: nz(r[PR.bs]), dt: nz(r[PR.dt]), ds: nz(r[PR.ds]),
+      rt: nz(r[PR.rt]), rs: nz(r[PR.rs]), rf: nz(r[PR.rf]),
+      sett: nz(r[PR.sett]), sets: nz(r[PR.sets]), err: nz(r[PR.err]), point: nz(r[PR.point]),
+      sp: nz(r[PR.s]), gp: nz(r[PR.g]), sasp: r[PR.sasp] };
+  }
+  V2163.statMemo[key] = out;
+  return out;
+}
+function v63Rates(c) {
+  var S_ = c.sp || 0;
+  return {
+    sp: S_, gp: c.gp || 0,
+    att: c.att, ats: c.ats, atf: c.atf, ate: c.ate, st: c.st, ss: c.ss, sf: c.sf,
+    bt: c.bt, bs: c.bs, dt: c.dt, ds: c.ds, rt: c.rt, rs: c.rs, rf: c.rf,
+    sett: c.sett, sets: c.sets, err: c.err, point: c.point,
+    atsp: pct(c.ats, c.att), eff: pct(c.ats - c.atf - c.ate, c.att),
+    ace: pct(c.ss, c.st), serr: pct(c.sf, c.st), blk: pct(c.bs, c.bt), dig: pct(c.ds, c.dt),
+    rsp: pct(c.rs - c.rf, c.rt), rsa: pct(c.rs, c.rt), setp: pct(c.sets, c.sett),
+    bsps: per(c.bs, S_), spps: per(c.ss, S_), dsps: per(c.ds, S_), setps: per(c.sets, S_), pps: per(c.point, S_), errs: per(c.err, S_)
+  };
+}
+function v63League(g, sc) {
+  sc = sc || S.season;
+  var k = g + '|' + sc;
+  if (V2163.lgCache[k]) return V2163.lgCache[k];
+  var tstat = ((KD.tstat || {})[sc] || {})[g] || {};
+  var acc = [];
+  Object.keys(tstat).forEach(function (tc) {
+    var t = tstat[tc]; if (!t || !t.length) return;
+    var c = { att: t[3], ats: t[4], atf: t[5], ate: t[6], st: t[8], ss: t[9], sf: t[10], bt: t[11], bs: t[12], dt: t[13], ds: t[14], sett: t[16], sets: t[17], rt: t[19], rs: t[20], rf: t[21], err: t[23], point: t[2], sp: t[1] || 0 };
+    acc.push(v63Rates(c));
+  });
+  if (!acc.length) {
+    var c2 = v63Zero();
+    prRows(sc, g).forEach(function (r) { var pc = String(r[0]); var p = playerByCode(pc); if (!p || !inScope(p)) return; var cc = v63RowCounts(pc, sc, g); if (cc) { v63Add(c2, cc); if (cc.sp > c2.sp) c2.sp = cc.sp; } });
+    acc.push(v63Rates(c2));
+  }
+  function avg(kk) { var v = acc.map(function (x) { return x[kk]; }).filter(isN); return v.length ? sum(v) / v.length : null; }
+  var lg = { n: acc.length, atsp: avg('atsp'), eff: avg('eff'), ace: avg('ace'), serr: avg('serr'), blk: avg('blk'), dig: avg('dig'), rsp: avg('rsp'), rsa: avg('rsa'), setp: avg('setp'), bsps: avg('bsps'), spps: avg('spps'), dsps: avg('dsps'), setps: avg('setps'), pps: avg('pps'), errs: avg('errs') };
+  var dft = { rsp: 26, eff: 30, blk: 15, dig: 26, ace: 5, serr: 13, setp: 42, rsa: 30, atsp: 45, bsps: 2.2, spps: 0.9, dsps: 5, setps: 7, pps: 9, errs: 5 };
+  Object.keys(dft).forEach(function (kk) { if (!isN(lg[kk])) lg[kk] = dft[kk]; });
+  V2163.lgCache[k] = lg;
+  return lg;
+}
+/* 포지션별 리그 평균 (해당 포지션 현역 선수 집계 · 명당 가중 평균) */
+/* 포지션별 실전 기여 자격 — 표본이 너무 작거나 공격 시도 0인 선수는 자동 베스트·벤치 랭킹에서 제외 */
+function v63Eligible(pos, c) {
+  if (!c || c.sp < V63_MIN_SP) return false;
+  if (pos === 'OH' || pos === 'OP' || pos === 'MB') return c.att >= 20 && (c.att / c.sp) >= 1.5;
+  if (pos === 'S') return c.sett >= 50;
+  if (pos === 'L') return c.rt >= 20 && (c.rt / c.sp) >= 1.0;
+  return true;
+}
+function v63LeaguePos(g, sc, pos) {
+  sc = sc || S.season;
+  var k = pos + '|' + g + '|' + sc;
+  if (V2163.posLgCache[k]) return V2163.posLgCache[k];
+  var c = v63Zero(), sumS = 0;
+  prRows(sc, g).forEach(function (r) {
+    var pc = String(r[0]); var p = playerByCode(pc);
+    if (!p || !inScope(p) || p.pos !== pos) return;
+    var cc = v63RowCounts(pc, sc, g); if (!v63Eligible(pos, cc)) return;
+    v63Add(c, cc); sumS += cc.sp;
+  });
+  if (!sumS) { V2163.posLgCache[k] = null; return null; }
+  c.sp = sumS;
+  var out = v63Rates(c);
+  V2163.posLgCache[k] = out;
+  return out;
+}
+/* 포지션 그룹(OH·MB = 2명) 기준 리그 평균 — 팀 그룹과 같은 인원 스케일로 비교 */
+function v63LgGroupVal(g, sc, pos, key) {
+  var lg = v63LeaguePos(g, sc, pos);
+  if (!lg || !isN(lg[key])) return null;
+  var add = (key === 'bsps' || key === 'dsps' || key === 'pps' || key === 'errs' || key === 'spps' || key === 'setps');
+  if (add && (pos === 'OH' || pos === 'MB')) return lg[key] * 2;
+  return lg[key];
+}
+var V63_MIN_SP = 10;
+function v63Peers(pos, g, sc) {
+  var k = pos + '|' + g + '|' + sc;
+  if (V2163.peerCache[k]) return V2163.peerCache[k];
+  var rows = [];
+  prRows(sc, g).forEach(function (r) {
+    var pc = String(r[0]); var p = playerByCode(pc);
+    if (!p || p.pos !== pos) return;
+    if (p.st && p.st !== 'active' && p.st !== 'army') return;
+    var c = v63RowCounts(pc, sc, g); if (!v63Eligible(pos, c)) return;
+    var rt = v63Rates(c); rt.pc = pc; rows.push(rt);
+  });
+  var stats = {};
+  V63_POS_MET[pos].forEach(function (m) {
+    var vals = rows.map(function (x) { return x[m[0]]; }).filter(isN);
+    var mean = vals.length ? sum(vals) / vals.length : 0;
+    var sd = 0; vals.forEach(function (v) { sd += (v - mean) * (v - mean); });
+    sd = Math.sqrt(sd / Math.max(1, vals.length)) || 1;
+    stats[m[0]] = { mean: mean, sd: sd };
+  });
+  var out = { stats: stats, n: rows.length };
+  V2163.peerCache[k] = out;
+  return out;
+}
+function v63PosScore(pos, rates, g, sc) {
+  if (!rates || !V63_POS_MET[pos]) return null;
+  var pr = v63Peers(pos, g, sc), s = 0, w = 0;
+  V63_POS_MET[pos].forEach(function (m) {
+    var st = pr.stats[m[0]], v = rates[m[0]];
+    if (!isN(v) || !st) return;
+    s += m[1] * (v - st.mean) / st.sd; w += m[1];
+  });
+  return w ? s : null;
+}
+
+/* ---------- 모델 (라인업 → 집계 지표) ---------- */
+/* 선택 선수들을 공통 세트 수(라인업 내 최다 출전 세트)로 정규화해 합산 —
+   시즌 출전 세트 수가 다른 선수끼리도 '한 경기 라인업' 지표가 왜곡되지 않게 한다. */
+function v63RowsRates(list) {
+  var maxS = 0, i;
+  for (i = 0; i < list.length; i++) { var r = list[i]; if (r && r.sp > maxS) maxS = r.sp; }
+  var c = v63Zero();
+  if (!maxS) return v63Rates(c);
+  for (i = 0; i < list.length; i++) {
+    var rr = list[i]; if (!rr) continue;
+    var f = rr.sp > 0 ? (maxS / rr.sp) : 0;
+    if (!f) continue;
+    for (var k = 0; k < V63_COUNT_KEYS.length; k++) { var kk = V63_COUNT_KEYS[k]; if (kk === 'sp') continue; c[kk] += (rr[kk] || 0) * f; }
+  }
+  c.sp = maxS;
+  return v63Rates(c);
+}
+function v63AggFromRows(rows) {
+  return v63RowsRates(V63_SLOTS.map(function (sl) { return rows[sl]; }));
+}
+function v63Model(slots, g, sc, meta) {
+  sc = sc || S.season;
+  var rows = {}, cl = v63CloneSlots(slots);
+  V63_SLOTS.forEach(function (sl) {
+    var pc = cl[sl]; if (!pc) return;
+    var c = v63RowCounts(pc, sc, g);
+    rows[sl] = c ? v63CloneCounts(c) : v63Zero();
+  });
+  return { slots: cl, g: g, sc: sc, rows: rows, agg: v63AggFromRows(rows), meta: meta || {} };
+}
+/* 팀 공식 베스트 (포지션별 z-score 합성) */
+function v63BestSlots(team, g, sc) {
+  var squad = v63Squad(team, g, sc);
+  var byPos = { OH: [], OP: [], MB: [], S: [], L: [] };
+  squad.forEach(function (x) {
+    var pos = x.p.pos; if (!byPos[pos]) return;
+    var c = v63RowCounts(x.pc, sc, g);
+    var score = null;
+    if (v63Eligible(pos, c)) score = v63PosScore(pos, v63Rates(c), g, sc);
+    byPos[pos].push({ pc: x.pc, score: isN(score) ? score : -99, sp: c ? c.sp : -1 });
+  });
+  Object.keys(byPos).forEach(function (pp) { byPos[pp].sort(function (a, b) { return b.score - a.score || b.sp - a.sp; }); });
+  function pick(pp, i) { var arr = byPos[pp] || []; return arr[i] ? arr[i].pc : ''; }
+  var out = { OH1: pick('OH', 0), OH2: pick('OH', 1), OP: pick('OP', 0), MB1: pick('MB', 0), MB2: pick('MB', 1), S: pick('S', 0), L: pick('L', 0) };
+  if (out.OH2 === out.OH1) out.OH2 = '';
+  if (out.MB2 === out.MB1) out.MB2 = '';
+  return out;
+}
+function v63Power(agg, lg) {
+  if (!agg || !isN(agg.eff)) return null;
+  function g(k) { return isN(agg[k]) ? agg[k] : lg[k]; }
+  var v = 50 + 0.85 * (agg.eff - lg.eff) + 0.65 * (g('rsp') - lg.rsp) + 1.7 * (g('blk') - lg.blk)
+    + 1.2 * (g('ace') - lg.ace) - 0.7 * (g('serr') - lg.serr) + 0.7 * (g('dig') - lg.dig) + 0.35 * (g('setp') - lg.setp);
+  return Math.max(1, Math.min(99, Math.round(v * 10) / 10));
+}
+
+/* ---------- 100회 몬테카를로 시뮬레이션 ---------- */
+function v63Rng(seed) {
+  var t = (seed >>> 0) || 1;
+  return function () {
+    t += 0x6D2B79F5;
+    var r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function v63FillAgg(a, lg) {
+  var o = {};
+  for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k)) o[k] = a[k];
+  ['rsp', 'eff', 'blk', 'dig', 'ace', 'serr', 'atsp', 'rsa', 'setp', 'bsps', 'spps', 'dsps', 'setps', 'pps', 'errs'].forEach(function (kk) { if (!isN(o[kk])) o[kk] = lg[kk]; });
+  return o;
+}
+function v63Sideout(T, O, lg) {
+  var edge = 0.0020 * (O.rsp - lg.rsp) + 0.0030 * (O.eff - lg.eff) + 0.0015 * (O.ace - lg.ace) - 0.0015 * (O.serr - lg.serr)
+    - 0.0040 * (T.blk - lg.blk) - 0.0020 * (T.dig - lg.dig);
+  return Math.max(0.32, Math.min(0.90, 0.655 + edge));
+}
+function v63ServeWin(Sv, Rv, lg) {
+  var ace = Math.max(0, Sv.ace) / 100, serr = Math.max(0, Sv.serr) / 100;
+  var p = ace + (1 - ace - serr) * (1 - v63Sideout(Sv, Rv, lg));
+  return Math.max(0.02, Math.min(0.98, p));
+}
+function v63SimCore(Ain, Bin, lg, seed, N) {
+  N = N || 100;
+  var A = v63FillAgg(Ain, lg), B = v63FillAgg(Bin, lg);
+  var pAB = v63ServeWin(A, B, lg), pBA = v63ServeWin(B, A, lg);
+  var aW = 0, bW = 0, aSets = 0, bSets = 0, aPts = 0, bPts = 0, setCnt = 0;
+  var dist = { '3-0': 0, '3-1': 0, '3-2': 0, '2-3': 0, '1-3': 0, '0-3': 0 };
+  for (var m = 0; m < N; m++) {
+    /* 경기별 독립 스트림 — 같은 경기 번호의 기준/변형 시뮬이 같은 난수를 공유해 Δ%p 잡음을 줄인다 */
+    var rnd = v63Rng((seed ^ Math.imul(m + 1, 2654435761)) >>> 0);
+    var sa = 0, sb = 0, setNo = 0;
+    var srv = rnd() < 0.5 ? 0 : 1;
+    var guard = 0;
+    while (sa < 3 && sb < 3 && guard++ < 60) {
+      var tgt = (setNo === 4) ? 15 : 25;
+      var x = 0, y = 0, g2 = 0;
+      while (g2++ < 200) {
+        var aWin = (srv === 0) ? (rnd() < pAB) : !(rnd() < pBA);
+        if (aWin) { x++; srv = 0; } else { y++; srv = 1; }
+        if ((x >= tgt || y >= tgt) && Math.abs(x - y) >= 2) break;
+      }
+      setNo++;
+      setCnt++; aPts += x; bPts += y;
+      if (x > y) sa++; else sb++;
+      if (sa < 3 && sb < 3) srv = rnd() < 0.5 ? 0 : 1;
+    }
+    aSets += sa; bSets += sb;
+    if (sa === 3) { aW++; dist['3-' + sb]++; } else { bW++; dist[sa + '-3']++; }
+  }
+  return {
+    n: N, aWins: aW, bWins: bW, aWinPct: aW / N * 100, bWinPct: bW / N * 100,
+    avgSets: [aSets / N, bSets / N], avgPts: [aPts / setCnt, bPts / setCnt],
+    setDist: dist, pAB: pAB, pBA: pBA
+  };
+}
+
+/* ---------- 저장 (localStorage) ---------- */
+function v63LoadSaved() {
+  try {
+    var raw = localStorage.getItem(V63_KEY);
+    if (!raw) return;
+    var arr = JSON.parse(raw);
+    if (!arr || !arr.length) return;
+    var out = [];
+    arr.forEach(function (x) {
+      if (!x || !x.id || !x.slots) return;
+      var sl = v63CloneSlots(x.slots);
+      if (!sl.S && !sl.OH1 && !sl.OP && !sl.MB1) return;
+      out.push({
+        id: String(x.id), name: String(x.name || '라인업'), gender: (x.gender === 'W' ? 'W' : 'M'),
+        team: String(x.team || ''), teamName: String(x.teamName || teamName(x.team || '')),
+        season: String(x.season || S.season), slots: sl,
+        createdAt: Number(x.createdAt) || Date.now(), savedAt: String(x.savedAt || '')
+      });
+    });
+    V2163.saved = out;
+  } catch (e) { }
+}
+function v63Persist() {
+  try { localStorage.setItem(V63_KEY, JSON.stringify(V2163.saved)); } catch (e) { }
+}
+function v63SavedById(id) { for (var i = 0; i < V2163.saved.length; i++) if (String(V2163.saved[i].id) === String(id)) return V2163.saved[i]; return null; }
+function v63NextName() {
+  var mx = 0;
+  V2163.saved.forEach(function (x) { var m = /^라인업\s*(\d+)$/.exec(x.name || ''); if (m) mx = Math.max(mx, parseInt(m[1], 10) || 0); });
+  return '라인업 ' + (mx + 1);
+}
+
+/* ---------- 빌더 상태 ---------- */
+function v63PickTeam(team, autoBest) {
+  V2163.team = team || '';
+  V2163.swapFrom = '';
+  V2163.slots = autoBest ? v63BestSlots(V2163.team, V2163.gender, S.season) : v63CloneSlots({});
+  V2163.selSlot = V2163.slots.OH1 ? 'OH1' : (V63_SLOTS.filter(function (s) { return V2163.slots[s]; })[0] || 'OH1');
+  V2163.posTab = V63_SLOT_POS[V2163.selSlot];
+  V2163.flash = '';
+}
+function v63Ensure() {
+  if (!V2163.gender) V2163.gender = S.gender;
+  if (V2163.gender !== S.gender) {
+    V2163.gender = S.gender; V2163.team = ''; V2163.slots = v63CloneSlots({}); V2163.swapFrom = ''; V2163.selSlot = 'OH1'; V2163.posTab = 'OH'; V2163.flash = '';
+  }
+  if (!V2163._built) { V2163._built = true; v63LoadSaved(); }
+  if (!V2163.team) {
+    var tms = v63Teams(V2163.gender, S.season);
+    if (tms.length) v63PickTeam(tms[0].c, true);
+  }
+  if (!V2163.simA && V2163.saved.length) V2163.simA = V2163.saved[0].id;
+  if (!V2163.simB) {
+    for (var i = 0; i < V2163.saved.length; i++) if (String(V2163.saved[i].id) !== String(V2163.simA)) { V2163.simB = V2163.saved[i].id; break; }
+  }
+}
+function v63SelectedSlots() { return V2163.slots; }
+function v63Warnings() {
+  var w = [];
+  var empty = V63_SLOTS.filter(function (sl) { return !V2163.slots[sl]; });
+  if (empty.length) w.push({ t: '빈 슬롯: ' + empty.map(function (sl) { return V63_SLOT_KO[sl]; }).join(', '), cls: '' });
+  var seen = {}, dup = [];
+  V63_SLOTS.forEach(function (sl) { var pc = V2163.slots[sl]; if (!pc) return; if (seen[pc]) dup.push(v63PName(pc)); else seen[pc] = sl; });
+  if (dup.length) w.push({ t: '중복 선수: ' + dup.join(', '), cls: '' });
+  V63_SLOTS.forEach(function (sl) {
+    var pc = V2163.slots[sl]; if (!pc) return;
+    var p = playerByCode(pc);
+    if (!p) { w.push({ t: '선수 정보 없음: ' + sl, cls: '' }); return; }
+    if (p.pos !== V63_SLOT_POS[sl]) w.push({ t: V63_SLOT_KO[sl] + ' 슬롯에 ' + posShort(p.pos) + ' ' + (p.n || '') + ' 배치됨', cls: '' });
+    var c = v63RowCounts(pc, S.season, V2163.gender);
+    if (!c || c.sp <= 0) w.push({ t: (p.n || '') + ' 공식 출전 기록 없음 (시즌 집계 0)', cls: 'info' });
+    else if ((p.pos === 'OH' || p.pos === 'OP' || p.pos === 'MB') && c.att === 0) w.push({ t: (p.n || '') + ' 공격 시도 0 — 공격 지표에 기여하지 않음', cls: 'info' });
+  });
+  if (V2163.scope === 'all') w.push({ t: '전체 구단 필터 — 타 구단 선수를 섞은 조합입니다.', cls: 'info' });
+  return w;
+}
+
+/* ---------- 후보 · 배치 ---------- */
+function v63Candidates(pos) {
+  var list = [];
+  var teams = V2163.scope === 'all' ? v63Teams(V2163.gender, S.season).map(function (t) { return t.c; }) : [V2163.team];
+  var seen = {};
+  teams.forEach(function (tc) {
+    v63Squad(tc, V2163.gender, S.season).forEach(function (x) {
+      if (seen[x.pc] || x.p.pos !== pos) return;
+      seen[x.pc] = 1;
+      var c = v63RowCounts(x.pc, S.season, V2163.gender);
+      var score = v63Eligible(pos, c) ? v63PosScore(pos, v63Rates(c), V2163.gender, S.season) : null;
+      list.push({ pc: x.pc, p: x.p, c: c, score: isNum(score) ? score : -999 });
+    });
+  });
+  list.sort(function (a, b) { return b.score - a.score || ((b.c ? b.c.sp : 0) - (a.c ? a.c.sp : 0)) || String(a.p.n).localeCompare(String(b.p.n), 'ko'); });
+  return list;
+}
+function isNum(v) { return typeof v === 'number' && isFinite(v); }
+function v63SlotOfPc(pc) {
+  for (var i = 0; i < V63_SLOTS.length; i++) if (String(V2163.slots[V63_SLOTS[i]]) === String(pc)) return V63_SLOTS[i];
+  return '';
+}
+function v63Assign(pc) {
+  pc = String(pc || ''); if (!pc) return;
+  var p = playerByCode(pc); if (!p) return;
+  var pos = p.pos;
+  var target = V2163.selSlot;
+  if (!target || V63_SLOT_POS[target] !== pos) {
+    // 같은 포지션 슬롯 중 빈 곳 → 없으면 그 포지션의 첫 슬롯
+    var same = V63_SLOTS.filter(function (sl) { return V63_SLOT_POS[sl] === pos; });
+    var empty = same.filter(function (sl) { return !V2163.slots[sl]; })[0];
+    target = empty || same[0];
+  }
+  if (!target) { V2163.flash = '이 포지션을 배치할 슬롯이 없습니다.'; return; }
+  var cur = String(V2163.slots[target] || '');
+  var prevSlot = v63SlotOfPc(pc);
+  if (prevSlot === target) { V2163.flash = v63PName(pc) + '는 이미 ' + V63_SLOT_KO[target] + '에 있습니다.'; return; }
+  if (prevSlot) {
+    // 이미 다른 슬롯에 있던 선수 → 두 슬롯 교환
+    V2163.slots[prevSlot] = cur;
+    V2163.slots[target] = pc;
+    V2163.flash = V63_SLOT_KO[target] + ' ↔ ' + V63_SLOT_KO[prevSlot] + ' 위치 교환 (' + v63PName(pc) + ')';
+  } else {
+    V2163.slots[target] = pc;
+    V2163.flash = V63_SLOT_KO[target] + '에 ' + v63PName(pc) + ' 배치' + (cur ? ' ("' + v63PName(cur) + '" 교체)' : '');
+  }
+  V2163.selSlot = target; V2163.posTab = V63_SLOT_POS[target];
+  V2163.swapFrom = '';
+}
+function v63DoSwap(a, b) {
+  if (!a || !b || a === b) { V2163.swapFrom = ''; return; }
+  var pa = V2163.slots[a], pb = V2163.slots[b];
+  if (!pa && !pb) { V2163.flash = '두 슬롯 모두 비어 있습니다.'; V2163.swapFrom = ''; return; }
+  var posA = V63_SLOT_POS[a], posB = V63_SLOT_POS[b];
+  var okA = !pb || v63PPos(pb) === posA, okB = !pa || v63PPos(pa) === posB;
+  if (!okA || !okB) {
+    V2163.flash = '포지션이 다른 슬롯은 교환할 수 없습니다 — OH↔OH, MB↔MB(같은 포지션)만 위치 스왑이 됩니다. 교체는 선수 목록의 [배치]를 쓰세요.';
+    V2163.swapFrom = ''; return;
+  }
+  V2163.slots[a] = pb; V2163.slots[b] = pa;
+  V2163.flash = V63_SLOT_KO[a] + ' ↔ ' + V63_SLOT_KO[b] + ' 위치 교환 완료';
+  V2163.swapFrom = '';
+}
+
+/* ---------- 팀 핵심 지표 비교 행 ---------- */
+function v63MetricRows(A, B, lg) {
+  function v(x, k) { return isN(x[k]) ? x[k] : null; }
+  var rows = [
+    ['공격 성공률', 'atsp', '%'], ['공격 효율', 'eff', '%'], ['세트당 블로킹', 'bsps', ''], ['블로킹 성공률', 'blk', '%'],
+    ['서브 성공률', 'ace', '%'], ['서브 범실률', 'serr', '%'], ['세트당 서브득점', 'spps', ''], ['리시브 효율', 'rsp', '%'],
+    ['리시브 정확률', 'rsa', '%'], ['세트당 디그', 'dsps', ''], ['세트 성공률', 'setp', '%'], ['세트당 범실', 'errs', ''], ['세트당 득점', 'pps', '']
+  ];
+  return rows.map(function (r) {
+    var k = r[1], a = v(A, k), b = v(B, k), l = lg ? lg[k] : null;
+    var diff = (isN(a) && isN(b)) ? a - b : null;
+    var lowerBetter = (k === 'serr' || k === 'errs');
+    var winner = diff == null ? '' : ((lowerBetter ? -diff : diff) > 0.0001 ? 'a' : ((lowerBetter ? -diff : diff) < -0.0001 ? 'b' : ''));
+    return { lb: r[0], k: k, unit: r[2], a: a, b: b, lg: isN(l) ? l : null, diff: diff, winner: winner,
+      dig: (k === 'bsps' || k === 'spps' || k === 'dsps' || k === 'errs' || k === 'pps') ? 2 : 1 };
+  });
+}
+
+/* ---------- 포지션 그룹 ---------- */
+function v63GroupSlots(pos) {
+  if (pos === 'OH') return ['OH1', 'OH2'];
+  if (pos === 'MB') return ['MB1', 'MB2'];
+  return [pos];
+}
+function v63GroupRates(model, pos) {
+  return v63RowsRates(v63GroupSlots(pos).map(function (sl) { return model.rows[sl]; }));
+}
+var V63_POS_DIAG = {
+  OH: [['eff', '공격 효율'], ['rsp', '리시브 효율']],
+  OP: [['eff', '공격 효율'], ['blk', '블로킹 성공률']],
+  MB: [['bsps', '세트당 블로킹'], ['eff', '공격 효율']],
+  S: [['setp', '세트 성공률'], ['ace', '서브 성공률']],
+  L: [['rsp', '리시브 효율'], ['dsps', '세트당 디그']]
+};
+function v63MetricUnit(k) { return (k === 'bsps' || k === 'dsps') ? '/세트' : '%'; }
+function v63BoostGroup(rows, pos, metric, refVal) {
+  // 그룹 지표가 refVal 이 되도록 그룹 선수 카운트를 조정한 사본을 반환 (인접 공식 카운트만 수정)
+  var out = v63CloneRows(rows);
+  var slots = v63GroupSlots(pos).filter(function (sl) { return out[sl]; });
+  var cur = v63GroupRates({ rows: out }, pos);
+  var c0 = cur[metric]; if (!isN(c0) || !isN(refVal)) return out;
+  var sSum = 0; slots.forEach(function (sl) { if (out[sl].sp > sSum) sSum = out[sl].sp; });
+  if (metric === 'eff') {
+    var delta = (refVal - c0) / 100 * cur.att;
+    slots.forEach(function (sl) { var r = out[sl]; var add = delta * (cur.att ? r.att / cur.att : 0); r.ats = Math.max(0, Math.min(r.att - r.atf - r.ate + r.ats, r.ats + add)); });
+  } else if (metric === 'atsp') {
+    var delta2 = (refVal - c0) / 100 * cur.att;
+    slots.forEach(function (sl) { var r = out[sl]; r.ats = Math.max(0, Math.min(r.att, r.ats + delta2 * (cur.att ? r.att / cur.att : 0))); });
+  } else if (metric === 'rsp') {
+    var delta3 = (refVal - c0) / 100 * cur.rt;
+    slots.forEach(function (sl) { var r = out[sl]; if (!r.rt) return; r.rs = Math.max(0, Math.min(r.rt, r.rs + delta3 * (r.rt / cur.rt))); });
+  } else if (metric === 'rsa') {
+    var delta4 = (refVal - c0) / 100 * cur.rt;
+    slots.forEach(function (sl) { var r = out[sl]; if (!r.rt) return; r.rs = Math.max(0, Math.min(r.rt, r.rs + delta4 * (r.rt / cur.rt))); });
+  } else if (metric === 'ace') {
+    var delta5 = (refVal - c0) / 100 * cur.st;
+    slots.forEach(function (sl) { var r = out[sl]; if (!r.st) return; r.ss = Math.max(0, Math.min(r.st, r.ss + delta5 * (r.st / cur.st))); });
+  } else if (metric === 'setp') {
+    var delta6 = (refVal - c0) / 100 * cur.sett;
+    slots.forEach(function (sl) { var r = out[sl]; if (!r.sett) return; r.sets = Math.max(0, Math.min(r.sett, r.sets + delta6 * (r.sett / cur.sett))); });
+  } else if (metric === 'bsps') {
+    var delta7 = (refVal - c0) * (sSum || 1);
+    slots.forEach(function (sl) {
+      var r = out[sl]; var add = delta7 * (sSum ? r.sp / sSum : 0);
+      r.bs = Math.max(0, Math.min(r.bt + Math.max(0, add), r.bs + add));
+      if (add > 0) r.bt += add;
+    });
+  } else if (metric === 'dsps') {
+    var delta8 = (refVal - c0) * (sSum || 1);
+    slots.forEach(function (sl) { var r = out[sl]; r.ds = Math.max(0, Math.min(r.dt, r.ds + delta8 * (sSum ? r.sp / sSum : 0))); });
+  } else if (metric === 'blk') {
+    var delta9 = (refVal - c0) / 100 * cur.bt;
+    slots.forEach(function (sl) { var r = out[sl]; r.bs = Math.max(0, Math.min(r.bt, r.bs + delta9 * (cur.bt ? r.bt / cur.bt : 0))); });
+  }
+  return out;
+}
+
+/* ---------- 로테이션 P1~P6 ---------- */
+function v63Rotations(model) {
+  var cur = ['S', 'OP', 'MB1', 'OH1', 'OH2', 'MB2']; /* index 0=P1 ... 5=P6 */
+  var out = [];
+  for (var r = 0; r < 6; r++) {
+    var front = [cur[1], cur[2], cur[3]], back = [cur[0], cur[4], cur[5]];
+    /* 리베로는 후위의 MB를 대체 */
+    var rec = back.filter(function (sl) { return V63_SLOT_POS[sl] !== 'MB'; }).concat(['L']);
+    function wavg(slots, k) {
+      var num = 0, den = 0;
+      slots.forEach(function (sl) {
+        var rw = model.rows[sl]; if (!rw) return;
+        var rt = v63Rates(rw); var v = rt[k]; if (!isN(v)) return;
+        var w = k === 'eff' ? rw.att : (k === 'blk' ? rw.bt : (k === 'rsp' ? rw.rt : (k === 'atsp' ? rw.att : rw.sp)));
+        if (!w) w = 1;
+        num += v * w; den += w;
+      });
+      return den ? num / den : null;
+    }
+    var fEff = wavg(front, 'eff'), fBlk = wavg(front, 'blk'), bRsp = wavg(rec, 'rsp');
+    var sc = 0, wt = 0;
+    if (isN(fEff)) { sc += 0.45 * fEff; wt += 0.45; }
+    if (isN(bRsp)) { sc += 0.30 * bRsp; wt += 0.30; }
+    if (isN(fBlk)) { sc += 0.25 * fBlk; wt += 0.25; }
+    out.push({
+      r: r + 1, serve: cur[0], front: front.slice(), back: back.slice(), rec: rec.slice(),
+      fEff: fEff, fBlk: fBlk, bRsp: bRsp, score: wt ? sc / wt : null
+    });
+    cur = [cur[1], cur[2], cur[3], cur[4], cur[5], cur[0]];
+  }
+  return out;
+}
+
+/* ---------- 시뮬레이션 + 종합 분석 실행 ---------- */
+function v63RunSim() {
+  v63Ensure();
+  V2163.simMsg = '';
+  var A = v63SavedById(V2163.simA), B = v63SavedById(V2163.simB);
+  if (!A || !B) { V2163.simMsg = 'A(홈)·B(원정) 라인업을 각각 선택해 주세요.'; V2163.sim = null; render(); return; }
+  if (A.id === B.id) { V2163.simMsg = '서로 다른 라인업 두 개를 선택해 주세요.'; V2163.sim = null; render(); return; }
+  var seed = parseInt(V2163.seed, 10); if (!(seed > 0)) { seed = 20261227; V2163.seed = '20261227'; }
+  var mA = v63Model(A.slots, A.gender, A.season, { name: A.name, team: A.team, id: A.id });
+  var mB = v63Model(B.slots, B.gender, B.season, { name: B.name, team: B.team, id: B.id });
+  var lgA = v63League(A.gender, A.season), lgB = v63League(B.gender, B.season);
+  var lg = {};
+  Object.keys(lgA).forEach(function (k) { lg[k] = isN(lgA[k]) && isN(lgB[k]) ? (lgA[k] + lgB[k]) / 2 : (isN(lgA[k]) ? lgA[k] : lgB[k]); });
+  var cross = A.gender !== B.gender;
+  var aggA = mA.agg, aggB = mB.agg;
+  var base = v63SimCore(aggA, aggB, lg, seed, 100);
+  if (!base.n) { V2163.simMsg = '시뮬레이션을 실행할 수 없습니다.'; V2163.sim = null; render(); return; }
+  var winA = base.aWinPct, winB = base.bWinPct;
+  var N = base.n;
+
+  /* 기준선 = 팀 공식 베스트 (포지션별 z-score 합성) */
+  var bestA = v63BestSlots(A.team, A.gender, A.season);
+  var bestB = v63BestSlots(B.team, B.gender, B.season);
+  var bModelA = v63Model(bestA, A.gender, A.season, {});
+  var bModelB = v63Model(bestB, B.gender, B.season, {});
+  var simBaseA = v63SimCore(bModelA.agg, aggB, lg, seed, N);
+  var simBaseB = v63SimCore(aggA, bModelB.agg, lg, seed, N);
+  var lineupVsBaseA = winA - simBaseA.aWinPct;
+  var lineupVsBaseB = winB - (100 - simBaseB.aWinPct);
+
+  /* 포지션/선수별 승률 기여 Δ%p (기준선 교체 대비) */
+  var contrib = [];
+  function factorOf(pos, curC, refC) {
+    if (!curC || !refC) return null;
+    var a = v63Rates(curC), b = v63Rates(refC);
+    var cand = pos === 'L' ? [['rsp', '리시브 효율'], ['dsps', '세트당 디그'], ['rsa', '리시브 정확률']]
+      : pos === 'S' ? [['setp', '세트 성공률'], ['ace', '서브 성공률'], ['bsps', '세트당 블로킹']]
+      : pos === 'MB' ? [['bsps', '세트당 블로킹'], ['eff', '공격 효율'], ['atsp', '공격 성공률'], ['ace', '서브 성공률']]
+      : [['eff', '공격 효율'], ['atsp', '공격 성공률'], ['rsp', '리시브 효율'], ['ace', '서브 성공률'], ['bsps', '세트당 블로킹']];
+    var best = null;
+    cand.forEach(function (m) {
+      var x = a[m[0]], y = b[m[0]]; if (!isN(x) || !isN(y)) return;
+      var d = x - y;
+      if (!best || Math.abs(d) > Math.abs(best.d)) best = { k: m[0], lb: m[1], d: d };
+    });
+    return best;
+  }
+  function factorTxt(f) {
+    if (!f) return '—';
+    var u = (f.k === 'bsps' || f.k === 'dsps') ? '/세트' : '%p';
+    return f.lb + ' ' + v63Signed(f.d, (f.k === 'bsps' || f.k === 'dsps') ? 2 : 1, u);
+  }
+  function benchCands(item, slot, usedPcs, n) {
+    var pos = V63_SLOT_POS[slot];
+    var sq = v63Squad(item.team, item.gender, item.season);
+    var arr = [];
+    sq.forEach(function (x) {
+      if (x.p.pos !== pos || usedPcs.indexOf(x.pc) >= 0) return;
+      var c = v63RowCounts(x.pc, item.season, item.gender);
+      if (!v63Eligible(pos, c)) return;
+      var sc = v63PosScore(pos, v63Rates(c), item.gender, item.season);
+      arr.push({ pc: x.pc, score: isNum(sc) ? sc : -999, sp: c.sp });
+    });
+    arr.sort(function (a, b) { return b.score - a.score || b.sp - a.sp; });
+    return arr.slice(0, n || 3).map(function (x) { return x.pc; });
+  }
+  V63_SLOTS.forEach(function (sl) {
+    var pos = V63_SLOT_POS[sl];
+    var pcA = A.slots[sl] || '';
+    if (pcA) {
+      var usedA = V63_SLOTS.map(function (s) { return A.slots[s]; }).filter(Boolean);
+      var refA = (bestA[sl] && bestA[sl] !== pcA) ? bestA[sl] : (benchCands(A, sl, usedA, 1)[0] || '');
+      if (refA) {
+        var rowsA = v63CloneRows(mA.rows); rowsA[sl] = v63CloneCounts(v63RowCounts(refA, A.season, A.gender) || v63Zero());
+        var simA2 = v63SimCore(v63AggFromRows(rowsA), aggB, lg, seed, N);
+        var dA = winA - simA2.aWinPct;
+        var fA = factorOf(pos, mA.rows[sl], rowsA[sl]);
+        contrib.push({ side: 'A', slot: sl, pos: pos, pc: pcA, name: v63PName(pcA), refPc: refA, refName: v63PName(refA),
+          refKind: (bestA[sl] && bestA[sl] === refA) ? '팀 베스트' : '차선 대체', dPct: dA, factor: factorTxt(fA) });
+      }
+    }
+    var pcB = B.slots[sl] || '';
+    if (pcB) {
+      var usedB = V63_SLOTS.map(function (s) { return B.slots[s]; }).filter(Boolean);
+      var refB = (bestB[sl] && bestB[sl] !== pcB) ? bestB[sl] : (benchCands(B, sl, usedB, 1)[0] || '');
+      if (refB) {
+        var rowsB = v63CloneRows(mB.rows); rowsB[sl] = v63CloneCounts(v63RowCounts(refB, B.season, B.gender) || v63Zero());
+        var simB2 = v63SimCore(aggA, v63AggFromRows(rowsB), lg, seed, N);
+        var dB = winB - simB2.bWinPct;
+        var fB = factorOf(pos, mB.rows[sl], rowsB[sl]);
+        contrib.push({ side: 'B', slot: sl, pos: pos, pc: pcB, name: v63PName(pcB), refPc: refB, refName: v63PName(refB),
+          refKind: (bestB[sl] && bestB[sl] === refB) ? '팀 베스트' : '차선 대체', dPct: dB, factor: factorTxt(fB) });
+      }
+    }
+  });
+  contrib.sort(function (a, b) { return Math.abs(b.dPct) - Math.abs(a.dPct); });
+
+  /* 포지션별 맞대결 (그룹 지표) */
+  var positions = ['OH', 'OP', 'MB', 'S', 'L'].map(function (pos) {
+    var ga = v63GroupRates(mA, pos), gb = v63GroupRates(mB, pos);
+    var defs = V63_POS_DIAG[pos];
+    var items = defs.map(function (d) {
+      var av = ga[d[0]], bv = gb[d[0]], lv = v63LgGroupVal(A.gender, A.season, pos, d[0]);
+      var win = (isN(av) && isN(bv)) ? (av > bv ? 'a' : (bv > av ? 'b' : '')) : '';
+      return { k: d[0], lb: d[1], a: av, b: bv, lg: lv, winner: win };
+    });
+    var namesA = v63GroupSlots(pos).map(function (s) { return A.slots[s] ? v63PName(A.slots[s]) : ''; }).filter(Boolean).join('·');
+    var namesB = v63GroupSlots(pos).map(function (s) { return B.slots[s] ? v63PName(B.slots[s]) : ''; }).filter(Boolean).join('·');
+    return { pos: pos, items: items, namesA: namesA, namesB: namesB };
+  });
+
+  /* ① 약한 포지션 & 약점 진단 (상대·리그 평균 대비 + 승률 손실 기여 Δ%p) */
+  var weaknesses = [];
+  [['A', mA, mB, aggA, aggB, winA, winB], ['B', mB, mA, aggB, aggA, winB, winA]].forEach(function (sd) {
+    var side = sd[0], mOwn = sd[1], mOpp = sd[2], own = sd[3], opp = sd[4], ownWin = sd[5];
+    var lgOwn = v63League(side === 'A' ? A.gender : B.gender, side === 'A' ? A.season : B.season);
+    var otherAgg = side === 'A' ? aggB : aggA;
+    ['OH', 'OP', 'MB', 'S', 'L'].forEach(function (pos) {
+      var gOwn = v63GroupRates(mOwn, pos), gOpp = v63GroupRates(mOpp, pos);
+      var ownG = side === 'A' ? A.gender : B.gender, ownSc = side === 'A' ? A.season : B.season;
+      V63_POS_DIAG[pos].forEach(function (d) {
+        var k = d[0], curv = gOwn[k], oppv = gOpp[k], lgv = v63LgGroupVal(ownG, ownSc, pos, k);
+        if (!isN(curv)) return;
+        var belowOpp = isN(oppv) && curv < oppv;
+        var belowLg = isN(lgv) && curv < lgv;
+        if (!belowOpp && !belowLg) return;
+        var ref = Math.max(isN(oppv) ? oppv : -Infinity, isN(lgv) ? lgv : -Infinity);
+        if (!isFinite(ref) || !(ref > curv)) return;
+        var rowsMod = v63BoostGroup(mOwn.rows, pos, k, ref);
+        var simM = side === 'A' ? v63SimCore(v63AggFromRows(rowsMod), otherAgg, lg, seed, N) : v63SimCore(otherAgg, v63AggFromRows(rowsMod), lg, seed, N);
+        var newWin = side === 'A' ? simM.aWinPct : simM.bWinPct;
+        var dPct = newWin - ownWin;
+        var players = v63GroupSlots(pos).map(function (s) { return mOwn.slots[s] ? v63PName(mOwn.slots[s]) : ''; }).filter(Boolean).join('·');
+        weaknesses.push({ side: side, pos: pos, k: k, lb: d[1], cur: curv, opp: oppv, lg: lgv, ref: ref, dPct: dPct, players: players, unit: v63MetricUnit(k) });
+      });
+    });
+  });
+  weaknesses.sort(function (a, b) { return b.dPct - a.dPct || (b.ref - b.cur) - (a.ref - a.cur); });
+  weaknesses = weaknesses.slice(0, 6);
+
+  /* ② 상대 강점 보완 & 꿰뚫는 전략 (실측 기반 3~4개 액션) */
+  var rotA = v63Rotations(mA), rotB = v63Rotations(mB);
+  function bestRot(rots) { var bi = 0, wi = 0; for (var i = 0; i < rots.length; i++) { if (isN(rots[i].score)) { if (!isN(rots[bi].score) || rots[i].score > rots[bi].score) bi = i; if (!isN(rots[wi].score) || rots[i].score < rots[wi].score) wi = i; } } return { best: bi, worst: wi }; }
+  var rA = bestRot(rotA), rB = bestRot(rotB);
+  var strategies = [];
+  // (1) 상대 최강 포지션/지표 → 차단 포인트
+  (function () {
+    var valid = positions.map(function (p) { return p; });
+    var top = null;
+    [['B', positions, 'A'], ['A', positions, 'B']].forEach(function (ix) {
+      var targetSide = ix[0];
+      var posArr = ix[1];
+      posArr.forEach(function (p) {
+        p.items.forEach(function (it) {
+          var oppSide = targetSide === 'A' ? 'B' : 'A';
+          var tv = targetSide === 'A' ? it.a : it.b, ov = targetSide === 'A' ? it.b : it.a;
+          if (!isN(tv) || !isN(ov) || !isN(it.lg)) return;
+          var edge = tv - Math.max(ov, it.lg);
+          if (edge > 0 && (!top || edge > top.edge)) top = { targetSide: targetSide, pos: p.pos, it: it, edge: edge, tv: tv, ov: ov, lg: it.lg };
+        });
+      });
+    });
+    if (top) {
+      var strongSide = top.targetSide, weakSide = strongSide === 'A' ? 'B' : 'A';
+      var strongNm = strongSide === 'A' ? A.name : B.name, weakNm = weakSide === 'A' ? A.name : B.name;
+      var weakGroup = positions.filter(function (p) { return p.pos === top.pos; })[0];
+      var blockerNames = v63GroupSlots(top.pos === 'OH' ? 'OH' : (top.pos === 'MB' ? 'MB' : top.pos)).map(function (s) {
+        var m = weakSide === 'A' ? mA : mB; return m.slots[s] ? v63PName(m.slots[s]) : '';
+      }).filter(Boolean).join('·');
+      var strongNames = strongSide === 'A' ? weakGroup.namesA : weakGroup.namesB;
+      strategies.push({ k: '상대 강점 차단', t: strongNm + ' ' + top.pos + '(' + strongNames + ') ' + top.it.lb + ' ' + f1(top.tv) + v63MetricUnit(top.it.k) + ' — 리그 ' + f1(top.lg) + v63MetricUnit(top.it.k) + ' · ' + weakNm + ' ' + f1(top.ov) + v63MetricUnit(top.it.k) + '. ' + weakNm + ' ' + top.pos + ' ' + blockerNames + ' 블로킹/수비 라인을 이 구간에 집중.' });
+    }
+  })();
+  // (2) 상대 최약 로테이션에 서브 압박
+  (function () {
+    var wk = rotB[rB.worst], be = rotA[rA.best];
+    if (wk && be) {
+      var fr = wk.front.map(function (s) { return B.slots[s] ? v63PName(B.slots[s]) : ''; }).filter(Boolean).join('·');
+      strategies.push({ k: '로테이션 공략', t: 'B 최약 로테이션 R' + wk.r + '(전위 ' + fr + ' · 공격 효율 ' + f1(wk.fEff) + '% · 리시브 ' + f1(wk.bRsp) + '%)에 서브 집중 — A 최강 로테이션 R' + be.r + ' 서브 ' + v63PName(A.slots[be.serve]) + ' (' + (mA.agg.ace != null ? '팀 서브 성공률 ' + f1(mA.agg.ace) + '%' : '서브 기록') + ')' });
+    }
+  })();
+  // (3) 상대 리시브 타깃
+  (function () {
+    var best = null;
+    V63_SLOTS.forEach(function (sl) {
+      if (sl !== 'L' && V63_SLOT_POS[sl] !== 'OH') return;
+      var pc = B.slots[sl]; if (!pc) return;
+      var c = v63RowCounts(pc, B.season, B.gender); if (!c || c.rt < 20) return;
+      var rt = v63Rates(c);
+      if (!isN(rt.rsp)) return;
+      if (!best || rt.rsp < best.rsp) best = { pc: pc, rsp: rt.rsp, rsa: rt.rsa, rt: c.rt, rsaN: rt.rsa };
+    });
+    if (best) { var bslS = V63_SLOTS.filter(function (sl) { return String(B.slots[sl]) === String(best.pc); })[0] || 'OH1'; strategies.push({ k: '서브 타깃', t: 'B ' + V63_SLOT_KO[bslS] + ' ' + v63PName(best.pc) + ' 리시브 효율 ' + f1(best.rsp) + '% (정확률 ' + f1(best.rsa) + '% · 시도 ' + best.rt + ') — A 서브 성공률 ' + f1(mA.agg.ace) + '%로 이 지점을 반복 공략.' }); }
+  })();
+  // (4) 우리 리시브/블로킹 보완
+  (function () {
+    var lgR = lg.rsp;
+    if (isN(mA.agg.rsp) && mA.agg.rsp < lgR) {
+      var recs = ['OH1', 'OH2', 'L'].map(function (s) { var pc = A.slots[s]; if (!pc) return ''; var c = v63RowCounts(pc, A.season, A.gender); return v63PName(pc) + '(' + f1(c ? v63Rates(c).rsp : null) + '%)'; }).filter(Boolean).join(' · ');
+      strategies.push({ k: '리시브 보완', t: 'A 리시브 효율 ' + f1(mA.agg.rsp) + '% (리그 ' + f1(lgR) + '%) — ' + recs + ' 라인 유지, B 서브 ' + f1(mB.agg.ace) + '% 대비 리시브 표적을 줄이기.' });
+    } else if (isN(mB.agg.rsp) && mB.agg.rsp < lgR) {
+      strategies.push({ k: '리시브 보완', t: 'B 리시브 효율 ' + f1(mB.agg.rsp) + '% (리그 ' + f1(lgR) + '%) — A 서브 ' + f1(mA.agg.ace) + '% 압박으로 B 리시브 라인을 흔드는 구간.' });
+    }
+  })();
+  if (strategies.length < 3) {
+    strategies.push({ k: '범실 관리', t: 'A 세트당 범실 ' + f1(mA.agg.errs) + ' · B 세트당 범실 ' + f1(mB.agg.errs) + ' — 범실이 적은 쪽이 유리한 접전(리시브·서브 득실 차 ' + v63Signed((isN(mA.agg.ace) ? mA.agg.ace : 0) - (isN(mB.agg.ace) ? mB.agg.ace : 0), 1, '%p') + ').' });
+  }
+  strategies = strategies.slice(0, 4);
+
+  /* ③ 변수 발생 대비 — 스트레스 테스트 (100회 재시뮬레이션) */
+  var stress = [];
+  function topScorerSlot(model) { var bi = null, bv = -1; V63_SLOTS.forEach(function (sl) { var r = model.rows[sl]; if (!r) return; if (r.point > bv) { bv = r.point; bi = sl; } }); return bi; }
+  function cutAce(rows, slot, dropPp) {
+    var o = v63CloneRows(rows); var r = o[slot]; if (!r) return o;
+    var d = dropPp / 100 * r.att; r.ats = Math.max(0, Math.min(r.att, r.ats - d)); return o;
+  }
+  function cutRsp(rows, dropPp) {
+    var o = v63CloneRows(rows);
+    V63_SLOTS.forEach(function (sl) { var r = o[sl]; if (!r || !r.rt) return; r.rs = Math.max(0, r.rs - dropPp / 100 * r.rt); });
+    return o;
+  }
+  function addErr(rows, pct) {
+    var o = v63CloneRows(rows);
+    V63_SLOTS.forEach(function (sl) { var r = o[sl]; if (!r) return; r.ate = r.ate * (1 + pct / 100); r.sf = r.sf * (1 + pct / 100); r.err = r.err * (1 + pct / 100); });
+    return o;
+  }
+  var aceSlotA = topScorerSlot(mA), aceSlotB = topScorerSlot(mB);
+  var aceA = aceSlotA ? A.slots[aceSlotA] : '', aceB = aceSlotB ? B.slots[aceSlotB] : '';
+  // A 득점 1위 효율 −10%p
+  if (aceSlotA) {
+    var sim1 = v63SimCore(v63AggFromRows(cutAce(mA.rows, aceSlotA, 10)), aggB, lg, seed, N);
+    stress.push({ label: 'A 에이스 봉쇄 — ' + v63PName(aceA) + '(' + V63_SLOT_KO[aceSlotA] + ') 공격 효율 −10%p', side: 'A', base: winA, val: sim1.aWinPct, d: sim1.aWinPct - winA });
+  }
+  if (aceSlotB) {
+    var sim2 = v63SimCore(aggA, v63AggFromRows(cutAce(mB.rows, aceSlotB, 10)), lg, seed, N);
+    stress.push({ label: 'B 에이스 봉쇄 — ' + v63PName(aceB) + '(' + V63_SLOT_KO[aceSlotB] + ') 공격 효율 −10%p', side: 'B', base: winB, val: sim2.bWinPct, d: sim2.bWinPct - winB });
+  }
+  var sim3 = v63SimCore(v63AggFromRows(cutRsp(mA.rows, 10)), aggB, lg, seed, N);
+  stress.push({ label: 'A 주전 리시브 흔들림 — 리시브 효율 −10%p', side: 'A', base: winA, val: sim3.aWinPct, d: sim3.aWinPct - winA });
+  var sim4 = v63SimCore(aggA, v63AggFromRows(cutRsp(mB.rows, 10)), lg, seed, N);
+  stress.push({ label: 'B 주전 리시브 흔들림 — 리시브 효율 −10%p', side: 'B', base: winB, val: sim4.bWinPct, d: sim4.bWinPct - winB });
+  var sim5 = v63SimCore(v63AggFromRows(addErr(mA.rows, 15)), aggB, lg, seed, N);
+  stress.push({ label: 'A 범실 +15% 증가', side: 'A', base: winA, val: sim5.aWinPct, d: sim5.aWinPct - winA });
+  var sim6 = v63SimCore(aggA, v63AggFromRows(addErr(mB.rows, 15)), lg, seed, N);
+  stress.push({ label: 'B 범실 +15% 증가', side: 'B', base: winB, val: sim6.bWinPct, d: sim6.bWinPct - winB });
+  // 득점원 결장 → 차선 대체
+  if (aceSlotA) {
+    var usedAl = V63_SLOTS.map(function (s) { return A.slots[s]; }).filter(Boolean);
+    var altA = benchCands(A, aceSlotA, usedAl, 1)[0] || '';
+    if (altA) {
+      var rowsAltA = v63CloneRows(mA.rows); rowsAltA[aceSlotA] = v63CloneCounts(v63RowCounts(altA, A.season, A.gender) || v63Zero());
+      var sim7 = v63SimCore(v63AggFromRows(rowsAltA), aggB, lg, seed, N);
+      stress.push({ label: 'A 최다득점 결장 — ' + v63PName(aceA) + ' → ' + v63PName(altA) + ' 투입', side: 'A', base: winA, val: sim7.aWinPct, d: sim7.aWinPct - winA, sub: true });
+    }
+  }
+  if (aceSlotB) {
+    var usedBl = V63_SLOTS.map(function (s) { return B.slots[s]; }).filter(Boolean);
+    var altB = benchCands(B, aceSlotB, usedBl, 1)[0] || '';
+    if (altB) {
+      var rowsAltB = v63CloneRows(mB.rows); rowsAltB[aceSlotB] = v63CloneCounts(v63RowCounts(altB, B.season, B.gender) || v63Zero());
+      var sim8 = v63SimCore(aggA, v63AggFromRows(rowsAltB), lg, seed, N);
+      stress.push({ label: 'B 최다득점 결장 — ' + v63PName(aceB) + ' → ' + v63PName(altB) + ' 투입', side: 'B', base: winB, val: sim8.bWinPct, d: sim8.bWinPct - winB, sub: true });
+    }
+  }
+
+  /* ④ 교체/보강 우선순위 랭킹 (벤치 후보 투입 시 Δ%p) */
+  var benchAll = { A: [], B: [] };
+  [['A', A, mA, aggA, aggB, winA], ['B', B, mB, aggB, aggA, winB]].forEach(function (sd) {
+    var side = sd[0], item = sd[1], model = sd[2], own = sd[3], opp = sd[4], ownWin = sd[5];
+    var used = V63_SLOTS.map(function (s) { return item.slots[s]; }).filter(Boolean);
+    var list = [];
+    V63_SLOTS.forEach(function (sl) {
+      var pcOut = item.slots[sl] || ''; if (!pcOut) return;
+      var cands = benchCands(item, sl, used, 3);
+      cands.forEach(function (pcIn) {
+        if (pcIn === pcOut) return;
+        var rowsM = v63CloneRows(model.rows); rowsM[sl] = v63CloneCounts(v63RowCounts(pcIn, item.season, item.gender) || v63Zero());
+        var simM = side === 'A' ? v63SimCore(v63AggFromRows(rowsM), opp, lg, seed, N) : v63SimCore(opp, v63AggFromRows(rowsM), lg, seed, N);
+        var nw = side === 'A' ? simM.aWinPct : simM.bWinPct;
+        var f = factorOf(V63_SLOT_POS[sl], rowsM[sl], model.rows[sl]);
+        list.push({ side: side, slot: sl, pos: V63_SLOT_POS[sl], outPc: pcOut, outName: v63PName(pcOut), inPc: pcIn, inName: v63PName(pcIn), dPct: nw - ownWin, factor: factorTxt(f) });
+      });
+    });
+    list.sort(function (a, b) { return b.dPct - a.dPct; });
+    benchAll[side] = list.slice(0, 3);
+  });
+
+  /* 전술 포인트 3 (강점 · 약점 · 추천) */
+  var tactPoints = [];
+  (function () {
+    var bestGap = null;
+    positions.forEach(function (p) { p.items.forEach(function (it) { if (it.winner === 'a' && isN(it.a) && isN(it.b)) { var d = it.a - it.b; if (!bestGap || d > bestGap.d) bestGap = { pos: p.pos, lb: it.lb, a: it.a, b: it.b, d: d, unit: v63MetricUnit(it.k) }; } }); });
+    if (bestGap) tactPoints.push({ k: '강점', t: 'A ' + bestGap.pos + ' ' + bestGap.lb + ' ' + f1(bestGap.a) + bestGap.unit + ' vs B ' + f1(bestGap.b) + bestGap.unit + ' (' + v63Signed(bestGap.d, 1, bestGap.unit) + ') — 이 포지션 우위를 로테이션 공격 비중으로 연결.' });
+    var topW = weaknesses.filter(function (w) { return w.side === 'A'; })[0] || weaknesses[0];
+    if (topW) tactPoints.push({ k: '약점', t: (topW.side === 'A' ? 'A' : 'B') + ' ' + topW.pos + ' ' + topW.lb + ' ' + f1(topW.cur) + topW.unit + ' (상대 ' + f1(topW.opp) + topW.unit + ' · 리그 ' + f1(topW.lg) + topW.unit + ') — 보완 시 승률 ' + v63Signed(topW.dPct, 1, '%p') + '.' });
+    var b1 = benchAll.A[0];
+    if (b1 && b1.dPct > 0.05) tactPoints.push({ k: '추천', t: 'A ' + V63_SLOT_KO[b1.slot] + ' ' + b1.outName + ' → ' + b1.inName + ' 교체 시 승률 ' + v63Signed(b1.dPct, 1, '%p') + ' (주 요인: ' + b1.factor + ').' });
+    else if (strategies[0]) tactPoints.push({ k: '추천', t: strategies[0].k + ' — ' + strategies[0].t.slice(0, 110) });
+  })();
+
+  /* 기준선 비교 문장 — 팀 베스트와 달라진 슬롯만 보고 */
+  function baseSentence(side, item, dPct, best, model, contribList) {
+    var nm = item.name;
+    var changed = V63_SLOTS.filter(function (sl) { return String(item.slots[sl] || '') !== String(best[sl] || ''); });
+    if (!changed.length) return nm + '(' + teamName(item.team) + ')은 팀 공식 베스트 기준선과 동일한 구성입니다.';
+    var top = null;
+    changed.forEach(function (sl) {
+      var c = contribList.filter(function (x) { return x.side === side && x.slot === sl; })[0];
+      if (c && (!top || Math.abs(c.dPct) > Math.abs(top.dPct))) top = c;
+    });
+    var head = nm + '(' + teamName(item.team) + ')을 팀 공식 베스트와 비교하면 ';
+    var putName = top ? top.name : v63PName(item.slots[changed[0]]);
+    var zero = Math.abs(dPct) < 0.05;
+    if (top) {
+      if (zero) return head + putName + '(' + V63_SLOT_KO[top.slot] + ') 투입 → 100회 승률 차이 0.0%p (지표 차이: ' + top.factor + ').';
+      return head + putName + '(' + V63_SLOT_KO[top.slot] + ') 투입 → 승률 ' + v63Signed(dPct, 1, '%p') + ' (주 요인: ' + top.factor + ').';
+    }
+    return head + putName + '(' + V63_SLOT_KO[changed[0]] + ') 투입 → 승률 ' + v63Signed(dPct, 1, '%p') + '.';
+  }
+  var baseSentA = baseSentence('A', A, lineupVsBaseA, bestA, mA, contrib);
+  var baseSentB = baseSentence('B', B, lineupVsBaseB, bestB, mB, contrib);
+
+  /* 핵심 요약 3줄 */
+  var headline = [];
+  if (weaknesses[0]) headline.push({ k: '약점', t: weaknesses[0].side + ' ' + weaknesses[0].pos + ' ' + weaknesses[0].lb + ' ' + f1(weaknesses[0].cur) + weaknesses[0].unit + ' → 보완 시 ' + v63Signed(weaknesses[0].dPct, 1, '%p') });
+  if (strategies[0]) headline.push({ k: '공략', t: strategies[0].k + ' — ' + strategies[0].t });
+  var worstS = stress.slice().sort(function (a, b) { return a.d - b.d; })[0];
+  if (worstS) headline.push({ k: '변수', t: worstS.label + ' → ' + (worstS.side === 'A' ? 'A' : 'B') + ' 승률 ' + v63Signed(worstS.d, 1, '%p') });
+
+  V2163.sim = {
+    key: A.id + '|' + B.id + '|' + seed, seed: seed, N: N,
+    aId: A.id, bId: B.id, aName: A.name, bName: B.name,
+    aTeam: A.team, bTeam: B.team, aTeamName: teamName(A.team), bTeamName: teamName(B.team),
+    aGender: A.gender, bGender: B.gender, cross: cross, season: A.season,
+    aWinPct: winA, bWinPct: winB, aWins: base.aWins, bWins: base.bWins,
+    avgSets: base.avgSets, avgPts: base.avgPts, setDist: base.setDist,
+    pAB: base.pAB, pBA: base.pBA,
+    aggA: aggA, aggB: aggB, lg: lg,
+    metrics: v63MetricRows(aggA, aggB, lg),
+    powerA: v63Power(aggA, lgA), powerB: v63Power(aggB, lgB),
+    contrib: contrib, positions: positions, rotations: { a: rotA, b: rotB, bestA: rA, bestB: rB },
+    lineupVsBaseA: lineupVsBaseA, lineupVsBaseB: lineupVsBaseB, baseSentA: baseSentA, baseSentB: baseSentB,
+    weaknesses: weaknesses, strategies: strategies, stress: stress, bench: benchAll,
+    tactPoints: tactPoints, headline: headline,
+    baseWinA: simBaseA.aWinPct, baseWinB: 100 - simBaseB.aWinPct
+  };
+  V2163.simTab = 'overview';
+  V2163.simMsg = '';
+  render();
+}
+
+/* ================= HTML ================= */
+function v63CtlHtml() {
+  var teams = v63Teams(V2163.gender, S.season);
+  if (!teams.some(function (t) { return t.c === V2163.team; }) && teams.length) v63PickTeam(teams[0].c, true);
+  var h = [];
+  h.push('<div class="v63-card v63-ctl">');
+  h.push('<div class="v63-ch"><span class="t">라인업 빌더 · 팀별·포지션별</span><span class="s">' + esc(seasonShort(S.season)) + ' KOVO 공식 기록 · <em class="v63-b calc">계산</em></span></div>');
+  h.push('<div class="v63-ctlrow">');
+  h.push('<div class="v63-seg" role="tablist">' +
+    '<button type="button" class="' + (V2163.gender === 'M' ? 'on' : '') + '" data-v63-act="gender" data-v63-g="M">남자부</button>' +
+    '<button type="button" class="' + (V2163.gender === 'W' ? 'on' : '') + '" data-v63-act="gender" data-v63-g="W">여자부</button></div>');
+  h.push('<select class="v63-sel" id="v63-team" aria-label="구단 선택">' + teams.map(function (t) {
+    return '<option value="' + esc(t.c) + '"' + (t.c === V2163.team ? ' selected' : '') + '>' + esc(t.n) + '</option>';
+  }).join('') + '</select>');
+  h.push('<select class="v63-sel" id="v63-scope" aria-label="선수 범위" style="flex:0 1 128px">' +
+    '<option value="team"' + (V2163.scope === 'team' ? ' selected' : '') + '>팀 소속 선수만</option>' +
+    '<option value="all"' + (V2163.scope === 'all' ? ' selected' : '') + '>전체 구단</option></select>');
+  h.push('<button type="button" class="v63-btn" data-v63-act="best">팀 베스트 자동 배치</button>');
+  h.push('<button type="button" class="v63-btn" data-v63-act="clear">비우기</button>');
+  h.push('</div>');
+  if (V2163.flash) h.push('<div class="v63-warnbox"><span class="v63-w info">' + esc(V2163.flash) + '</span></div>');
+  h.push('</div>');
+  return h.join('');
+}
+function v63SlotStatText(pc, pos) {
+  if (!pc) return '선수 미배치';
+  var c = v63RowCounts(pc, S.season, V2163.gender);
+  if (!c || c.sp <= 0) return '공식 기록 없음';
+  var r = v63Rates(c);
+  if (pos === 'OH') return '공격 ' + f1(r.atsp) + '% · 효율 ' + f1(r.eff) + '% · 리시브 ' + f1(r.rsp) + '%';
+  if (pos === 'OP') return '공격 ' + f1(r.atsp) + '% · 효율 ' + f1(r.eff) + '% · 서브 ' + f2(r.spps) + '/세트';
+  if (pos === 'MB') return '블로킹 ' + f2(r.bsps) + '/세트 · 공격 ' + f1(r.atsp) + '%';
+  if (pos === 'S') return '세트 성공 ' + f1(r.setp) + '% · 서브 ' + f2(r.spps) + '/세트';
+  return '리시브 ' + f1(r.rsp) + '% · 디그 ' + f2(r.dsps) + '/세트';
+}
+function v63CourtSlotHtml(slot, rotLbl) {
+  var pc = V2163.slots[slot] || '';
+  var p = pc ? playerByCode(pc) : null;
+  var pos = V63_SLOT_POS[slot];
+  var cls = 'v63-slot' + (pc ? '' : ' v63-is-empty') + (V2163.selSlot === slot ? ' v63-on' : '') + (V2163.swapFrom === slot ? ' swapfrom' : '');
+  var rp = '<span class="rp">' + rotLbl + ' · ' + pos + '</span>';
+  if (!p) {
+    return '<button type="button" class="' + cls + '" data-v63-act="slot" data-v63-slot="' + slot + '">' +
+      '<span class="r1">' + rp + '<span class="pp">' + V63_SLOT_KO[slot] + '</span></span>' +
+      '<span class="nm" style="color:var(--muted)">비어 있음</span>' +
+      '<span class="v63-st">탭해서 선수 배치</span></button>';
+  }
+  var no = p.no != null ? '#' + p.no : '';
+  return '<button type="button" class="' + cls + '" data-v63-act="slot" data-v63-slot="' + slot + '" data-pcode="' + esc(pc) + '">' +
+    '<span class="r1">' + rp + '<span class="pp">' + V63_SLOT_KO[slot] + '</span></span>' +
+    '<span class="r2">' + v63PhotoImg(pc, 'v63-ph') + '<span class="nm">' + esc(p.n || '') + '</span><span class="no">' + esc(no) + '</span></span>' +
+    '<span class="v63-st">' + esc(v63SlotStatText(pc, pos)) + '</span></button>';
+}
+function v63BuildHtml() {
+  var h = [];
+  h.push('<div class="v63-build">');
+  /* 좌: 2D 코트 */
+  h.push('<div class="v63-bcol v63-courtcard">');
+  h.push('<div class="v63-ch"><span class="t">2D 코트 · P1~P6 스타팅 + 리베로 L</span><span class="s">슬롯 탭 → 배치 · 같은 포지션 스왑</span></div>');
+  h.push('<div class="v63-court">');
+  h.push(v63CourtSlotHtml('OH1', 'P4') + v63CourtSlotHtml('MB1', 'P3') + v63CourtSlotHtml('OP', 'P2'));
+  h.push('<div class="v63-netline"></div>');
+  h.push(v63CourtSlotHtml('OH2', 'P5') + v63CourtSlotHtml('MB2', 'P6') + v63CourtSlotHtml('S', 'P1'));
+  h.push('</div>');
+  var libPc = V2163.slots.L || '';
+  var libP = libPc ? playerByCode(libPc) : null;
+  h.push('<div class="v63-lib' + (V2163.selSlot === 'L' ? ' v63-on' : '') + (V2163.swapFrom === 'L' ? ' swapfrom' : '') + '" data-v63-act="slot" data-v63-slot="L" role="button" tabindex="0">' +
+    '<span class="rp">L</span>' + (libP ? v63PhotoImg(libPc, 'v63-ph') : '') +
+    '<span class="mid"><span class="nm">' + (libP ? esc(libP.n || '') : '리베로 미배치') + ' <span class="no">' + (libP && libP.no != null ? '#' + libP.no : '') + '</span></span>' +
+    '<span class="no">' + (libP ? esc(v63SlotStatText(libPc, 'L')) : '탭해서 리베로 배치') + '</span></span>' +
+    (libP ? '<span class="v63-btn sm" data-v63-act="swap" data-v63-swap="L">위치 교환</span>' : '') + '</div>');
+  /* 경고 */
+  var ws = v63Warnings();
+  h.push('<div class="v63-warnbox">' + (ws.length ? ws.map(function (x) { return '<span class="v63-w ' + x.cls + '">' + esc(x.t) + '</span>'; }).join('') : '<span class="v63-w ok">빈 슬롯·중복 없음 — 6인 스타팅 + 리베로 완성</span>') + '</div>');
+  h.push('<div class="v63-cnote">전위 P2(OP)·P3(MB1)·P4(OH1) / 후위 P1(S·서브)·P5(OH2)·P6(MB2). 리베로 L은 후위의 미들블로커와 교대합니다. 오른쪽 선수 목록의 이름을 누르면 프로필이 열립니다.</div>');
+  h.push('</div>');
+
+  /* 우: 포지션별 선수 */
+  h.push('<div class="v63-bcol v63-pickcard">');
+  var cands = v63Candidates(V2163.posTab);
+  var placedCount = {};
+  V63_SLOTS.forEach(function (sl) { if (V2163.slots[sl]) placedCount[V2163.slots[sl]] = sl; });
+  h.push('<div class="v63-ch"><span class="t">포지션별 선수 목록</span><span class="s">' + esc(teamName(V2163.team)) + (V2163.scope === 'all' ? ' · 전체 구단' : ' 소속') + ' · ' + cands.length + '명</span></div>');
+  h.push('<div class="v63-postabs">' + ['OH', 'OP', 'MB', 'S', 'L'].map(function (pp) {
+    var cnt = v63Candidates(pp).length;
+    return '<button type="button" class="' + (V2163.posTab === pp ? 'on' : '') + '" data-v63-act="pos" data-v63-pos="' + pp + '">' + pp + '<span class="n">' + cnt + '</span></button>';
+  }).join('') + '</div>');
+  h.push('<div class="v63-cands">');
+  if (!cands.length) h.push('<div class="v63-empty">' + esc(teamName(V2163.team)) + '에 ' + V2163.posTab + ' 포지션 등록 선수가 없습니다.</div>');
+  cands.forEach(function (x) {
+    var pc = x.pc, p = x.p, c = x.c, r = (c && c.sp > 0) ? v63Rates(c) : null;
+    var placed = placedCount[pc] || '';
+    var no = p.no != null ? '#' + p.no : '';
+    var l2 = '기록 없음', l3 = '';
+    if (r) {
+      if (V2163.posTab === 'OH') l2 = '공격 ' + f1(r.atsp) + '% · 효율 ' + f1(r.eff) + '% · 리시브 ' + f1(r.rsp) + '%';
+      else if (V2163.posTab === 'OP') l2 = '공격 ' + f1(r.atsp) + '% · 효율 ' + f1(r.eff) + '% · 블로킹 ' + f2(r.bsps) + '/세트';
+      else if (V2163.posTab === 'MB') l2 = '블로킹 ' + f2(r.bsps) + '/세트 · 공격 ' + f1(r.atsp) + '% · 효율 ' + f1(r.eff) + '%';
+      else if (V2163.posTab === 'S') l2 = '세트 성공 ' + f1(r.setp) + '% · 서브 ' + f2(r.spps) + '/세트 · 블로킹 ' + f2(r.bsps);
+      else l2 = '리시브 ' + f1(r.rsp) + '% (정확 ' + f1(r.rsa) + '%) · 디그 ' + f2(r.dsps) + '/세트';
+      l3 = '경기 ' + c.gp + ' · 세트 ' + c.sp + ' · 득점 ' + f2(r.pps) + '/세트 · 서브 ' + f1(r.ace) + '% · 범실 ' + f2(r.errs) + '/세트';
+    }
+    h.push('<div class="v63-cand' + (placed ? ' placed' : '') + '">' + v63PhotoImg(pc, 'v63-ph') +
+      '<div class="mid"><div class="l1"><span class="nm" data-player="' + esc(pc) + '">' + esc(v63PName(pc)) + '</span>' +
+      '<span class="no">' + esc(no) + ' · ' + esc(posShort(p.pos)) + '</span>' +
+      (V2163.scope === 'all' ? '<span class="tm">' + esc(teamName(p.t)) + '</span>' : '') +
+      (placed ? '<span class="v63-b ok">' + esc(V63_SLOT_KO[placed]) + '</span>' : '') + '</div>' +
+      '<div class="l2">' + esc(l2) + ' <em class="v63-b calc">계산</em></div>' +
+      '<div class="l3">' + esc(l3) + '</div></div>' +
+      '<div class="act"><button type="button" class="v63-btn sm primary" data-v63-act="pick" data-v63-pick="' + esc(pc) + '">배치</button>' +
+      (placed ? '<button type="button" class="v63-btn sm" data-v63-act="swap" data-v63-swap="' + placed + '">스왑</button>' : '') + '</div></div>');
+  });
+  h.push('</div>');
+  h.push('<div class="v63-cnote">정렬: 해당 포지션 KOVO 공식 기록 z-score 합성(공격 효율·성공률·리시브·블로킹·세트 등) <em class="v63-b calc">계산</em> · 숫자는 ' + esc(seasonShort(S.season)) + ' 시즌 누적.</div>');
+  h.push('</div>');
+  h.push('</div>');
+  return h.join('');
+}
+function v63SavedCardHtml(x) {
+  var m = v63Model(x.slots, x.gender, x.season, {});
+  var lg = v63League(x.gender, x.season);
+  var pi = v63Power(m.agg, lg);
+  var names = V63_SLOTS.map(function (sl) { return x.slots[sl] ? ('<em>' + V63_SLOT_POS[sl] + '</em> ' + esc(v63PName(x.slots[sl]))) : ''; }).filter(Boolean).join(' · ');
+  var selA = String(V2163.simA) === String(x.id), selB = String(V2163.simB) === String(x.id);
+  var mixed = false;
+  V63_SLOTS.forEach(function (sl) { var pc = x.slots[sl]; if (pc) { var p = playerByCode(pc); if (p && String(p.t) !== String(x.team)) mixed = true; } });
+  return '<div class="v63-saved' + (selA ? ' selA' : '') + (selB ? ' selB' : '') + '" data-v63-id="' + esc(x.id) + '">' +
+    '<div class="top">' + emblem(x.team, 'em') + '<span class="nm">' + esc(x.name) + '</span>' +
+    '<span class="g">' + (x.gender === 'W' ? '여자부' : '남자부') + '</span>' +
+    '<span class="tm">' + esc(teamName(x.team)) + (mixed ? ' · 혼성' : '') + '</span>' +
+    '<span class="pi">전력 지수 ' + (isN(pi) ? f1(pi) : '—') + ' <em class="v63-b calc">계산</em></span></div>' +
+    '<div class="sum">' + names + '</div>' +
+    '<div class="meta"><span>저장 ' + esc(x.savedAt || '') + '</span><span>' + esc(seasonShort(x.season)) + ' 공식 기록</span>' +
+    (selA ? '<span class="v63-b ok">홈 A</span>' : '') + (selB ? '<span class="v63-b ok">원정 B</span>' : '') + '</div>' +
+    '<div class="acts">' +
+    '<button type="button" class="v63-btn sm" data-v63-act="load" data-v63-id="' + esc(x.id) + '">불러오기</button>' +
+    '<button type="button" class="v63-btn sm" data-v63-act="setA" data-v63-id="' + esc(x.id) + '">홈 A</button>' +
+    '<button type="button" class="v63-btn sm" data-v63-act="setB" data-v63-id="' + esc(x.id) + '">원정 B</button>' +
+    '<button type="button" class="v63-btn sm" data-v63-act="dup" data-v63-id="' + esc(x.id) + '">복제</button>' +
+    '<button type="button" class="v63-btn sm" data-v63-act="rename" data-v63-id="' + esc(x.id) + '">이름 변경</button>' +
+    '<button type="button" class="v63-btn sm" data-v63-act="del" data-v63-id="' + esc(x.id) + '">' + (V2163.pendingDel === x.id ? '정말 삭제?' : '삭제') + '</button>' +
+    '</div></div>';
+}
+function v63SavedHtml() {
+  var h = [];
+  h.push('<div class="v63-card v63-savecard">');
+  h.push('<div class="v63-ch"><span class="t">라인업 저장 — ‘라인업 1’부터 자동 번호</span><span class="s">localStorage · 새로고침 후에도 유지</span></div>');
+  h.push('<div class="v63-saverow">');
+  h.push('<input class="v63-inp" id="v63-name" type="text" maxlength="30" placeholder="' + esc(v63NextName()) + '" value="' + esc(V2163.nameDraft || v63NextName()) + '" aria-label="라인업 이름">');
+  h.push('<button type="button" class="v63-btn primary" data-v63-act="save">저장</button>');
+  h.push('<span class="v63-savehint">' + (V2163.saveMsg ? esc(V2163.saveMsg) : '현재 코트의 6+1 구성을 이름과 함께 저장합니다.') + '</span>');
+  h.push('</div>');
+  if (!V2163.saved.length) h.push('<div class="v63-empty">저장된 라인업이 없습니다. 코트에 선수를 배치하고 [저장]을 누르면 ‘라인업 1’이 저장됩니다.</div>');
+  else h.push('<div class="v63-savelist">' + V2163.saved.map(v63SavedCardHtml).join('') + '</div>');
+  h.push('</div>');
+  return h.join('');
+}
+function v63SimHtml() {
+  var h = [];
+  h.push('<div class="v63-card v63-simcard">');
+  h.push('<div class="v63-ch"><span class="t">저장 라인업 맞대결 · 100회 시뮬레이션</span><span class="s">5세트 · 25점 · 5세트 15점 · 듀스 · <em class="v63-b calc">계산</em></span></div>');
+  function optHtml(selId) {
+    return V2163.saved.map(function (x) {
+      return '<option value="' + esc(x.id) + '"' + (String(x.id) === String(selId) ? ' selected' : '') + '>' + esc(x.name) + ' · ' + esc(teamName(x.team)) + ' (' + (x.gender === 'W' ? '여' : '남') + ')</option>';
+    }).join('');
+  }
+  h.push('<div class="v63-simctl">');
+  h.push('<select class="v63-sel" id="v63-simA" aria-label="홈 A 라인업"><option value="">홈 A 선택</option>' + optHtml(V2163.simA) + '</select>');
+  h.push('<span class="vs">vs</span>');
+  h.push('<select class="v63-sel" id="v63-simB" aria-label="원정 B 라인업"><option value="">원정 B 선택</option>' + optHtml(V2163.simB) + '</select>');
+  h.push('<input class="v63-sel seed" id="v63-seed" type="text" inputmode="numeric" maxlength="12" value="' + esc(V2163.seed) + '" aria-label="시드" title="시드 고정 — 같은 시드 = 같은 결과">');
+  h.push('<button type="button" class="v63-btn primary" data-v63-act="sim">맞대결 &amp; 100회 시뮬레이션 실행</button>');
+  h.push('</div>');
+  if (V2163.saved.length < 2) h.push('<div class="v63-xwarn">라인업을 2개 이상 저장하면 맞대결을 실행할 수 있습니다. (현재 ' + V2163.saved.length + '개)</div>');
+  var A = v63SavedById(V2163.simA), B = v63SavedById(V2163.simB);
+  if (A && B && A.gender !== B.gender) h.push('<div class="v63-xwarn">남·여부가 다른 라인업을 맞대결하고 있습니다 — 리그 평균은 두 부문 평균으로 보정했지만 실제 대결이 아닌 비교용 계산입니다.</div>');
+  if (V2163.simMsg) h.push('<div class="v63-xwarn">' + esc(V2163.simMsg) + '</div>');
+  h.push('<div id="v63-simout" class="v63-simout">' + (V2163.sim ? v63SimOutHtml() : '') + '</div>');
+  h.push('</div>');
+  return h.join('');
+}
+function v63BarRow(lb, a, b, unit, dig, winner) {
+  var u = unit || '';
+  return '<tr><td class="nm">' + esc(lb) + '</td>' +
+    '<td class="' + (winner === 'a' ? 'w' : '') + '">' + (isN(a) ? a.toFixed(dig) + u : '—') + '</td>' +
+    '<td class="' + (winner === 'b' ? 'w' : '') + '">' + (isN(b) ? b.toFixed(dig) + u : '—') + '</td>' +
+    '<td>' + (isN(a) && isN(b) ? ((winner === 'a' ? 'A +' : (winner === 'b' ? 'B +' : '')) + (winner ? Math.abs(a - b).toFixed(dig) + u : '0')) : '—') + '</td></tr>';
+}
+function v63ContribRow(c) {
+  var sd = c.side === 'A' ? 'A' : 'B';
+  return '<tr><td><span class="v63-b ' + (sd === 'A' ? 'calc' : 'approx') + '">' + sd + '</span></td>' +
+    '<td class="nm">' + esc(V63_SLOT_KO[c.slot]) + ' <span style="color:var(--muted)">(' + c.pos + ')</span></td>' +
+    '<td class="nm">' + esc(c.name) + '</td>' +
+    '<td class="' + (c.dPct > 0.05 ? 'w' : '') + '">' + v63Signed(c.dPct, 1, '%p') + '</td>' +
+    '<td class="nm">' + esc(c.refName) + ' <span style="color:var(--muted)">(' + c.refKind + ')</span></td>' +
+    '<td class="nm">' + esc(c.factor) + '</td></tr>';
+}
+function v63RotHtml(side, rots, bestIdx, worstIdx, label) {
+  var h = ['<div class="v63-bh"><span class="t">' + label + '</span><span class="s">최강 R' + (bestIdx + 1) + ' · 최약 R' + (worstIdx + 1) + '</span></div><div class="v63-rot">'];
+  rots.forEach(function (x, i) {
+    var fr = x.front.map(function (s) { return v63PName(x.slots ? x.slots[s] : '') || s; });
+    var m = side === 'A' ? V2163.sim : V2163.sim;
+    var modelSlots = side === 'A' ? v63SavedById(V2163.sim.aId).slots : v63SavedById(V2163.sim.bId).slots;
+    var fnames = x.front.map(function (s) { return modelSlots[s] ? v63PName(modelSlots[s]) : s; }).join('·');
+    var serveName = modelSlots[x.serve] ? v63PName(modelSlots[x.serve]) : x.serve;
+    var on = (i === bestIdx) ? ' on' : '';
+    var pctw = isN(x.score) ? Math.max(4, Math.min(100, (x.score - 10) * 2.2)) : 4;
+    h.push('<div class="v63-rotrow' + on + '"><span class="r">R' + x.r + ' ' + esc(posShort(V63_SLOT_POS[x.serve])) + '서브</span>' +
+      '<span class="fr">전위 ' + esc(fnames) + ' · 공효율 ' + f1(x.fEff) + '% · 블킹 ' + f1(x.fBlk) + '% · 리시브 ' + f1(x.bRsp) + '%' +
+      '<span class="v63-rotbar"><i style="width:' + pctw.toFixed(0) + '%"></i></span></span>' +
+      '<span class="vs">지수 ' + f1(x.score) + '</span></div>');
+  });
+  h.push('</div>');
+  return h.join('');
+}
+function v63SimOutHtml() {
+  var s = V2163.sim; if (!s) return '';
+  var A = v63SavedById(s.aId), B = v63SavedById(s.bId);
+  var h = [];
+  var aw = s.aWinPct, bw = s.bWinPct;
+  /* 판정 배너 */
+  h.push('<div class="v63-verdict">');
+  h.push('<div class="v63-vmain">');
+  h.push('<div class="v63-vteams">' +
+    '<div class="v63-vteam"><span class="tx"><span class="nm">' + emblem(s.aTeam, 'em') + ' ' + esc(s.aTeamName) + '</span><span class="lid">' + esc(s.aName) + ' · 홈 A</span><span class="pc">' + f1(aw) + '%</span></span></div>' +
+    '<span class="v63-vscore">100회 시뮬</span>' +
+    '<div class="v63-vteam b"><span class="tx"><span class="nm">' + esc(s.bTeamName) + ' ' + emblem(s.bTeam, 'em') + '</span><span class="lid">원정 B · ' + esc(s.bName) + '</span><span class="pc">' + f1(bw) + '%</span></span></div>' +
+    '</div>');
+  h.push('<div class="v63-vbar"><i class="a" style="width:' + Math.max(2, aw).toFixed(1) + '%"></i><i class="b" style="width:' + Math.max(2, bw).toFixed(1) + '%"></i></div>');
+  h.push('<div class="v63-vmeta"><span>전적 <b>' + s.aWins + '승 ' + s.bWins + '패</b></span>' +
+    '<span>평균 세트 스코어 <b>' + f2(s.avgSets[0]) + ' – ' + f2(s.avgSets[1]) + '</b></span>' +
+    '<span>세트당 평균 득점 <b>' + f1(s.avgPts[0]) + ' – ' + f1(s.avgPts[1]) + '</b></span>' +
+    '<span>시드 <b>' + esc(String(s.seed)) + '</b> · <em class="v63-b calc">계산</em></span>' +
+    (s.cross ? '<span class="v63-b warn">남·여 비교 — 참고용</span>' : '') + '</div>');
+  h.push('</div>');
+  /* 요약 3줄 */
+  h.push('<div class="v63-vside">');
+  s.headline.forEach(function (x) { h.push('<div class="v63-kv"><span class="k">' + esc(x.k) + '</span><span class="v">' + esc(x.t) + '</span></div>'); });
+  h.push('</div>');
+  h.push('</div>');
+
+  /* 서브 탭 */
+  h.push('<div class="v63-segtabs" role="tablist">' +
+    [['overview', '종합·분포'], ['weak', '약점·공략'], ['var', '변수·교체']].map(function (t) {
+      return '<button type="button" class="' + (V2163.simTab === t[0] ? 'on' : '') + '" data-v63-act="simtab" data-v63-tab="' + t[0] + '">' + t[1] + '</button>';
+    }).join('') + '</div>');
+
+  if (V2163.simTab === 'overview') {
+    /* 좌: 세트 분포 + 기준선 비교 + 전술 포인트 / 우: 팀 핵심 지표 비교 (좌우 높이 균형) */
+    h.push('<div class="v63-panel two v63-ov">');
+    h.push('<div class="v63-ovcol">');
+    h.push('<div class="v63-box"><div class="v63-bh"><span class="t">세트 스코어 분포 · 100회</span><span class="s">' + esc(s.aTeamName) + ' 승 ' + (s.setDist['3-0'] + s.setDist['3-1'] + s.setDist['3-2']) + ' · ' + esc(s.bTeamName) + ' 승 ' + (s.setDist['2-3'] + s.setDist['1-3'] + s.setDist['0-3']) + '</span></div>');
+    var keys = ['3-0', '3-1', '3-2', '2-3', '1-3', '0-3'];
+    var mx = 1; keys.forEach(function (k) { if (s.setDist[k] > mx) mx = s.setDist[k]; });
+    h.push('<div class="v63-dist">' + keys.map(function (k) {
+      var n = s.setDist[k], win = k.charAt(0) === '3';
+      var hh = Math.max(2, Math.round(n / mx * 46));
+      return '<div class="v63-dcol ' + (win ? 'v63-win' : 'v63-lose') + '"><span class="n">' + n + '</span><span class="barwrap"><span class="bar" style="height:' + hh + 'px"></span></span><span class="lb">' + k + '</span><span class="p">' + n + '%</span></div>';
+    }).join('') + '</div>');
+    h.push('<div class="v63-note">파랑 = ' + esc(s.aTeamName) + ' 승(3-0·3-1·3-2) · 주황 = ' + esc(s.bTeamName) + ' 승(2-3·1-3·0-3) · 세트당 랠리 승리 확률 A ' + f1(s.pAB * 100) + '% / B ' + f1(s.pBA * 100) + '% <em class="v63-b calc">계산</em></div>');
+    h.push('</div>');
+
+    /* 기준선 비교 문장 */
+    h.push('<div class="v63-box"><div class="v63-bh"><span class="t">기준선 비교 — 팀 공식 베스트 대비</span><span class="s">z-score 합성 최고 구성 <em class="v63-b calc">계산</em></span></div>');
+    h.push('<div class="v63-row"><span class="nm">A · ' + esc(s.baseSentA) + '</span><span class="v">' + v63Signed(s.lineupVsBaseA, 1, '%p') + '</span></div>');
+    h.push('<div class="v63-row"><span class="nm">B · ' + esc(s.baseSentB) + '</span><span class="v">' + v63Signed(s.lineupVsBaseB, 1, '%p') + '</span></div>');
+    h.push('</div>');
+
+    /* 전술 포인트 3 */
+    h.push('<div class="v63-box"><div class="v63-bh"><span class="t">전술 포인트 3</span><span class="s">실측 갭 기반 자동 생성</span></div><div class="v63-list">');
+    s.tactPoints.forEach(function (x) { h.push('<div class="v63-diag"><div class="hd"><span class="v63-tag ' + (x.k === '강점' ? 'ok' : (x.k === '약점' ? 'warn' : 'a')) + '">' + esc(x.k) + '</span></div><div class="tx">' + esc(x.t) + '</div></div>'); });
+    h.push('</div></div>');
+    h.push('</div>');
+
+    h.push('<div class="v63-ovcol">');
+    h.push('<div class="v63-box"><div class="v63-bh"><span class="t">팀 핵심 지표 비교</span><span class="s">' + esc(s.aTeamName) + ' / ' + esc(s.bTeamName) + ' · 공식 누적 기준</span></div>');
+    h.push('<div class="v63-tblwrap"><table class="v63-tbl"><thead><tr><th class="nm">지표</th><th>' + esc(s.aTeamName) + '</th><th>' + esc(s.bTeamName) + '</th><th>우위</th></tr></thead><tbody>');
+    s.metrics.forEach(function (m) { h.push(v63BarRow(m.lb, m.a, m.b, m.unit, m.dig, m.winner)); });
+    h.push('</tbody></table></div>');
+    h.push('<div class="v63-note">라인업 7명의 KOVO 공식 선수 기록을 세트 수로 정규화해 합산 파생 <em class="v63-b calc">계산</em> · 파랑 = 우위 팀 · 전력 지수 A ' + f1(s.powerA) + ' / B ' + f1(s.powerB) + '</div>');
+    h.push('</div>');
+    h.push('</div>');
+    h.push('</div>');
+
+    h.push('<div class="v63-panel" style="margin-top:8px">');
+    /* 포지션별 맞대결 */
+    h.push('<div class="v63-box wide"><div class="v63-bh"><span class="t">포지션별 맞대결</span><span class="s">OH · OP · MB · S · L 그룹 실측 비교</span></div><div class="v63-posgrid">');
+    s.positions.forEach(function (p) {
+      var it = p.items.map(function (x) { return '<div class="side">' + esc(x.lb) + ' <b>' + f1(x.a) + '</b> <span style="color:var(--muted)">vs</span> <b>' + f1(x.b) + '</b>' + esc(v63MetricUnit(x.k)) + (x.lg != null ? ' <span style="color:var(--muted)">(리그 ' + f1(x.lg) + ')</span>' : '') + '</div>'; }).join('');
+      var adv = p.items[0] && p.items[0].winner ? (p.items[0].winner === 'a' ? s.aTeamName : s.bTeamName) + ' 우위' : '동률';
+      h.push('<div class="v63-pcard"><div class="pp">' + p.pos + ' <span style="color:var(--muted)">' + esc(p.namesA) + ' / ' + esc(p.namesB) + '</span></div>' + it + '<div class="adv">' + esc(adv) + ' · 주 지표</div></div>');
+    });
+    h.push('</div></div>');
+
+    /* 포지션/선수별 승률 기여 Δ%p */
+    h.push('<div class="v63-box wide"><div class="v63-bh"><span class="t">포지션·선수별 승률 변화 기여 Δ%p</span><span class="s">기준선(팀 공식 베스트) 교체 대비 · 큰 순</span></div>');
+    h.push('<div class="v63-tblwrap"><table class="v63-tbl"><thead><tr><th>팀</th><th class="nm">포지션</th><th class="nm">선수</th><th>Δ승률</th><th class="nm">기준 대체</th><th class="nm">주 요인</th></tr></thead><tbody>');
+    s.contrib.slice(0, 12).forEach(function (c) { h.push(v63ContribRow(c)); });
+    h.push('</tbody></table></div>');
+    h.push('<div class="v63-note">Δ승률 = 현재 선수 구성 승률 − 그 슬롯을 팀 공식 베스트(동일 시 차선 대체)로 바꿨을 때 승률 <em class="v63-b calc">계산</em>. +면 그 선수가 기준선보다 승률을 더 올린 것 · 같은 시드·경기별 난수 공유.</div>');
+    h.push('</div>');
+
+    /* 로테이션 P1~P6 */
+    h.push('<div class="v63-box wide"><div class="v63-bh"><span class="t">로테이션 P1~P6 강약점 · 예상 득점 효율</span><span class="s">전위 3인 공격효율 · 블로킹 · 후위 리시브(리베로 대체) <em class="v63-b calc">계산</em></span></div>');
+    h.push('<div class="v63-panel two">');
+    h.push('<div>' + v63RotHtml('A', s.rotations.a, s.rotations.bestA.best, s.rotations.bestA.worst, 'A · ' + s.aTeamName) + '</div>');
+    h.push('<div>' + v63RotHtml('B', s.rotations.b, s.rotations.bestB.best, s.rotations.bestB.worst, 'B · ' + s.bTeamName) + '</div>');
+    h.push('</div>');
+    h.push('<div class="v63-note">지수 = 전위 공격 효율 45% + 후위 리시브 효율 30% + 전위 블로킹 성공률 25% 합성 <em class="v63-b calc">계산</em> · 파란 줄 = 상대 대비 강한 로테이션.</div>');
+    h.push('</div>');
+    h.push('</div>');
+  } else if (V2163.simTab === 'weak') {
+    h.push('<div class="v63-panel two v63-ov">');
+    /* ① 약점 진단 */
+    h.push('<div class="v63-box"><div class="v63-bh"><span class="t">① 약한 포지션 &amp; 약점 진단</span><span class="s">상대·리그 평균 대비 열세 → 보완 시 승률 Δ%p</span></div><div class="v63-list">');
+    if (!s.weaknesses.length) h.push('<div class="v63-empty">상대·리그 평균 대비 열세인 포지션·지표가 없습니다.</div>');
+    s.weaknesses.forEach(function (w) {
+      var teamNm = w.side === 'A' ? s.aTeamName : s.bTeamName;
+      h.push('<div class="v63-diag"><div class="hd"><span class="v63-tag ' + (w.side === 'A' ? 'a' : 'b') + '">' + w.side + ' · ' + esc(teamNm) + '</span>' +
+        '<span class="v63-tag warn">' + w.pos + ' ' + esc(w.lb) + '</span>' +
+        '<span class="dp">보완 시 ' + v63Signed(w.dPct, 1, '%p') + '</span></div>' +
+        '<div class="tx"><b>' + esc(w.players) + '</b> · ' + esc(w.lb) + ' <b>' + f1(w.cur) + w.unit + '</b> <span style="color:var(--muted)">(상대 ' + f1(w.opp) + w.unit + ' · 리그 ' + f1(w.lg) + w.unit + ')</span> — 이 지표를 상대 수준으로 끌어올리면 ' + w.side + ' 승률 ' + v63Signed(w.dPct, 1, '%p') + '</div></div>');
+    });
+    h.push('</div><div class="v63-note">보완 시뮬 = 해당 포지션 그룹의 그 지표를 상대/리그 중 높은 수준으로 맞춘 뒤 같은 시드로 100회 재실행 <em class="v63-b calc">계산</em>.</div></div>');
+
+    h.push('<div class="v63-ovcol">');
+    /* ② 상대 강점 보완 & 꿰뚫는 전략 */
+    h.push('<div class="v63-box"><div class="v63-bh"><span class="t">② 상대 강점 보완 &amp; 꿰뚫는 전략</span><span class="s">실제 지표 기반 액션</span></div><div class="v63-list">');
+    s.strategies.forEach(function (x) {
+      h.push('<div class="v63-diag"><div class="hd"><span class="v63-tag a">' + esc(x.k) + '</span></div><div class="tx">' + esc(x.t) + '</div></div>');
+    });
+    h.push('</div></div>');
+
+    /* 약점 보완 우선순위 (Δ%p 랭킹) */
+    h.push('<div class="v63-box"><div class="v63-bh"><span class="t">약점 보완 우선순위 랭킹</span><span class="s">보완 시 승률 상승폭 Δ%p 순</span></div><div class="v63-list">');
+    s.weaknesses.forEach(function (w, i) {
+      var teamNm = w.side === 'A' ? s.aTeamName : s.bTeamName;
+      h.push('<div class="v63-bench"><span class="rk">' + (i + 1) + '위</span><span class="dp">' + v63Signed(w.dPct, 1, '%p') + '</span>' +
+        '<span class="chg">' + w.side + ' ' + esc(teamNm) + ' · ' + w.pos + ' ' + esc(w.lb) + ' ' + f1(w.cur) + w.unit + ' → 목표 ' + f1(w.ref) + w.unit + '</span>' +
+        '<span class="why">' + esc(w.players) + ' · 상대 ' + f1(w.opp) + w.unit + ' · 리그 ' + f1(w.lg) + w.unit + '</span></div>');
+    });
+    h.push('</div></div>');
+    h.push('</div>');
+    h.push('</div>');
+  } else {
+    /* ③ 변수 스트레스 테스트 */
+    h.push('<div class="v63-panel two">');
+    h.push('<div class="v63-box wide"><div class="v63-bh"><span class="t">③ 변수 발생 대비 — 스트레스 테스트 (100회 재시뮬)</span><span class="s">시드 ' + esc(String(s.seed)) + ' 고정 · <em class="v63-b calc">계산</em></span></div>');
+    h.push('<div class="v63-tblwrap"><table class="v63-tbl"><thead><tr><th class="nm">변수 시나리오</th><th>팀</th><th>기준 승률</th><th>변수 적용</th><th>Δ</th></tr></thead><tbody>');
+    s.stress.forEach(function (x) {
+      h.push('<tr><td class="nm">' + esc(x.label) + '</td><td><span class="v63-b ' + (x.side === 'A' ? 'calc' : 'approx') + '">' + x.side + '</span></td>' +
+        '<td>' + f1(x.base) + '%</td><td>' + f1(x.val) + '%</td><td class="' + (x.d < -0.05 ? 'w' : '') + '">' + v63Signed(x.d, 1, '%p') + '</td></tr>');
+    });
+    h.push('</tbody></table></div>');
+    h.push('<div class="v63-note">각 행은 실제 공식 기록에서 해당 변수만 바꿔(에이스 공격 성공 −10%p · 리시브 성공 −10%p · 공격/서브 범실 +15% · 최다득점 차선 대체) 같은 시드로 100경기를 다시 돌린 결과입니다.</div></div>');
+
+    /* ④ 교체/보강 우선순위 Top 3 */
+    ['A', 'B'].forEach(function (sd) {
+      var list = s.bench[sd] || [];
+      var teamNm = sd === 'A' ? s.aTeamName : s.bTeamName;
+      h.push('<div class="v63-box"><div class="v63-bh"><span class="t">④ 교체·보강 우선순위 Top 3 — ' + sd + ' · ' + esc(teamNm) + '</span><span class="s">벤치 후보 투입 Δ%p</span></div><div class="v63-list">');
+      if (!list.length) h.push('<div class="v63-empty">교체 가능한 벤치 후보(같은 팀·같은 포지션·공식 기록 보유)가 없습니다.</div>');
+      list.forEach(function (b, i) {
+        h.push('<div class="v63-bench"><span class="rk">' + (i + 1) + '위 · ' + V63_SLOT_KO[b.slot] + ' (' + b.pos + ')</span><span class="dp">' + (b.dPct > 0 ? v63Signed(b.dPct, 1, '%p') : '현 조합 우위 (' + v63Signed(b.dPct, 1, '%p') + ')') + '</span>' +
+          '<span class="chg">OUT <b>' + esc(b.outName) + '</b> → IN <b>' + esc(b.inName) + '</b></span>' +
+          '<span class="why">주 요인: ' + esc(b.factor) + ' · 같은 시드 100회 재실행 <em class="v63-b calc">계산</em></span></div>');
+      });
+      h.push('</div></div>');
+    });
+    h.push('</div>');
+  }
+  h.push('<div class="v63-note">100회 시뮬레이션 = KOVO 공식 선수 기록으로 만든 랠리 확률 모델(서브 득점 + 서브 범실 제외 × 상대 사이드아웃 실패)을 5세트·25점(5세트 15점)·듀스 규칙대로 실제로 100경기 돌린 결과 <em class="v63-b calc">계산</em> · 공식 예측 지표 아님 · 같은 시드 = 같은 결과.</div>');
+  return h.join('');
+}
+
+/* ================= 라인업 탭 루트 ================= */
+function v2163LabLineup() {
+  v63Ensure();
+  return '<div class="v63-wrap" id="v63-wrap">' + v63CtlHtml() + v63BuildHtml() + v63SavedHtml() + v63SimHtml() + '</div>';
+}
+function v63SetGender(g) {
+  if (g !== 'M' && g !== 'W') return;
+  S.gender = g;
+  Array.prototype.forEach.call(document.querySelectorAll('.league-btn'), function (b) { b.classList.toggle('active', b.getAttribute('data-gender') === g); });
+  render();
+}
+function v63Act(act, el) {
+  if (!act) return;
+  if (act === 'gender') { v63SetGender(el.getAttribute('data-v63-g')); return; }
+  if (act === 'best') { v63PickTeam(V2163.team, true); V2163.flash = '팀 공식 기록 베스트(포지션별 z-score)로 자동 배치'; render(); return; }
+  if (act === 'clear') { V2163.slots = v63CloneSlots({}); V2163.selSlot = 'OH1'; V2163.posTab = 'OH'; V2163.swapFrom = ''; V2163.flash = '슬롯을 비웠습니다'; render(); return; }
+  if (act === 'slot') {
+    var sl = el.getAttribute('data-v63-slot');
+    if (V2163.swapFrom && V2163.swapFrom !== sl) { v63DoSwap(V2163.swapFrom, sl); render(); return; }
+    V2163.selSlot = sl; V2163.posTab = V63_SLOT_POS[sl]; V2163.swapFrom = ''; render(); return;
+  }
+  if (act === 'pos') { V2163.posTab = el.getAttribute('data-v63-pos'); V2163.swapFrom = ''; render(); return; }
+  if (act === 'pick') { v63Assign(el.getAttribute('data-v63-pick')); render(); return; }
+  if (act === 'swap') { V2163.swapFrom = el.getAttribute('data-v63-swap'); V2163.flash = '위치 교환: 같은 포지션의 다른 슬롯을 탭하세요 (OH↔OH · MB↔MB)'; render(); return; }
+  if (act === 'save') { v63Save(); return; }
+  if (act === 'load') {
+    var it = v63SavedById(el.getAttribute('data-v63-id')); if (!it) return;
+    if (it.gender !== S.gender) { V2163.gender = it.gender; S.gender = it.gender; Array.prototype.forEach.call(document.querySelectorAll('.league-btn'), function (b) { b.classList.toggle('active', b.getAttribute('data-gender') === S.gender); }); }
+    V2163.team = it.team; V2163.slots = v63CloneSlots(it.slots); V2163.selSlot = 'OH1'; V2163.posTab = 'OH'; V2163.swapFrom = '';
+    V2163.flash = it.name + ' 불러오기 완료 — 코트에 반영'; render(); return;
+  }
+  if (act === 'setA') { V2163.simA = el.getAttribute('data-v63-id'); V2163.simMsg = ''; render(); return; }
+  if (act === 'setB') { V2163.simB = el.getAttribute('data-v63-id'); V2163.simMsg = ''; render(); return; }
+  if (act === 'dup') {
+    var o = v63SavedById(el.getAttribute('data-v63-id')); if (!o) return;
+    var cp = { id: 'L' + Date.now() + Math.floor(Math.random() * 900 + 100), name: o.name + ' 복사', gender: o.gender, team: o.team, teamName: o.teamName, season: o.season, slots: v63CloneSlots(o.slots), createdAt: Date.now(), savedAt: v63NowStr() };
+    V2163.saved.push(cp); v63Persist(); V2163.saveMsg = '복제됨: ' + cp.name; render(); return;
+  }
+  if (act === 'rename') {
+    var id = el.getAttribute('data-v63-id'), it2 = v63SavedById(id); if (!it2) return;
+    var card = el.closest('.v63-saved'); var inp = card ? card.querySelector('.v63-inp') : null;
+    var v = inp ? String(inp.value || '').trim() : '';
+    if (!v) { V2163.saveMsg = '이름을 입력하세요.'; render(); return; }
+    it2.name = v; v63Persist(); V2163.saveMsg = '이름 변경: ' + v; render(); return;
+  }
+  if (act === 'del') {
+    var did = el.getAttribute('data-v63-id');
+    if (V2163.pendingDel !== did) { V2163.pendingDel = did; render(); return; }
+    V2163.saved = V2163.saved.filter(function (x) { return String(x.id) !== String(did); });
+    if (String(V2163.simA) === String(did)) V2163.simA = '';
+    if (String(V2163.simB) === String(did)) V2163.simB = '';
+    if (V2163.sim && (String(V2163.sim.aId) === String(did) || String(V2163.sim.bId) === String(did))) V2163.sim = null;
+    V2163.pendingDel = ''; v63Persist(); V2163.saveMsg = '삭제됨'; render(); return;
+  }
+  if (act === 'simtab') { V2163.simTab = el.getAttribute('data-v63-tab'); render(); return; }
+  if (act === 'sim') { v63RunSim(); return; }
+}
+function v63Save() {
+  v63Ensure();
+  var missing = V63_SLOTS.filter(function (sl) { return !V2163.slots[sl]; });
+  if (missing.length) { V2163.saveMsg = '빈 슬롯(' + missing.map(function (sl) { return V63_SLOT_KO[sl]; }).join(', ') + ') — 6인 스타팅 + 리베로를 모두 채워야 저장됩니다.'; render(); return; }
+  var seen = {}, dup = false;
+  V63_SLOTS.forEach(function (sl) { if (seen[V2163.slots[sl]]) dup = true; seen[V2163.slots[sl]] = 1; });
+  if (dup) { V2163.saveMsg = '중복 선수가 있습니다 — 같은 선수를 두 슬롯에 배치할 수 없습니다.'; render(); return; }
+  var inp = document.getElementById('v63-name');
+  var nm = inp ? String(inp.value || '').trim() : '';
+  if (!nm) nm = v63NextName();
+  var item = { id: 'L' + Date.now() + Math.floor(Math.random() * 900 + 100), name: nm, gender: V2163.gender, team: V2163.team, teamName: teamName(V2163.team), season: S.season, slots: v63CloneSlots(V2163.slots), createdAt: Date.now(), savedAt: v63NowStr() };
+  V2163.saved.push(item);
+  v63Persist();
+  V2163.nameDraft = '';
+  V2163.saveMsg = '저장됨: ' + nm + ' (' + teamName(V2163.team) + ' · ' + seasonShort(S.season) + ')';
+  if (!V2163.simA) V2163.simA = item.id;
+  else if (!V2163.simB && String(V2163.simA) !== String(item.id)) V2163.simB = item.id;
+  render();
+}
+
+/* 이벤트 위임 (v2.16.3 전용) */
+document.addEventListener('click', function (e) {
+  var t = e.target; if (!t || !t.closest) return;
+  var el = t.closest('[data-v63-act]');
+  if (el) { e.preventDefault(); v63Act(el.getAttribute('data-v63-act'), el); return; }
+}, false);
+document.addEventListener('change', function (e) {
+  var t = e.target; if (!t || !t.id) return;
+  if (t.id === 'v63-team') { v63PickTeam(t.value, true); V2163.flash = teamName(t.value) + ' 공식 기록 베스트 자동 배치'; render(); return; }
+  if (t.id === 'v63-scope') { V2163.scope = (t.value === 'all') ? 'all' : 'team'; render(); return; }
+  if (t.id === 'v63-simA') { V2163.simA = t.value; V2163.simMsg = ''; render(); return; }
+  if (t.id === 'v63-simB') { V2163.simB = t.value; V2163.simMsg = ''; render(); return; }
+  if (t.id === 'v63-seed') { V2163.seed = String(t.value || '').trim() || '20261227'; return; }
+}, false);
+document.addEventListener('input', function (e) {
+  var t = e.target; if (!t || !t.id) return;
+  if (t.id === 'v63-name') V2163.nameDraft = t.value;
+  if (t.id === 'v63-seed') V2163.seed = t.value;
+}, false);
+
+/* ================= v2.16.3 · 프로 전력분석 종합 패널(#wb-pro-deep) + AI 프리뷰/리뷰 심층 블록 ================= */
+/* 사용자 지시(2026-12-27):
+   - LIVE·종료 후 분석 화면에 실제 KOVO 공식 박스 + 문자중계(rset)로 계산 가능한 지표를 빠짐없이 추가.
+   - 7항목: ① 사이드아웃·브레이크포인트 ② 런·모멘텀(타임아웃 CT 실측) ③ 범실 유형 분해 ④ 선수 점유율·에이스 의존도
+     ⑤ 공격 루트 6종 효율 ⑥ 서브→리시브→공격 연결 체인 ⑦ 20점+ 클러치 개인 순위.
+   - 직접 원천이 없으면 인접 공식 수치로 근사(계산/근사 배지), 정말 인접 데이터도 없을 때만 '원천 없음'.
+   - 세그먼트 서브탭으로 한 묶음씩 표시(스크롤 최소화), 패드 2열 균형 그리드. */
+var V63PD = { memo: {}, lastKey: '', randSeedBase: 2163 };
+
+function v63PdSeed(key) {
+  var h = 2163;
+  var s = String(key || '');
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return (h % 900000) + 1000;
+}
+function v63PdZeroErr() { return { atk: 0, blk: 0, srv: 0, block: 0, rec: 0, dig: 0, set: 0, etc: 0 }; }
+function v63PdFeedSetRows(g, season, setNo) {
+  var key = v216GameKey(g, season);
+  return v2162Rows(key, setNo);
+}
+function v63PdAvailableSets(g, season) {
+  var n = (gameSets(g).sets || []).length || 1;
+  var out = [];
+  for (var s = 1; s <= 5; s++) if (v63PdFeedSetRows(g, season, s)) out.push(s);
+  return out;
+}
+/* 피드 행 → 랠리 시퀀스 (서버·승자·이벤트) */
+function v63PdRallySeq(rows, hc, ac) {
+  var groups = {}, order = [];
+  for (var i = 0; i < rows.length; i++) {
+    var f = rows[i];
+    var rp = f.rp;
+    if (groups[rp] === undefined) { groups[rp] = []; order.push(rp); }
+    groups[rp].push(f);
+  }
+  order.sort(function (a, b) { return a - b; });
+  var seq = [], prev = '';
+  for (var q = 0; q < order.length; q++) {
+    var ev = groups[order[q]].slice().sort(function (a, b) { return (a.ri - b.ri); });
+    var server = '', serverSeen = false, winner = '', to = '', hb = 0, ab = 0;
+    for (var k = 0; k < ev.length; k++) {
+      var e = ev[k];
+      if (!serverSeen && (e.ac === 'VS' || e.ac === 'VV') && e.tc) { server = String(e.tc); serverSeen = true; }
+      if (e.g === 1) { winner = String(e.tc); if (String(e.tc) === hc) hb++; else if (String(e.tc) === ac) ab++; }
+      if (e.ac === 'CT' && e.tc) to = String(e.tc);
+    }
+    var guess = false;
+    if (!server) { server = prev; guess = true; }
+    seq.push({ pg: order[q], ev: ev, server: server, srvGuess: guess, winner: winner, to: to, hb: hb, ab: ab });
+    if (winner) prev = winner;
+  }
+  return seq;
+}
+/* 랠리 문자열 폴백 (KD.rally: 세트별 H/A 승자 문자열 — 023 시즌 내장) */
+function v63PdRallyStrings(g, season) {
+  var byG = ((KD.rally || {})[season] || {})[gameGenderCode(g)] || {};
+  var arr = byG[g.n] || byG[String(g.n)];
+  if (!arr || !arr.length) return null;
+  var sets = [];
+  for (var i = 0; i < arr.length; i++) {
+    var str = String(arr[i] || ''), seq = [], prev = '';
+    for (var j = 0; j < str.length; j++) {
+      var ch = str.charAt(j);
+      var w = ch === 'H' ? 'h' : (ch === 'A' ? 'a' : '');
+      if (!w) continue;
+      seq.push({ winner: w, server: prev, srvGuess: (j === 0) });
+      prev = w;
+    }
+    sets.push(seq);
+  }
+  return sets;
+}
+function v63PdSideFromSeq(seq, hc, ac) {
+  var st = { h: { rec: 0, recW: 0, srv: 0, srvW: 0 }, a: { rec: 0, recW: 0, srv: 0, srvW: 0 } };
+  for (var i = 0; i < seq.length; i++) {
+    var r = seq[i];
+    if (!r.server || r.srvGuess || !r.winner) continue;
+    var sv = String(r.server) === hc ? 'h' : (String(r.server) === ac ? 'a' : '');
+    if (!sv) continue;
+    var rc = sv === 'h' ? 'a' : 'h';
+    st[sv].srv++; if (String(r.winner) === String(r.server)) st[sv].srvW++;
+    st[rc].rec++; if (String(r.winner) !== String(r.server)) st[rc].recW++;
+  }
+  return st;
+}
+function v63PdSidePick(setsSeq, hc, ac, setSel) {
+  var tot = { h: { rec: 0, recW: 0, srv: 0, srvW: 0 }, a: { rec: 0, recW: 0, srv: 0, srvW: 0 } };
+  for (var s = 0; s < setsSeq.length; s++) {
+    if (setSel && (s + 1) !== setSel) continue;
+    var st = v63PdSideFromSeq(setsSeq[s], hc, ac);
+    ['h', 'a'].forEach(function (x) { tot[x].rec += st[x].rec; tot[x].recW += st[x].recW; tot[x].srv += st[x].srv; tot[x].srvW += st[x].srvW; });
+  }
+  return tot;
+}
+function v63PdRunsOf(setsSeq, setSel, hc, ac) {
+  var tot = { hMax: 0, aMax: 0, hRuns3: 0, aRuns3: 0, leadChanges: 0, ties: 0, hLeadMax: 0, aLeadMax: 0, sets: 0 };
+  for (var s = 0; s < setsSeq.length; s++) {
+    if (setSel && (s + 1) !== setSel) continue;
+    var seq = setsSeq[s], cur = '', run = 0, prevLeader = 0, h = 0, a = 0;
+    tot.sets++;
+    for (var i = 0; i < seq.length; i++) {
+      var w0 = seq[i].winner; if (!w0) continue;
+      var w = (String(w0) === String(hc)) ? 'h' : (String(w0) === String(ac) ? 'a' : ''); if (!w) continue;
+      if (w === 'h') h++; else a++;
+      if (cur === w) run++; else { if (cur && run >= 3) { if (cur === 'h') tot.hRuns3++; else tot.aRuns3++; } cur = w; run = 1; }
+      if (cur === 'h' && run > tot.hMax) tot.hMax = run;
+      if (cur === 'a' && run > tot.aMax) tot.aMax = run;
+      var leader = h > a ? 1 : (a > h ? -1 : 0);
+      if (leader !== 0) { if (prevLeader !== 0 && leader !== prevLeader) tot.leadChanges++; prevLeader = leader; } else tot.ties++;
+      if (h - a > tot.hLeadMax) tot.hLeadMax = h - a;
+      if (a - h > tot.aLeadMax) tot.aLeadMax = a - h;
+    }
+    if (cur && run >= 3) { if (cur === 'h') tot.hRuns3++; else tot.aRuns3++; }
+  }
+  return tot;
+}
+/* 작전타임(CT) 직후 3랠리 효과 — 피드 실측 */
+function v63PdTimeoutEffect(setsSeq, setSel, hc, ac) {
+  var res = { h: { n: 0, pts: 0, tot: 0 }, a: { n: 0, pts: 0, tot: 0 } };
+  for (var s = 0; s < setsSeq.length; s++) {
+    if (setSel && (s + 1) !== setSel) continue;
+    var seq = setsSeq[s];
+    for (var i = 0; i < seq.length; i++) {
+      var to = seq[i].to;
+      if (!to) continue;
+      var side = String(to) === hc ? 'h' : (String(to) === ac ? 'a' : '');
+      if (!side) continue;
+      res[side].n++;
+      var got = 0;
+      for (var k = 1; k < seq.length && got < 3; k++) {
+        var w = seq[i + k].winner; if (!w) continue;
+        got++; res[side].tot++;
+        if (String(w) === String(to)) res[side].pts++;
+      }
+    }
+  }
+  return res;
+}
+/* 범실 유형 분해 (피드) */
+function v63PdErrFeed(setsSeq, setSel, hc, ac, hbCode, abCode) {
+  var out = { h: v63PdZeroErr(), a: v63PdZeroErr(), ptsH: 0, ptsA: 0 };
+  for (var s = 0; s < setsSeq.length; s++) {
+    if (setSel && (s + 1) !== setSel) continue;
+    var seq = setsSeq[s];
+    for (var i = 0; i < seq.length; i++) {
+      var r = seq[i];
+      if (r.winner) { if (String(r.winner) === hc) out.ptsH++; else out.ptsA++; }
+      for (var k = 0; k < r.ev.length; k++) {
+        var e = r.ev[k];
+        var tc = String(e.tc);
+        var side = tc === hc ? 'h' : (tc === ac ? 'a' : '');
+        if (!side) continue;
+        var isAtk = !!V2162_ATK[e.ac];
+        var er = e.rs && e.rs.length > 2 && e.rs.slice(0, 2) === 'er';
+        var cat = '';
+        if (isAtk) { if (e.rs === 'blk') cat = 'blk'; else if (er) cat = 'atk'; }
+        else if (e.ac === 'VS' || e.ac === 'VV') { if (er) cat = 'srv'; }
+        else if (e.ac === 'BB') { if (e.rs === 'fal' || er) cat = 'block'; }
+        else if (e.ac === 'RR') { if (e.rs === 'fal' || er) cat = 'rec'; }
+        else if (e.ac === 'DF') { if (e.rs === 'fal' || er) cat = 'dig'; }
+        else if (e.ac === 'SS') { if (e.rs === 'fal' || er) cat = 'set'; }
+        else if (e.g === -1) cat = 'etc';
+        if (cat) out[side][cat]++;
+      }
+    }
+  }
+  return out;
+}
+/* 공격 루트 6종 (박스/피드 선수 합산) */
+var V63PD_ROUTES = [['퀵오픈', 'csat', 'csas', 'csaf', 'csae'], ['오픈', 'oat', 'oas', 'oaf', 'oae'], ['후위', 'bat', 'bas', 'baf', 'bae'], ['속공', 'sat', 'sas', 'saf', 'sae'], ['시간차', 'tat', 'tas', 'taf', 'tae'], ['이동', 'mat', 'mas', 'maf', 'mae']];
+function v63PdTeamSum(data, g) {
+  var out = {};
+  [['h', String(g.h)], ['a', String(g.a)]].forEach(function (t) {
+    var ps = ((data && data.players) || []).filter(function (p) { return p && String(p.tcode) === t[1]; });
+    var o = {}; var has = ps.length > 0;
+    ps.forEach(function (p) { for (var k in p) { if (typeof p[k] === 'number' && isFinite(p[k])) o[k] = (o[k] || 0) + p[k]; } });
+    o._has = has; o._n = ps.length;
+    out[t[0]] = o;
+  });
+  return out;
+}
+function v63PdTopPlayers(data, g, side, n) {
+  var tc = side === 'h' ? String(g.h) : String(g.a);
+  var ps = ((data && data.players) || []).filter(function (p) { return p && String(p.tcode) === tc && p.pname; });
+  ps.sort(function (a, b) { return nz(b.point) - nz(a.point) || nz(b.att) - nz(a.att); });
+  return ps.slice(0, n || 5);
+}
+/* 20점+ 클러치 (피드 집계) */
+function v63PdClutchFeed(setsSeq, setNoOf, setSel, hc, ac) {
+  var map = {};
+  for (var s = 0; s < setsSeq.length; s++) {
+    if (setSel && (s + 1) !== setSel) continue;
+    var seq = setsSeq[s], h = 0, a = 0;
+    var sn = setNoOf && setNoOf[s] ? setNoOf[s] : (s + 1);
+    for (var i = 0; i < seq.length; i++) {
+      var r = seq[i];
+      h += r.hb; a += r.ab;
+      var seg = v2162SegOf(sn, h, a);
+      if (seg !== 'clutch' && seg !== 'deuce') continue;
+      for (var k = 0; k < r.ev.length; k++) {
+        var e = r.ev[k];
+        if (!e.pc || e.pc === '0000000') continue;
+        var u = map[e.pc] || (map[e.pc] = { pc: e.pc, nm: e.nm, tc: String(e.tc), pts: 0, att: 0, ats: 0, err: 0 });
+        if (V2162_ATK[e.ac]) { u.att++; if (e.rs === 'suc') { u.ats++; u.pts++; } else if (e.rs && e.rs.slice(0, 2) === 'er') u.err++; }
+        else if ((e.ac === 'VS' || e.ac === 'VV') && e.rs === 'suc') { u.pts++; }
+        else if (e.ac === 'BB' && e.rs === 'suc') { u.pts++; }
+        else if (e.g === -1) u.err++;
+      }
+    }
+  }
+  var arr = Object.keys(map).map(function (k) { return map[k]; });
+  return arr;
+}
+/* ===== 게임 1건 통합 데이터 ===== */
+function v63PdData(g, season, data) {
+  var key = v216GameKey(g, season);
+  var ph = phaseOf(g);
+  var hc = String(g.h), ac = String(g.a);
+  var sets = (gameSets(g).sets || []);
+  var nset = sets.length || 1;
+  var feedSets = {}, feedAvail = [];
+  for (var s = 1; s <= 5; s++) {
+    var rows = v63PdFeedSetRows(g, season, s);
+    if (rows && rows.length) { feedSets[s] = rows; feedAvail.push(s); }
+  }
+  var anyFeed = feedAvail.length > 0;
+  var seqBySet = {}, feedCnt = 0;
+  feedAvail.forEach(function (s) { seqBySet[s] = v63PdRallySeq(feedSets[s], hc, ac); feedCnt += feedSets[s].length; });
+  var rallyStr = null;
+  if (!anyFeed) { try { rallyStr = v63PdRallyStrings(g, season); } catch (e) { rallyStr = null; } }
+  var strSeq = null;
+  if (rallyStr) {
+    strSeq = {};
+    for (var i = 0; i < rallyStr.length; i++) {
+      strSeq[i + 1] = rallyStr[i].map(function (x) {
+        return { winner: x.winner === 'h' ? hc : ac, server: x.server ? (x.server === 'h' ? hc : ac) : '', srvGuess: x.srvGuess };
+      });
+    }
+  }
+  var ts = v63PdTeamSum(data, g);
+  return { key: key, g: g, season: season, ph: ph, hc: hc, ac: ac, sets: sets, nset: nset,
+    feedSets: feedSets, feedAvail: feedAvail, seqBySet: seqBySet, anyFeed: anyFeed, feedCnt: feedCnt,
+    strSeq: strSeq, ts: ts, data: data };
+}
+/* 선택 세트에 따른 랠리 시퀀스 목록 (세트번호 → 시퀀스) */
+function v63PdSeqFor(pd, setSel) {
+  var map = {}, src = '';
+  if (pd.anyFeed) {
+    pd.feedAvail.forEach(function (s) { if (!setSel || s === setSel) map[s] = pd.seqBySet[s]; });
+    src = 'feed';
+  } else if (pd.strSeq) {
+    Object.keys(pd.strSeq).forEach(function (k) { if (!setSel || Number(k) === setSel) map[k] = pd.strSeq[k]; });
+    src = 'rally';
+  }
+  return { map: map, src: src };
+}
+
+/* ===== 렌더 ===== */
+function v2163ProDeepHtml(g, season, data) {
+  try {
+    if (!g) return '';
+    var ph = phaseOf(g);
+    if (ph !== 'live' && ph !== 'done') return '';
+    return '<div class="wb-block wb-root v63-pd" id="wb-pro-deep">' + v63PdInner(g, season, data) + '</div>';
+  } catch (e) { return ''; }
+}
+function v2163ProDeepRender() {
+  try {
+    if (!GM.open || !GM.g || !GM.wb) return;
+    var el = document.getElementById('wb-pro-deep');
+    if (el) el.innerHTML = v63PdInner(GM.g, GM.season, wbDataOf(GM.g, GM.season));
+    /* 문자중계 피드가 늦게 도착하면 AI 리뷰 블록의 승부처·루트 판정도 실측으로 갱신 */
+    var revs = document.querySelectorAll('.v63-dp[data-v63-dp="review"]');
+    if (revs.length) {
+      var rhtml = v2163ReviewDeepHtml(GM.g, GM.season);
+      if (rhtml) for (var i = 0; i < revs.length; i++) revs[i].outerHTML = rhtml;
+    }
+  } catch (e) { }
+}
+function v63PdTabBtn(k, lb) {
+  return '<button type="button" class="' + (V2163.pdTab === k ? 'on' : '') + '" data-v63-pdtab="' + k + '">' + lb + '</button>';
+}
+function v63PdSeatChips(pd, sel) {
+  var avail = {};
+  if (pd.anyFeed) pd.feedAvail.forEach(function (s) { avail[s] = 1; });
+  else if (pd.strSeq) Object.keys(pd.strSeq).forEach(function (k) { avail[k] = 1; });
+  var list = Object.keys(avail).map(Number).sort(function (a, b) { return a - b; });
+  if (list.length <= 1) return '';
+  var cur = (pd.ph === 'live') ? v2162LiveSetNo(pd.g) : 0;
+  var out = ['<button type="button" class="v63-pdset' + (!sel ? ' on' : '') + '" data-v63-pdset="0">전체</button>'];
+  list.forEach(function (s) {
+    var sc = pd.sets[s - 1];
+    var scTxt = (sc && isN(sc[0]) && isN(sc[1])) ? (' ' + sc[0] + '-' + sc[1]) : '';
+    out.push('<button type="button" class="v63-pdset' + (sel === s ? ' on' : '') + (s === cur ? ' cur' : '') + '" data-v63-pdset="' + s + '">' + s + '세트' + scTxt + (s === cur ? ' 진행' : '') + '</button>');
+  });
+  return '<div class="v63-pdchips">' + out.join('') + '</div>';
+}
+function v63PdInner(g, season, data) {
+  var key = v216GameKey(g, season);
+  if (V2163.pdKey !== key) { V2163.pdKey = key; V2163.pdTab = 'sideout'; V2163.pdSet = 0; }
+  var pd = v63PdData(g, season, data || { players: [] });
+  var hN = g.hc || teamName(g.h), aN = g.ac || teamName(g.a);
+  if (!isN(pd.feedCnt) && !pd.ts.h._has) {
+    // players missing — try team record sums via gameTeamsData already in data
+  }
+  var sel = V2163.pdSet || 0;
+  var seqSel = v63PdSeqFor(pd, sel);
+  var h = [];
+  h.push('<div class="wb-sh"><span class="l">프로 전력분석 종합 패널</span><span class="r">' +
+    (pd.anyFeed ? ('문자중계 rset 집계 ' + pd.feedCnt + '행 · ' + (pd.ph === 'live' ? 'LIVE 실시간 갱신' : '세트별 전환')) : (pd.strSeq ? '랠리 승자 로그 기반 근사' : '공식 박스 기준')) +
+    ' · <em class="v63-b calc">계산</em></span></div>');
+  h.push('<div class="v63-pdbar"><div class="v63-segtabs v63-pdtabs">' +
+    v63PdTabBtn('sideout', '사이드아웃·런') + v63PdTabBtn('err', '범실·점유율') + v63PdTabBtn('route', '루트·연결') + v63PdTabBtn('clutch', '클러치') +
+    '</div>' + v63PdSeatChips(pd, sel) + '</div>');
+  h.push('<div class="v63-pdbody">');
+  try {
+    if (V2163.pdTab === 'sideout') h.push(v63PdTabSideout(pd, seqSel, sel, hN, aN));
+    else if (V2163.pdTab === 'err') h.push(v63PdTabErr(pd, seqSel, sel, hN, aN));
+    else if (V2163.pdTab === 'route') h.push(v63PdTabRoute(pd, seqSel, sel, hN, aN));
+    else h.push(v63PdTabClutch(pd, seqSel, sel, hN, aN));
+  } catch (e) { h.push('<div class="v63-pd-hint">이 묶음을 계산하는 중 오류가 발생했습니다.</div>'); }
+  h.push('</div>');
+  h.push('<div class="wb-note">원천 = KOVO 공식 박스스코어(player/team) + 문자중계 rset 랠리 이벤트 · 직접 원천이 없으면 인접 공식 수치 기반 근사(<em class="v63-b approx">근사</em>) · 둘 다 없을 때만 원천 없음 · 파생값은 <em class="v63-b calc">계산</em>.</div>');
+  return h.join('');
+}
+function v63Pct1(a, b) { return (isN(a) && isN(b) && b > 0) ? (a / b * 100) : null; }
+function v63F1p(x, unit) { return isN(x) ? (x.toFixed(1) + (unit || '%')) : '—'; }
+function v63PdSrcBadge(src) { return src === 'feed' ? '<em class="v63-b calc">계산</em>' : (src === 'rally' ? '<em class="v63-b approx">근사</em>' : '<em class="v63-b raw">공식 박스</em>'); }
+
+/* ── ① 사이드아웃 · 브레이크포인트 + ② 런/모멘텀 ── */
+function v63PdTabSideout(pd, seqSel, sel, hN, aN) {
+  var h = [];
+  var src = seqSel.src;
+  var hasSeq = src && Object.keys(seqSel.map).length;
+  h.push('<div class="v63-pdgrid two">');
+  /* ① 사이드아웃 & 브레이크 */
+  h.push('<div class="v63-pdbox"><div class="v63-pdh"><span class="t">① 사이드아웃율 · 브레이크포인트율</span><span class="s">' + (hasSeq ? (src === 'feed' ? '문자중계 랠리 실측' : '랠리 승자 로그 근사') : '원천 없음') + ' ' + (hasSeq ? v63PdSrcBadge(src) : '') + '</span></div>');
+  if (!hasSeq) {
+    h.push('<div class="v63-pd-hint">이 경기는 문자중계 랠리 피드와 랠리 승자 로그가 없어 사이드아웃율을 계산할 원천이 없습니다. (공식 박스로는 계산 불가 — 추정하지 않음)</div>');
+  } else {
+    var tot = { h: { rec: 0, recW: 0, srv: 0, srvW: 0 }, a: { rec: 0, recW: 0, srv: 0, srvW: 0 } };
+    var setKeys = Object.keys(seqSel.map).map(Number).sort(function (a, b) { return a - b; });
+    var perSet = {};
+    setKeys.forEach(function (s) {
+      var st = v63PdSideFromSeq(seqSel.map[s], pd.hc, pd.ac);
+      perSet[s] = st;
+      ['h', 'a'].forEach(function (x) { tot[x].rec += st[x].rec; tot[x].recW += st[x].recW; tot[x].srv += st[x].srv; tot[x].srvW += st[x].srvW; });
+    });
+    function soPct(x) { return v63Pct1(tot[x].recW, tot[x].rec); }
+    function bpPct(x) { return v63Pct1(tot[x].srvW, tot[x].srv); }
+    h.push('<div class="v63-pd-2col">');
+    [['h', hN], ['a', aN]].forEach(function (t) {
+      var x = t[0], so = soPct(x), bp = bpPct(x);
+      h.push('<div class="v63-pdkpi"><div class="v63-pdk-h">' + emblem(x === 'h' ? pd.g.h : pd.g.a, 'em') + '<span>' + esc(t[1]) + '</span></div>' +
+        '<div class="v63-pdk-v">' + v63F1p(so) + ' <small>사이드아웃</small></div>' +
+        '<div class="v63-pdk-v">' + v63F1p(bp) + ' <small>브레이크</small></div>' +
+        '<div class="v63-pdk-n">리시브 시 ' + tot[x].recW + '/' + tot[x].rec + ' · 서브 시 ' + tot[x].srvW + '/' + tot[x].srv + '</div></div>');
+    });
+    h.push('</div>');
+    h.push('<div class="v63-pd-bars">');
+    [['사이드아웃율', soPct('h'), soPct('a')], ['브레이크포인트율', bpPct('h'), bpPct('a')]].forEach(function (r) {
+      var a = isN(r[1]) ? r[1] : 0, b = isN(r[2]) ? r[2] : 0;
+      h.push('<div class="v63-mini"><span class="lb" style="width:82px">' + r[0] + '</span><span class="track"><i style="width:' + Math.min(100, a).toFixed(0) + '%"></i></span><span class="vv">' + v63F1p(r[1]) + '</span></div>' +
+        '<div class="v63-mini"><span class="lb" style="width:82px;color:var(--muted)">' + esc(aN) + '</span><span class="track"><i style="width:' + Math.min(100, b).toFixed(0) + '%;background:linear-gradient(90deg,#fb923c,#ea580c)"></i></span><span class="vv">' + v63F1p(r[2]) + '</span></div>');
+    });
+    h.push('</div>');
+    if (setKeys.length > 1) {
+      h.push('<details class="v63-pdfold"><summary>세트별 사이드아웃 · 브레이크 <span class="cs">펼치기</span></summary><div class="v63-tblwrap"><table class="v63-tbl"><thead><tr><th class="nm">세트</th><th>' + esc(hN) + ' SO</th><th>' + esc(hN) + ' BP</th><th>' + esc(aN) + ' SO</th><th>' + esc(aN) + ' BP</th></tr></thead><tbody>');
+      setKeys.forEach(function (s) {
+        var st = perSet[s];
+        h.push('<tr><td class="nm">' + s + '세트</td><td>' + v63F1p(v63Pct1(st.h.recW, st.h.rec)) + '</td><td>' + v63F1p(v63Pct1(st.h.srvW, st.h.srv)) + '</td><td>' + v63F1p(v63Pct1(st.a.recW, st.a.rec)) + '</td><td>' + v63F1p(v63Pct1(st.a.srvW, st.a.srv)) + '</td></tr>');
+      });
+      h.push('</tbody></table></div></details>');
+    }
+    h.push('<div class="v63-pd-hint">사이드아웃율 = 리시브(상대 서브) 시 랠리 득점 % · 브레이크포인트율 = 서브 시 랠리 득점 % ' + (src === 'feed' ? '— 문자중계 서브 이벤트(VS/VV) 기준 실측' : '— 랠리 승자 로그의 직전 승자 서브 규칙(세트 첫 랠리 제외) 근사') + '</div>');
+  }
+  h.push('</div>');
+
+  /* ② 런 & 모멘텀 */
+  h.push('<div class="v63-pdbox"><div class="v63-pdh"><span class="t">② 연속 득실(런) &amp; 모멘텀</span><span class="s">' + (hasSeq ? (src === 'feed' ? '피드 실측' : '랠리 로그 근사') : '원천 없음') + '</span></div>');
+  if (!hasSeq) {
+    h.push('<div class="v63-pd-hint">랠리 시퀀스 원천이 없어 연속 득실·모멘텀을 계산할 수 없습니다.</div>');
+  } else {
+    var totR = { hMax: 0, aMax: 0, hRuns3: 0, aRuns3: 0, leadChanges: 0, ties: 0, hLeadMax: 0, aLeadMax: 0 };
+    var setKeys2 = Object.keys(seqSel.map).map(Number);
+    setKeys2.forEach(function (s) {
+      var r = v63PdRunsOf([seqSel.map[s]], 0, pd.hc, pd.ac);
+      totR.hMax = Math.max(totR.hMax, r.hMax); totR.aMax = Math.max(totR.aMax, r.aMax);
+      totR.hRuns3 += r.hRuns3; totR.aRuns3 += r.aRuns3; totR.leadChanges += r.leadChanges; totR.ties += r.ties;
+      totR.hLeadMax = Math.max(totR.hLeadMax, r.hLeadMax); totR.aLeadMax = Math.max(totR.aLeadMax, r.aLeadMax);
+    });
+    h.push('<div class="v63-kv"><span class="k">최다 연속 득점</span><span class="v">' + esc(hN) + ' ' + totR.hMax + '점 · ' + esc(aN) + ' ' + totR.aMax + '점</span></div>');
+    h.push('<div class="v63-kv"><span class="k">3연속+ 런 횟수</span><span class="v">' + esc(hN) + ' ' + totR.hRuns3 + '회 · ' + esc(aN) + ' ' + totR.aRuns3 + '회</span></div>');
+    h.push('<div class="v63-kv"><span class="k">리드 체인지</span><span class="v">' + totR.leadChanges + '회</span></div>');
+    h.push('<div class="v63-kv"><span class="k">동점 횟수</span><span class="v">' + totR.ties + '회</span></div>');
+    h.push('<div class="v63-kv"><span class="k">최대 리드</span><span class="v">' + esc(hN) + ' +' + totR.hLeadMax + '점 · ' + esc(aN) + ' +' + totR.aLeadMax + '점</span></div>');
+    if (src === 'feed') {
+      var toE = v63PdTimeoutEffect(Object.keys(seqSel.map).map(function (k) { return seqSel.map[k]; }), 0, pd.hc, pd.ac);
+      var toLines = [];
+      [['h', hN], ['a', aN]].forEach(function (t) {
+        var x = t[0], e = toE[x];
+        if (!e.n) return;
+        var rate = v63Pct1(e.pts, e.tot);
+        toLines.push(esc(t[1]) + ' ' + e.n + '회 → 직후 3랠리 ' + e.pts + '/' + e.tot + ' (' + v63F1p(rate) + ')');
+      });
+      h.push('<div class="v63-kv"><span class="k">작전타임(CT) 직후 3랠리</span><span class="v">' + (toLines.length ? toLines.join(' · ') : '작전타임 이벤트 없음') + '</span></div>');
+    } else {
+      h.push('<div class="v63-kv"><span class="k">작전타임(CT) 직후 3랠리</span><span class="v">문자중계 피드 없음 — 원천 없음</span></div>');
+    }
+    /* 세트별 최대 리드/역전 (접힘) */
+    if (setKeys2.length > 1) {
+      h.push('<details class="v63-pdfold"><summary>세트별 최대 리드 · 역전 <span class="cs">펼치기</span></summary><div class="v63-tblwrap"><table class="v63-tbl"><thead><tr><th class="nm">세트</th><th>' + esc(hN) + ' 최대리드</th><th>' + esc(aN) + ' 최대리드</th><th>리드 체인지</th></tr></thead><tbody>');
+      setKeys2.sort(function (a, b) { return a - b; }).forEach(function (s) {
+        var r = v63PdRunsOf([seqSel.map[s]], 0, pd.hc, pd.ac);
+        h.push('<tr><td class="nm">' + s + '세트</td><td>+' + r.hLeadMax + '</td><td>+' + r.aLeadMax + '</td><td>' + r.leadChanges + '</td></tr>');
+      });
+      h.push('</tbody></table></div></details>');
+    }
+  }
+  h.push('</div>');
+  h.push('</div>');
+  return h.join('');
+}
+
+/* ── ③ 범실 유형 분해 + ④ 선수 점유율 & 에이스 의존도 ── */
+function v63PdTabErr(pd, seqSel, sel, hN, aN) {
+  var h = [];
+  var src = seqSel.src;
+  h.push('<div class="v63-pdgrid two">');
+  /* ③ 범실 유형 */
+  h.push('<div class="v63-pdbox"><div class="v63-pdh"><span class="t">③ 범실 유형 분해</span><span class="s">' + (src === 'feed' ? '문자중계 피드 실측' : '공식 박스 근사') + '</span></div>');
+  var cats = [['atk', '공격 범실'], ['blk', '공격 차단(상대 블로킹 득점)'], ['srv', '서브 범실'], ['rec', '리시브 실패'], ['dig', '디그 실패'], ['set', '토스(세트) 범실'], ['block', '블로킹 실패(상대 공격 통과)'], ['etc', '팀 실패(TO)']];
+  var eh, ea, ptsH = 0, ptsA = 0, isExact = false;
+  if (src === 'feed') {
+    var setsSeq = Object.keys(seqSel.map).map(function (k) { return seqSel.map[k]; });
+    var eb = v63PdErrFeed(setsSeq, 0, pd.hc, pd.ac);
+    eh = eb.h; ea = eb.a; ptsH = eb.ptsH; ptsA = eb.ptsA; isExact = true;
+  } else {
+    var th = pd.ts.h, ta = pd.ts.a;
+    eh = v63PdZeroErr(); ea = v63PdZeroErr();
+    eh.atk = nz(th.ate); eh.srv = nz(th.sf); eh.rec = nz(th.rf); eh.set = nz(th.setf) + nz(th.sete); eh.block = nz(th.blke); ea.atk = nz(ta.ate); ea.srv = nz(ta.sf); ea.rec = nz(ta.rf); ea.set = nz(ta.setf) + nz(ta.sete); ea.block = nz(ta.blke);
+    ptsH = nz(th.point); ptsA = nz(ta.point);
+  }
+  var concededH = ptsA, concededA = ptsH;
+  function share(n, d) { return isN(v63Pct1(n, d)) ? f1(v63Pct1(n, d)) + '%' : '—'; }
+  h.push('<div class="v63-tblwrap"><table class="v63-tbl v63-pd-err"><thead><tr><th class="nm">유형</th><th>' + esc(hN) + ' 건</th><th>실점 비중</th><th>' + esc(aN) + ' 건</th><th>실점 비중</th></tr></thead><tbody>');
+  var totalH = 0, totalA = 0;
+  cats.forEach(function (c) {
+    var x = eh[c[0]] || 0, y = ea[c[0]] || 0; totalH += x; totalA += y;
+    if (!x && !y) return;
+    h.push('<tr><td class="nm">' + c[1] + '</td><td>' + x + '</td><td>' + share(x, concededH) + '</td><td>' + y + '</td><td>' + share(y, concededA) + '</td></tr>');
+  });
+  h.push('<tr><td class="nm"><b>합계</b></td><td>' + totalH + '</td><td>' + share(totalH, concededH) + '</td><td>' + totalA + '</td><td>' + share(totalA, concededA) + '</td></tr>');
+  h.push('</tbody></table></div>');
+  h.push('<div class="v63-pd-hint">' + (isExact ? '실점 시 마지막 터치 이벤트(rgrade −1)의 결과를 유형별로 분해한 실측 — 상대 득점 1점마다 1건, 합계 = 상대 총득점 · 실점 비중 = 상대 총득점 대비' : '공식 박스의 ate·sf·rf·setf·blke 합산 <em class="v63-b approx">근사</em> · 실점 비중 = 상대 총득점 대비') + '</div>');
+  h.push('</div>');
+
+  /* ④ 선수 점유율 · 에이스 의존도 */
+  h.push('<div class="v63-pdbox"><div class="v63-pdh"><span class="t">④ 선수별 점유율 &amp; 에이스 의존도</span><span class="s">공격 · 득점 · 리시브 · 범실 점유</span></div>');
+  ['h', 'a'].forEach(function (sd) {
+    var tc = sd === 'h' ? pd.hc : pd.ac;
+    var nm = sd === 'h' ? hN : aN;
+    var ps = ((pd.data && pd.data.players) || []).filter(function (p) { return p && String(p.tcode) === tc && p.pname; });
+    var T = pd.ts[sd];
+    if (!ps.length) { h.push('<div class="v63-pd-hint">' + esc(nm) + ' 선수 박스 기록이 공시되지 않았습니다.</div>'); return; }
+    var top = ps.slice().sort(function (a, b) { return nz(b.att) - nz(a.att); }).slice(0, 5);
+    h.push('<div class="v63-pd-teamrow"><span class="em">' + emblem(tc, 'em') + '</span><span>' + esc(nm) + ' · 공격 점유 Top 5</span></div>');
+    top.forEach(function (p) {
+      var atkSh = v63Pct1(nz(p.att), nz(T.att));
+      var ptSh = v63Pct1(nz(p.point), nz(T.point));
+      var rtSh = v63Pct1(nz(p.rt), nz(T.rt));
+      var erSh = v63Pct1(nz(p.err), nz(T.err));
+      var warn = isN(atkSh) && atkSh >= 35 ? '<span class="v63-b warn">의존도 경고</span>' : (isN(atkSh) && atkSh >= 30 ? '<span class="v63-b approx">의존 높음</span>' : '');
+      var pc = String(p.pcode || '');
+      var ph = pc ? playerByCode(pc) : null;
+      h.push('<div class="v63-pd-prow" data-pcode="' + esc(pc) + '">' +
+        v63PhotoImg(pc, 'v63-pd-ph') +
+        '<span class="nm" data-player="' + esc(pc) + '">' + esc(p.pname || (ph ? ph.n : '')) + '</span>' +
+        '<span class="pos">' + esc(p.pos ? posShort(p.pos) : (ph ? posShort(ph.pos) : '')) + '</span>' +
+        '<span class="sh">공격 ' + share(nz(p.att), nz(T.att)) + ' · 득점 ' + share(nz(p.point), nz(T.point)) + ' · 리시브 ' + share(nz(p.rt), nz(T.rt)) + ' · 범실 ' + share(nz(p.err), nz(T.err)) + '</span>' + warn + '</div>');
+    });
+    /* 리시브 집중도 (서브 타깃 순위) */
+    var recTop = ps.filter(function (p) { return nz(p.rt) > 0; }).sort(function (a, b) { return nz(b.rt) - nz(a.rt); }).slice(0, 3);
+    if (recTop.length) h.push('<div class="v63-pd-hint">리시브 집중(서브 타깃): ' + recTop.map(function (p) { return esc(p.pname) + ' ' + nz(p.rt) + '회(' + share(nz(p.rt), nz(T.rt)) + ')'; }).join(' · ') + '</div>');
+  });
+  h.push('<div class="v63-pd-hint">공격 점유 30%+ 의존 높음 · 35%+ 의존도 경고 — 팀 공격 시도(KOVO 공식 박스) 대비 비중 <em class="v63-b calc">계산</em></div>');
+  h.push('</div>');
+  h.push('</div>');
+  return h.join('');
+}
+
+/* ── ⑤ 공격 루트 6종 + ⑥ 서브→리시브→공격 연결 체인 ── */
+function v63PdTabRoute(pd, seqSel, sel, hN, aN) {
+  var h = [];
+  h.push('<div class="v63-pdgrid two">');
+  /* ⑤ 루트 */
+  h.push('<div class="v63-pdbox"><div class="v63-pdh"><span class="t">⑤ 공격 루트 6종 효율 비교</span><span class="s">공식 박스 · 유형별 시도/성공</span></div>');
+  var th = pd.ts.h, ta = pd.ts.a;
+  if (!th._has && !ta._has) h.push('<div class="v63-pd-hint">선수 박스 기록이 없어 공격 루트를 분해할 수 없습니다.</div>');
+  else {
+    h.push('<div class="v63-tblwrap"><table class="v63-tbl"><thead><tr><th class="nm">루트</th><th>' + esc(hN) + ' 시도</th><th>성공</th><th>성공률</th><th>차단</th><th>범실</th><th>' + esc(aN) + ' 시도</th><th>성공률</th></tr></thead><tbody>');
+    V63PD_ROUTES.forEach(function (r) {
+      var hat = nz(th[r[1]]), has = nz(th[r[2]]), hbl = th[r[3]], hae = th[r[4]];
+      var aat = nz(ta[r[1]]), aas = nz(ta[r[2]]), abl = ta[r[3]], aae = ta[r[4]];
+      if (!hat && !aat) return;
+      var hr = hat ? f1(v63Pct1(has, hat)) + '%' : '—';
+      var ar = aat ? f1(v63Pct1(aas, aat)) + '%' : '—';
+      h.push('<tr><td class="nm">' + r[0] + '</td><td>' + hat + '</td><td>' + has + '</td><td class="' + (isN(v63Pct1(has, hat)) && isN(v63Pct1(aas, aat)) && v63Pct1(has, hat) > v63Pct1(aas, aat) ? 'w' : '') + '">' + hr + '</td>' +
+        '<td>' + (isN(hbl) ? hbl : '—') + '</td><td>' + (isN(hae) ? hae : '—') + '</td>' +
+        '<td>' + aat + '</td><td class="' + (isN(v63Pct1(has, hat)) && isN(v63Pct1(aas, aat)) && v63Pct1(aas, aat) > v63Pct1(has, hat) ? 'w' : '') + '">' + ar + '</td></tr>');
+    });
+    h.push('</tbody></table></div>');
+    h.push('<div class="v63-pd-hint">유형별 차단·범실은 문자중계/API 원천에 있을 때만 표기(내장 박스 청크는 미포함 → —) · 상대 블로킹 대응: ' + esc(hN) + ' 블로킹 성공 ' + nz(th.bs) + ' · 유효블로킹 ' + (isN(th.blkvb) ? th.blkvb : '—') + ' / ' + esc(aN) + ' 성공 ' + nz(ta.bs) + ' · 유효블로킹 ' + (isN(ta.blkvb) ? ta.blkvb : '—') + '</div>');
+  }
+  h.push('</div>');
+
+  /* ⑥ 서브 → 리시브 → 공격 연결 체인 */
+  h.push('<div class="v63-pdbox"><div class="v63-pdh"><span class="t">⑥ 서브 → 리시브 → 공격 연결 효율 체인</span><span class="s">' + (seqSel.src === 'feed' ? '사이드아웃 실측 + 박스' : '박스 인접값 근사') + '</span></div>');
+  var chainSrc = seqSel.src;
+  function chain(servSide, recvSide) {
+    var Sv = pd.ts[servSide], Ov = pd.ts[recvSide];
+    var svN = servSide === 'h' ? hN : aN, rcN = recvSide === 'h' ? hN : aN;
+    var aceR = v63Pct1(nz(Sv.ss), nz(Sv.st));
+    var errR = v63Pct1(nz(Sv.sf), nz(Sv.st));
+    var recAcc = v63Pct1(nz(Ov.rs), nz(Ov.rt));
+    var recEff = v63Pct1(nz(Ov.rs) - nz(Ov.rf), nz(Ov.rt));
+    var recFail = v63Pct1(nz(Ov.rf), nz(Ov.rt));
+    var conn = null, connSrc = '';
+    if (chainSrc === 'feed' || chainSrc === 'rally') {
+      var tot = v63PdSidePick(Object.keys(seqSel.map).map(function (k) { return seqSel.map[k]; }), pd.hc, pd.ac, 0);
+      var so = v63Pct1(tot[recvSide].recW, tot[recvSide].rec);
+      if (isN(so)) { conn = so; connSrc = 'sideout'; }
+    }
+    if (!isN(conn)) {
+      var atsp = v63Pct1(nz(Ov.ats), nz(Ov.att));
+      conn = (isN(recAcc) && isN(atsp)) ? recAcc * atsp / 100 : null;
+      connSrc = 'approx';
+    }
+    return '<div class="v63-chain">' +
+      '<div class="v63-chain-h">' + esc(svN) + ' 서브 → ' + esc(rcN) + ' 리시브 → ' + esc(rcN) + ' 공격 연결 ' + (connSrc === 'sideout' ? '<em class="v63-b calc">계산</em>' : '<em class="v63-b approx">근사</em>') + '</div>' +
+      '<div class="v63-chain-row"><span class="stp">서브</span><span class="d">득점 ' + v63F1p(aceR) + ' · 범실 ' + v63F1p(errR) + ' · 시도 ' + nz(Sv.st) + '</span></div>' +
+      '<div class="v63-chain-row"><span class="stp">리시브</span><span class="d">정확 ' + v63F1p(recAcc) + ' · 효율 ' + v63F1p(recEff) + ' · 실패 ' + v63F1p(recFail) + '</span></div>' +
+      '<div class="v63-chain-row"><span class="stp">연결</span><span class="d">' + (connSrc === 'sideout' ? '리시브→랠리 득점 ' : '리시브 정확률 × 공격 성공률 ') + v63F1p(conn) + '</span></div>' +
+      '</div>';
+  }
+  h.push(chain('h', 'a') + chain('a', 'h'));
+  h.push('<div class="v63-pd-hint">연결 성공률은 피드가 있으면 리시브 시 사이드아웃 실측, 없으면 리시브 정확률 × 공격 성공률 인접 공식값 근사 <em class="v63-b approx">근사</em> — 직접 랠리 링크는 KOVO 미공시.</div>');
+  h.push('</div>');
+  h.push('</div>');
+  return h.join('');
+}
+
+/* ── ⑦ 20점+ 클러치 개인 순위 ── */
+function v63PdTabClutch(pd, seqSel, sel, hN, aN) {
+  var h = [];
+  h.push('<div class="v63-pdgrid two">');
+  var src = seqSel.src;
+  h.push('<div class="v63-pdbox wide"><div class="v63-pdh"><span class="t">⑦ 20점+ 승부처 / 듀스 클러치 개인 순위</span><span class="s">' + (src === 'feed' ? '문자중계 피드 실측' : (src === 'rally' ? '경기 기록 × 클러치 랠리 비중 근사' : '공식 박스 근사')) + '</span></div>');
+  var list = null, isApprox = false, usedFrac = 0.2;
+  if (src === 'feed') {
+    var setsSeq = [], setNoOf = [];
+    Object.keys(seqSel.map).map(Number).sort(function (a, b) { return a - b; }).forEach(function (s) { setsSeq.push(seqSel.map[s]); setNoOf.push(s); });
+    list = v63PdClutchFeed(setsSeq, setNoOf, 0, pd.hc, pd.ac);
+  } else {
+    isApprox = true;
+    var frac = null;
+    var cs = src === 'rally' ? seqSel.map : null;
+    if (cs) {
+      var totRal = 0, clRal = 0;
+      Object.keys(cs).forEach(function (s) {
+        var sn = Number(s), seq = cs[s], hh = 0, aa = 0;
+        seq.forEach(function (r) { if (r.winner === pd.hc) hh++; else if (r.winner === pd.ac) aa++; totRal++; var sg = v2162SegOf(sn, hh, aa); if (sg === 'clutch' || sg === 'deuce') clRal++; });
+      });
+      if (totRal) frac = clRal / totRal;
+    }
+    if (!isN(frac)) frac = 0.2;
+    usedFrac = frac;
+    var ps = ((pd.data && pd.data.players) || []).filter(function (p) { return p && p.pname; });
+    list = ps.map(function (p) {
+      return { pc: String(p.pcode || ''), nm: p.pname, tc: String(p.tcode), pts: nz(p.point) * frac, att: nz(p.att) * frac, ats: nz(p.ats) * frac, err: nz(p.err) * frac };
+    });
+    list.sort(function (a, b) { return b.pts - a.pts; });
+    list = list.slice(0, 10);
+  }
+  if (!list || !list.length) {
+    h.push('<div class="v63-pd-hint">클러치 이벤트를 계산할 문자중계·박스 원천이 없습니다.</div>');
+  } else {
+    ['h', 'a'].forEach(function (sd) {
+      var tc = sd === 'h' ? pd.hc : pd.ac;
+      var nm = sd === 'h' ? hN : aN;
+      var arr = list.filter(function (x) { return String(x.tc) === tc; }).sort(function (a, b) { return b.pts - a.pts; }).slice(0, 5);
+      h.push('<div class="v63-pd-teamrow"><span class="em">' + emblem(tc, 'em') + '</span><span>' + esc(nm) + ' · 클러치 Top ' + arr.length + '</span></div>');
+      if (!arr.length) { h.push('<div class="v63-pd-hint">이 조건의 클러치 기록이 없습니다.</div>'); return; }
+      h.push('<div class="v63-tblwrap"><table class="v63-tbl v63-pd-cl"><thead><tr><th class="nm">선수</th><th>득점</th><th>공격 성공/시도</th><th>공격 성공률</th><th>범실</th></tr></thead><tbody>');
+      arr.forEach(function (x) {
+        var pc = x.pc || ''; var ph = pc ? playerByCode(pc) : null;
+        var rate = v63Pct1(x.ats, x.att);
+        var dig = isApprox ? 1 : 0;
+        h.push('<tr data-pcode="' + esc(pc) + '"><td class="nm">' + v63PhotoImg(pc, 'v63-pd-ph') + ' <span class="plink" data-player="' + esc(pc) + '">' + esc(x.nm || (ph ? ph.n : '')) + '</span> <span style="color:var(--muted)">' + esc(ph ? posShort(ph.pos) : '') + '</span></td><td>' + (dig ? f1(x.pts) : x.pts) + '</td><td>' + (dig ? f1(x.ats) + '/' + f1(x.att) : x.ats + '/' + x.att) + '</td><td>' + v63F1p(rate) + '</td><td>' + (dig ? f1(x.err) : x.err) + '</td></tr>');
+      });
+      h.push('</tbody></table></div>');
+    });
+    h.push('<div class="v63-pd-hint">' + (isApprox ? '피드 미공시 — 경기 전체 기록 × 클러치 랠리 비중(' + (usedFrac * 100).toFixed(1) + '%) 근사' : '문자중계 랠리 직후 리드 스코어 20점+ (5세트 12점+) 구간 실측 — 구간 점수·공격·범실 누적') + ' <em class="v63-b ' + (isApprox ? 'approx' : 'calc') + '">' + (isApprox ? '근사' : '계산') + '</em></div>');
+  }
+  h.push('</div>');
+  h.push('</div>');
+  return h.join('');
+}
+
+/* ================= AI 프리뷰 / 리뷰 심층 블록 ================= */
+function v63DpLine(lb, txt, cls) {
+  return '<div class="v63-dp-line">' + (lb ? '<span class="v63-dp-lb ' + (cls || '') + '">' + esc(lb) + '</span>' : '') + '<span class="v63-dp-tx">' + txt + '</span></div>';
+}
+function v63TeamBrief(team, season, gg) {
+  var lg = v63League(gg, season);
+  var tm = teamMetrics(team, season, gg);
+  var best = v63BestSlots(team, gg, season);
+  var model = v63Model(best, gg, season, { team: team });
+  var rot = v63Rotations(model);
+  var bi = 0, wi = 0;
+  for (var i = 0; i < rot.length; i++) { if (isN(rot[i].score)) { if (!isN(rot[bi].score) || rot[i].score > rot[bi].score) bi = i; if (!isN(rot[wi].score) || rot[i].score < rot[wi].score) wi = i; } }
+  var byPos = {};
+  ['OH', 'OP', 'MB', 'S', 'L'].forEach(function (p) { byPos[p] = v63GroupRates(model, p); });
+  var topScorer = null, topPc = '';
+  V63_SLOTS.forEach(function (sl) {
+    var r = model.rows[sl]; if (!r) return;
+    if (!topScorer || r.point > topScorer.point) { topScorer = r; topPc = best[sl]; }
+  });
+  return { team: team, name: teamName(team), lg: lg, tm: tm, best: best, model: model, agg: model.agg, rot: rot, bestRot: bi, worstRot: wi, byPos: byPos, topScorerPc: topPc,
+    power: v63Power(model.agg, lg) };
+}
+function v63ModelMod(rows, slot, dropPp) {
+  var o = v63CloneRows(rows); var r = o[slot]; if (!r) return o;
+  var d = dropPp / 100 * r.att; r.ats = Math.max(0, Math.min(r.att, r.ats - d)); return o;
+}
+function v63ModelCutRsp(rows, dropPp) {
+  var o = v63CloneRows(rows);
+  V63_SLOTS.forEach(function (sl) { var r = o[sl]; if (!r || !r.rt) return; r.rs = Math.max(0, r.rs - dropPp / 100 * r.rt); });
+  return o;
+}
+function v63ModelAddErr(rows, pct) {
+  var o = v63CloneRows(rows);
+  V63_SLOTS.forEach(function (sl) { var r = o[sl]; if (!r) return; r.ate *= (1 + pct / 100); r.sf *= (1 + pct / 100); r.err *= (1 + pct / 100); });
+  return o;
+}
+
+/* 경기 시작 전(프리뷰) — 4축 */
+function v2163PreviewDeepHtml(g, sc) {
+  try {
+    if (!g || phaseOf(g) !== 'sched') return '';
+    var season = sc || g.sn || S.season;
+    var gg = gameGender(g);
+    var H = g.h, Ac = g.a;
+    if (!teamRecord(H, season, gg) || !teamRecord(Ac, season, gg)) {
+      return '<div class="v63-dp" data-v63-dp="preview"><div class="v63-dp-h"><span class="t">AI 심층 프리뷰 · 경기 시작 전 4축</span><span class="s">공식 기록 미공시</span></div><div class="v63-dp-hint">이 시즌 양팀 공식 팀 기록이 공시되지 않아 프리뷰 심층 분석을 계산할 수 없습니다.</div></div>';
+    }
+    var B1 = v63TeamBrief(H, season, gg), B2 = v63TeamBrief(Ac, season, gg);
+    var hN = B1.name, aN = B2.name;
+    var lg = v63League(gg, season);
+    var seed = v63PdSeed('prev|' + season + '|' + g.n + '|' + g.h + '|' + g.a);
+    var base = v63SimCore(B1.agg, B2.agg, lg, seed, 100);
+    var wH = base.aWinPct, wA = base.bWinPct;
+    var h = [];
+    h.push('<div class="v63-dp" data-v63-dp="preview">');
+    h.push('<div class="v63-dp-h"><span class="t">AI 심층 프리뷰 · 경기 시작 전 4축</span><span class="s">' + esc(seasonShort(season)) + ' KOVO 공식 기록 · 팀 베스트 라인업 기준 · <em class="v63-b calc">계산</em> · 시드 ' + seed + '</span></div>');
+    h.push('<div class="v63-dp-grid">');
+
+    /* ① 핵심 매치업 · 상대 강점 */
+    h.push('<div class="v63-dp-card"><div class="v63-dp-ct"><span class="n">1</span>핵심 매치업 · 상대 강점</div>');
+    var t1 = B1.topScorerPc ? v63PName(B1.topScorerPc) : '—';
+    var t2 = B2.topScorerPc ? v63PName(B2.topScorerPc) : '—';
+    function scrub(Bx, pc) { var c = pc ? v63RowCounts(pc, season, gg) : null; if (!c) return ''; var r = v63Rates(c); return v63PName(pc) + ' (' + posShort(v63PPos(pc)) + ') 공격 ' + f1(r.atsp) + '% · 효율 ' + f1(r.eff) + '% · 세트당 ' + f2(r.pps) + '점'; }
+    h.push(v63DpLine('홈', esc(hN) + ' 에이스 ' + esc(scrub(B1, B1.topScorerPc) || '—')));
+    h.push(v63DpLine('원정', esc(aN) + ' 에이스 ' + esc(scrub(B2, B2.topScorerPc) || '—')));
+    function gapTxt(a, b, lb, k, unit, dig) {
+      var av, bv;
+      if (k === 'errs') { av = B1.tm ? per(B1.tm.err, B1.tm.s) : null; bv = B2.tm ? per(B2.tm.err, B2.tm.s) : null; }
+      else { av = B1.tm ? B1.tm[k] : null; bv = B2.tm ? B2.tm[k] : null; }
+      if (!isN(av) || !isN(bv)) return '';
+      var d = av - bv;
+      if (k === 'errs') d = -d; /* 범실은 적을수록 우위 */
+      return '<span class="' + (d > 0 ? 'v63-up' : (d < 0 ? 'v63-dn' : '')) + '">' + esc(lb) + ' ' + (d > 0 ? hN + ' +' : (d < 0 ? aN + ' +' : '')) + Math.abs(av - bv).toFixed(dig) + esc(unit) + '</span>';
+    }
+    var gaps = [gapTxt(0, 0, '공격 효율', 'eff', '%p', 1), gapTxt(0, 0, '블로킹', 'bs', '/세트', 2), gapTxt(0, 0, '서브', 'ss', '/세트', 2), gapTxt(0, 0, '리시브', 'rseff', '%p', 1), gapTxt(0, 0, '범실', 'errs', '/세트', 2)].filter(Boolean);
+    h.push(v63DpLine('격차', gaps.length ? gaps.join(' · ') : '팀 기록 미공시'));
+    h.push(v63DpLine('전력', '전력 지수 <b>' + esc(hN) + ' ' + f1(B1.power) + '</b> vs <b>' + esc(aN) + ' ' + f1(B2.power) + '</b> · 100회 시뮬 기대 승률 ' + esc(hN) + ' ' + f1(wH) + '% / ' + esc(aN) + ' ' + f1(wA) + '% <em class="v63-b calc">계산</em>'));
+    h.push('</div>');
+
+    /* ② 약한 포지션 · 로테이션 경계 */
+    h.push('<div class="v63-dp-card"><div class="v63-dp-ct"><span class="n">2</span>약한 포지션 · 로테이션 경계</div>');
+    var weak = [];
+    ['OH', 'OP', 'MB', 'S', 'L'].forEach(function (p) {
+      V63_POS_DIAG[p].forEach(function (d) {
+        var av = B1.byPos[p] ? B1.byPos[p][d[0]] : null, bv = B2.byPos[p] ? B2.byPos[p][d[0]] : null;
+        var lv = v63LgGroupVal(gg, season, p, d[0]);
+        var u = v63MetricUnit(d[0]);
+        if (isN(av) && isN(bv) && isN(lv) && av < bv && av < lv) weak.push({ side: hN, pos: p, lb: d[1], v: av, opp: bv, lg: lv, u: u, gap: (Math.min(bv, lv) - av) / (Math.abs(lv) || 1) });
+        if (isN(bv) && isN(av) && isN(lv) && bv < av && bv < lv) weak.push({ side: aN, pos: p, lb: d[1], v: bv, opp: av, lg: lv, u: u, gap: (Math.min(av, lv) - bv) / (Math.abs(lv) || 1) });
+      });
+    });
+    weak.sort(function (a, b) { return b.gap - a.gap; });
+    if (!weak.length) h.push(v63DpLine('약점', '양팀 모두 리그 평균 이상 — 뚜렷한 열세 포지션 없음'));
+    weak.slice(0, 3).forEach(function (w) { h.push(v63DpLine('열세', esc(w.side) + ' ' + w.pos + ' ' + esc(w.lb) + ' ' + f1(w.v) + w.u + ' <span style="color:var(--muted)">(상대 ' + f1(w.opp) + w.u + ' · 리그 ' + f1(w.lg) + w.u + ')</span>')); });
+    function rotTxt(Bx) {
+      var rw = Bx.rot[Bx.worstRot], rb = Bx.rot[Bx.bestRot];
+      if (!rw || !rb) return '';
+      var fr = rw.front.map(function (s) { return Bx.best[s] ? v63PName(Bx.best[s]) : s; }).join('·');
+      return '최약 R' + rw.r + '(전위 ' + fr + ' · 공격 효율 ' + f1(rw.fEff) + '% · 리시브 ' + f1(rw.bRsp) + '%) / 최강 R' + rb.r + ' 지수 ' + f1(rb.score);
+    }
+    h.push(v63DpLine('로테이션', esc(hN) + ' ' + esc(rotTxt(B1) || '—') + ' <em class="v63-b calc">계산</em>'));
+    h.push(v63DpLine('경계', esc(aN) + ' ' + esc(rotTxt(B2) || '—') + ' — 상대 최약 로테이션 구간에 서브·블로킹 집중'));
+    h.push('</div>');
+
+    /* ③ 공략·보완 전략 3 */
+    h.push('<div class="v63-dp-card"><div class="v63-dp-ct"><span class="n">3</span>공략 · 보완 전략 3포인트</div>');
+    var strat = [];
+    // 상대 리시브 타깃 (상대 최종 라인업: L·OH 중 리시브 효율 최저)
+    (function () {
+      var best = null;
+      ['OH1', 'OH2', 'L'].forEach(function (sl) { var pc = B2.best[sl]; if (!pc) return; var c = v63RowCounts(pc, season, gg); if (!c || c.rt < 20) return; var r = v63Rates(c); if (!isN(r.rsp)) return; if (!best || r.rsp < best.rsp) best = { pc: pc, rsp: r.rsp, rsa: r.rsa }; });
+      if (best) { var bslot = ''; V63_SLOTS.forEach(function (sl) { if (B2.best[sl] === best.pc) bslot = sl; }); strat.push('상대 ' + (V63_SLOT_KO[bslot] || 'OH') + ' ' + v63PName(best.pc) + ' 리시브 효율 ' + f1(best.rsp) + '%(정확 ' + f1(best.rsa) + '%) → 서브 집중' + (isN(B1.agg.ace) ? ' (우리 서브 성공률 ' + f1(B1.agg.ace) + '%)' : '')); }
+    })();
+    // 상대 블로킹/공격 약점 → 우리 공격 루트
+    if (isN(B2.tm.eff) && isN(B1.tm.eff)) strat.push((B1.tm.eff >= B2.tm.eff ? '우리 공격 효율 ' + f1(B1.tm.eff) + '% vs 상대 ' + f1(B2.tm.eff) + '% → 오픈·후위 공격 비중 유지' : '상대 공격 효율 ' + f1(B2.tm.eff) + '% 우위 → 우리 블로킹 ' + (isN(B1.tm.bs) ? f1(B1.tm.bs) + '/세트' : '—') + '로 상대 OP 봉쇄'));
+    // 상대 서브 강점 → 우리 리시브 보완
+    if (isN(B2.tm.ss) && isN(B1.tm.rseff)) strat.push('상대 서브 ' + f1(B2.tm.ss) + '/세트 · 우리 리시브 효율 ' + f1(B1.tm.rseff) + '% → 리시브 라인(OH·L) 우선 안정화');
+    if (isN(B1.tm.err) && isN(B2.tm.err)) strat.push('양팀 범실 ' + f1(B1.tm.err) + ' vs ' + f1(B2.tm.err) + '/세트 → 범실이 적은 쪽이 유리한 접전');
+    strat.slice(0, 3).forEach(function (t, i) { h.push(v63DpLine(String(i + 1), esc(t))); });
+    h.push('</div>');
+
+    /* ④ 변수 발생 대비 */
+    h.push('<div class="v63-dp-card"><div class="v63-dp-ct"><span class="n">4</span>변수 발생 대비 — 100회 스트레스 테스트</div>');
+    var aceSlotH = null, aceSlotA = null;
+    V63_SLOTS.forEach(function (sl) { var r = B1.model.rows[sl]; if (r && (!aceSlotH || r.point > B1.model.rows[aceSlotH].point)) aceSlotH = sl; });
+    V63_SLOTS.forEach(function (sl) { var r = B2.model.rows[sl]; if (r && (!aceSlotA || r.point > B2.model.rows[aceSlotA].point)) aceSlotA = sl; });
+    var sa = aceSlotH ? v63SimCore(v63AggFromRows(v63ModelMod(B1.model.rows, aceSlotH, 10)), B2.agg, lg, seed, 100) : null;   /* 우리 에이스 약화 */
+    var sb = aceSlotA ? v63SimCore(B1.agg, v63AggFromRows(v63ModelMod(B2.model.rows, aceSlotA, 10)), lg, seed, 100) : null;   /* 상대 에이스 봉쇄 */
+    var sc1 = v63SimCore(v63AggFromRows(v63ModelCutRsp(B1.model.rows, 10)), B2.agg, lg, seed, 100);
+    var sc2 = v63SimCore(v63AggFromRows(v63ModelAddErr(B1.model.rows, 15)), B2.agg, lg, seed, 100);
+    function dTxt(newH) { var d = newH - wH; return esc(hN) + ' 승률 ' + f1(newH) + '% <span class="' + (d > 0 ? 'v63-up' : (d < 0 ? 'v63-dn' : '')) + '">(' + v63Signed(d, 1, '%p') + ')</span>'; }
+    if (sb) h.push(v63DpLine('봉쇄', '상대 에이스 ' + esc(v63PName(B2.best[aceSlotA] || '')) + ' 공격 효율 −10%p → ' + dTxt(sb.aWinPct)));
+    h.push(v63DpLine('리시브', '우리 주전 리시브 효율 −10%p → ' + dTxt(sc1.aWinPct)));
+    h.push(v63DpLine('범실', '우리 범실 +15% → ' + dTxt(sc2.aWinPct)));
+    if (sa) h.push(v63DpLine('결장', '우리 최다득점 ' + esc(v63PName(B1.best[aceSlotH] || '')) + ' 공격 효율 −10%p → ' + dTxt(sa.aWinPct)));
+    h.push('<div class="v63-dp-hint">각 변수만 바꿔 같은 시드로 100경기 재실행 <em class="v63-b calc">계산</em> · 공식 예측 지표 아님</div>');
+    h.push('</div>');
+
+    h.push('</div></div>');
+    return h.join('');
+  } catch (e) { return ''; }
+}
+
+/* 경기 종료 후(리뷰) — 4축 */
+function v2163ReviewDeepHtml(g, season) {
+  try {
+    if (!g || phaseOf(g) !== 'done') return '';
+    var data = null; try { data = gameTeamsData(season, g); } catch (e) { data = null; }
+    if (!data) data = { players: [] };
+    var hN = g.hc || teamName(g.h), aN = g.ac || teamName(g.a);
+    var hc = String(g.h), ac = String(g.a);
+    var gg = gameGender(g);
+    var W = pmWinnerSide ? pmWinnerSide(g) : null;
+    var ts = v63PdTeamSum(data, g);
+    var th = ts.h, ta = ts.a;
+    if (!th._has && !ta._has) {
+      return '<div class="v63-dp" data-v63-dp="review"><div class="v63-dp-h"><span class="t">AI 심층 리뷰 · 경기 종료 후 4축</span><span class="s">선수 박스 미공시</span></div><div class="v63-dp-hint">이 경기의 선수·팀 박스스코어가 공시되지 않아 리뷰 심층 분석을 계산할 수 없습니다(세트 스코어만 공시).</div></div>';
+    }
+    var h = [];
+    h.push('<div class="v63-dp" data-v63-dp="review">');
+    h.push('<div class="v63-dp-h"><span class="t">AI 심층 리뷰 · 경기 종료 후 4축</span><span class="s">공식 박스 실측 · <em class="v63-b calc">계산</em></span></div>');
+    h.push('<div class="v63-dp-grid">');
+
+    /* ① 승부 결정 핵심 요인 */
+    h.push('<div class="v63-dp-card"><div class="v63-dp-ct"><span class="n">1</span>승부 결정 핵심 요인</div>');
+    var hPts = nz(th.point), aPts = nz(ta.point);
+    var hAtk = nz(th.ats), aAtk = nz(ta.ats), hBlk = nz(th.bs), aBlk = nz(ta.bs), hSrv = nz(th.ss), aSrv = nz(ta.ss);
+    var hOppErr = nz(ta.err), aOppErr = nz(th.err);
+    var dAtk = hAtk - aAtk, dBlk = hBlk - aBlk, dSrv = hSrv - aSrv, dErr = hOppErr - aOppErr;
+    h.push(v63DpLine('득점원', '공격 ' + (dAtk >= 0 ? '+' : '') + dAtk + '점 · 블로킹 ' + (dBlk >= 0 ? '+' : '') + dBlk + '점 · 서브 ' + (dSrv >= 0 ? '+' : '') + dSrv + '점 · 상대 범실 ' + (dErr >= 0 ? '+' : '') + dErr + '점 <span style="color:var(--muted)">(' + esc(hN) + ' 기준)</span>'));
+    var axes = [];
+    [['공격 효율', (nz(th.ats) - nz(th.atf) - nz(th.ate)) / Math.max(1, nz(th.att)) * 100, (nz(ta.ats) - nz(ta.atf) - nz(ta.ate)) / Math.max(1, nz(ta.att)) * 100, '%p'],
+     ['블로킹', hBlk, aBlk, '점'], ['서브 득점', hSrv, aSrv, '점'], ['리시브 효율', (nz(th.rs) - nz(th.rf)) / Math.max(1, nz(th.rt)) * 100, (nz(ta.rs) - nz(ta.rf)) / Math.max(1, nz(ta.rt)) * 100, '%p'], ['범실', nz(th.err), nz(ta.err), '개']].map(function (x) { return { lb: x[0], h: x[1], a: x[2], u: x[3], d: x[1] - x[2] }; });
+    axes.sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
+    axes.slice(0, 3).forEach(function (x) {
+      var who = x.d > 0 ? hN : aN;
+      h.push(v63DpLine('결정축', esc(x.lb) + ' <b>' + (x.lb === '범실' ? (x.h + ' vs ' + x.a + '개') : (f1(x.h) + x.u + ' vs ' + f1(x.a) + x.u)) + '</b> → ' + esc(who) + ' 우위 (' + Math.abs(x.d).toFixed(x.lb === '범실' || x.lb === '블로킹' || x.lb === '서브 득점' ? 0 : 1) + x.u + ')'));
+    });
+    h.push('</div>');
+
+    /* ② 잘 먹힌 전략 vs 노출된 약점 */
+    h.push('<div class="v63-dp-card"><div class="v63-dp-ct"><span class="n">2</span>잘 먹힌 전략 vs 노출된 약점</div>');
+    var winSide = (hPts >= aPts) ? 'h' : 'a';
+    var tw = winSide === 'h' ? th : ta, lw = winSide === 'h' ? ta : th;
+    var wNm = winSide === 'h' ? hN : aN, lNm = winSide === 'h' ? aN : hN;
+    var bestRoute = null;
+    V63PD_ROUTES.forEach(function (r) { var at = nz(tw[r[1]]), sc = nz(tw[r[2]]); if (at < 5) return; var p = sc / at * 100; if (!bestRoute || p > bestRoute.p) bestRoute = { nm: r[0], at: at, sc: sc, p: p }; });
+    h.push(v63DpLine('먹힌 루트', bestRoute ? esc(wNm) + ' ' + bestRoute.nm + ' ' + bestRoute.sc + '/' + bestRoute.at + ' (' + f1(bestRoute.p) + '%)' : '루트별 시도 기록 부족'));
+    var worstRoute = null;
+    V63PD_ROUTES.forEach(function (r) { var at = nz(lw[r[1]]), sc = nz(lw[r[2]]); if (at < 5) return; var p = sc / at * 100; if (!worstRoute || p < worstRoute.p) worstRoute = { nm: r[0], at: at, sc: sc, p: p }; });
+    if (worstRoute) h.push(v63DpLine('노출 약점', esc(lNm) + ' ' + worstRoute.nm + ' ' + worstRoute.sc + '/' + worstRoute.at + ' (' + f1(worstRoute.p) + '%) · 범실 ' + nz(lw.err) + '개(공격 ' + nz(lw.ate) + '·서브 ' + nz(lw.sf) + '·리시브 ' + nz(lw.rf) + ')'));
+    var topP = v63PdTopPlayers(data, g, winSide, 1)[0];
+    if (topP) h.push(v63DpLine('주역', esc(wNm) + ' ' + esc(topP.pname) + ' ' + nz(topP.point) + '점 · 공격 ' + nz(topP.ats) + '/' + nz(topP.att) + ' (' + f1(v63Pct1(nz(topP.ats), nz(topP.att))) + '%)'));
+    h.push('</div>');
+
+    /* ③ 승부처(20점+) · 로테이션별 판정 */
+    h.push('<div class="v63-dp-card"><div class="v63-dp-ct"><span class="n">3</span>승부처(20점+) · 로테이션별 판정</div>');
+    var pd = v63PdData(g, season, data);
+    var seqAll = v63PdSeqFor(pd, 0);
+    var clutchStr = '';
+    if (seqAll.src) {
+      var map = seqAll.map, clH = 0, clA = 0;
+      Object.keys(map).forEach(function (s) {
+        var sn = Number(s), hh = 0, aa = 0;
+        map[s].forEach(function (r) {
+          if (r.winner === hc) hh++; else if (r.winner === ac) aa++;
+          var sg = v2162SegOf(sn, hh, aa);
+          if (sg === 'clutch' || sg === 'deuce') { if (r.winner === hc) clH++; else if (r.winner === ac) clA++; }
+        });
+      });
+      clutchStr = '승부처(20점+·듀스) 랠리 득점 ' + esc(hN) + ' ' + clH + ' – ' + clA + ' ' + esc(aN) + ' (' + (clH + clA ? f1(clH / (clH + clA) * 100) : '—') + '% · ' + (seqAll.src === 'feed' ? '피드 실측' : '랠리 로그 근사') + ')';
+    } else {
+      // 세트 점수 기준 접전 세트
+      var sets = gameSets(g).sets || [], close = 0, big = 0;
+      sets.forEach(function (x) { if (x && isN(x[0]) && isN(x[1])) { if (Math.abs(x[0] - x[1]) <= 3) close++; else big++; } });
+      clutchStr = '접전 세트(3점차 이내) ' + close + '개 · 초반 이탈 ' + big + '개 (세트 점수 기준) <span class="v63-b approx">근사</span>';
+    }
+    h.push(v63DpLine('승부처', clutchStr));
+    // 로테이션 판정 — 1세트 공식 스타터 (lineupsBySet)
+    var rotLine = '';
+    try {
+      var lus = lineupsBySet(data, g);
+      var lu1 = lus && lus[1];
+      if (lu1) {
+        var slotsW = { S: '', OP: '', OH1: '', OH2: '', MB1: '', MB2: '', L: '' };
+        var cores = [];
+        for (var k = 1; k <= 6; k++) if (lu1[winSide + 'p' + k]) cores.push(lu1[winSide + 'p' + k]);
+        var libN = lu1[winSide + 'p7'];
+        var byPosW = {};
+        cores.forEach(function (nm) { var p = (data.players || []).filter(function (x) { return x.pname === nm && String(x.tcode) === (winSide === 'h' ? hc : ac); })[0]; byPosW[(p ? recPos(p) : '') + '|' + nm] = p ? String(p.pcode) : ''; });
+        var left = cores.slice();
+        function take(pos, slot) { for (var i = 0; i < left.length; i++) { var nm = left[i]; var p = (data.players || []).filter(function (x) { return x.pname === nm && String(x.tcode) === (winSide === 'h' ? hc : ac); })[0]; if (p && recPos(p) === pos) { slotsW[slot] = String(p.pcode); left.splice(i, 1); return; } } }
+        take('S', 'S'); take('OP', 'OP'); take('OH', 'OH1'); take('OH', 'OH2'); take('MB', 'MB1'); take('MB', 'MB2');
+        if (libN) { var lp = (data.players || []).filter(function (x) { return x.pname === libN && String(x.tcode) === (winSide === 'h' ? hc : ac); })[0]; if (lp) slotsW.L = String(lp.pcode); }
+        if (slotsW.S && slotsW.OH1) {
+          var mW = v63Model(slotsW, gg, S.season, {});
+          var rW = v63Rotations(mW);
+          var bI = 0, wI = 0;
+          for (var q = 0; q < rW.length; q++) if (isN(rW[q].score)) { if (!isN(rW[bI].score) || rW[q].score > rW[bI].score) bI = q; if (!isN(rW[wI].score) || rW[q].score < rW[wI].score) wI = q; }
+          rotLine = esc(wNm) + ' 1세트 스타터(공식) 기준 최강 R' + rW[bI].r + ' 지수 ' + f1(rW[bI].score) + ' · 최약 R' + rW[wI].r + ' 지수 ' + f1(rW[wI].score) + ' <em class="v63-b calc">계산</em>';
+        }
+      }
+    } catch (eR) { rotLine = ''; }
+    h.push(v63DpLine('로테이션', rotLine || '1세트 스타터 라인업 미공시 — 로테이션 판정 원천 없음'));
+    h.push('</div>');
+
+    /* ④ 다음 맞대결 보완 포인트 */
+    h.push('<div class="v63-dp-card"><div class="v63-dp-ct"><span class="n">4</span>다음 맞대결 보완 포인트</div>');
+    var tips = [];
+    if (nz(lw.rf) >= 3 || (nz(lw.rt) && nz(lw.rf) / nz(lw.rt) > 0.08)) tips.push(esc(lNm) + ' 리시브 실패 ' + nz(lw.rf) + '회(시도 ' + nz(lw.rt) + ') → 리시브 라인·서브 리턴 보강');
+    if (nz(lw.ate) >= 5) tips.push(esc(lNm) + ' 공격 범실 ' + nz(lw.ate) + '개 → 공격 선택·범실 관리 우선');
+    if (dSrv < 0) tips.push(esc(hN) + ' 서브 ' + hSrv + ' vs ' + aSrv + ' → 서브 압박 강화 필요');
+    if (nz(lw.bs) < nz(tw.bs) - 2) tips.push('블로킹 ' + nz(lw.bs) + ' vs ' + nz(tw.bs) + ' → 상대 주포 ' + esc(topP ? topP.pname : '—') + ' 봉쇄 라인 재정비');
+    if (bestRoute) tips.push('다음 맞대결도 ' + esc(wNm) + ' ' + bestRoute.nm + ' 루트(' + f1(bestRoute.p) + '%) 유지 — 상대 대응 시 차선 루트 준비');
+    if (!tips.length) tips.push('뚜렷한 약점 지표 없음 — 현 구성 유지');
+    tips.slice(0, 3).forEach(function (t, i) { h.push(v63DpLine(String(i + 1), t)); });
+    h.push('</div>');
+
+    h.push('</div></div>');
+    return h.join('');
+  } catch (e) { return ''; }
+}
+function wi2(arr) { for (var i = 0; i < arr.length; i++) if (isN(arr[i].score)) return i; return 0; }
+/* placeholder kept for debug export */
+function v2163DeepAiHtml(g, season, data) {
+  try {
+    if (!g) return '';
+    var ph = phaseOf(g);
+    if (ph === 'sched') return v2163PreviewDeepHtml(g, season);
+    if (ph === 'done') return v2163ReviewDeepHtml(g, season);
+    return '';
+  } catch (e) { return ''; }
+}
+
+/* 이벤트 위임 — 프로 전력분석 서브탭/세트 칩 */
+document.addEventListener('click', function (e) {
+  var t = e.target; if (!t || !t.closest) return;
+  var tb = t.closest('[data-v63-pdtab]');
+  if (tb) { V2163.pdTab = tb.getAttribute('data-v63-pdtab'); v2163ProDeepRender(); return; }
+  var st = t.closest('[data-v63-pdset]');
+  if (st) { V2163.pdSet = Number(st.getAttribute('data-v63-pdset')) || 0; v2163ProDeepRender(); return; }
+}, false);
+function v63Leaf(fn) { try { return fn(); } catch (e) { return null; } }
+
 /* 진단용 훅 (자체 점검·검증에서 내부 상태를 읽기 위함, 읽기 전용) */
 window.KOVO_DEBUG = {
   KD: KD, S: S, phaseOf: phaseOf, liveOf: liveOf, gScore: gScore, schedRows: schedRows,
@@ -20193,7 +22513,16 @@ window.KOVO_DEBUG = {
   v2162SegDefs: v2162SegDefs, v2162SegOf: v2162SegOf, v2162AddRowStat: v2162AddRowStat, v2162EmptyStat: v2162EmptyStat,
   v2162SyncLive: v2162SyncLive, v2162PickSeg: v2162PickSeg, v2162SetChipsHtml: v2162SetChipsHtml,
   v2162EvText: v2162EvText, v2162IsKeyEv: v2162IsKeyEv, v2162Save: v2162Save, v2162LoadLocal: v2162LoadLocal,
-  v2162PlayerSetStat: v2162PlayerSetStat, v2162Rows: v2162Rows, v2162SetRowCells: v2162SetRowCells, v2162LiveSetNo: v2162LiveSetNo
+  v2162PlayerSetStat: v2162PlayerSetStat, v2162Rows: v2162Rows, v2162SetRowCells: v2162SetRowCells, v2162LiveSetNo: v2162LiveSetNo,
+  /* v2.16.3 점검용 */
+  V2163: V2163, V63PD: V63PD, v2163LabLineup: v2163LabLineup, v63RunSim: v63RunSim, v63BestSlots: v63BestSlots,
+  v63Model: v63Model, v63SimCore: v63SimCore, v63League: v63League, v63Power: v63Power, v63Rotations: v63Rotations,
+  v63RowCounts: v63RowCounts, v63Rates: v63Rates, v63Squad: v63Squad, v63Candidates: v63Candidates,
+  v63LoadSaved: v63LoadSaved, v63Persist: v63Persist, v63Assign: v63Assign, v63SavedById: v63SavedById,
+  v2163ProDeepHtml: v2163ProDeepHtml, v2163ProDeepRender: v2163ProDeepRender, v63PdData: v63PdData, v63PdRallySeq: v63PdRallySeq,
+  v2163PreviewDeepHtml: v2163PreviewDeepHtml, v2163ReviewDeepHtml: v2163ReviewDeepHtml, v2163DeepAiHtml: v2163DeepAiHtml,
+  v63PdTabSideout: v63PdTabSideout, v63PdTabErr: v63PdTabErr, v63PdTabRoute: v63PdTabRoute, v63PdTabClutch: v63PdTabClutch,
+  v63Leaf: v63Leaf
 };
 
 })();
@@ -20669,6 +22998,331 @@ window.KOVO_DEBUG = {
 .v62-evrow .gd{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .v62-evrow .gd.g1{color:var(--primary-2)}
 .v62-evrow .gd.gm{color:var(--danger-ink)}
+</style>
+<style id="kovo-v2163-lineup-style">
+/* ===== v2.16.3 · 연구실 라인업 빌더 · 저장 · 맞대결 100회 시뮬레이션 ===== */
+.v63-wrap{min-width:0}
+.v63-card{border:1px solid var(--border);border-radius:14px;background:var(--card-bg);padding:12px;margin-bottom:11px;box-shadow:var(--shadow);min-width:0}
+.v63-ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-width:0;flex-wrap:wrap}
+.v63-ch .t{font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;min-width:0}
+.v63-ch .t:before{content:'';width:3px;height:13px;border-radius:2px;background:var(--primary);flex:none}
+.v63-ch .s{font-size:11px;color:var(--muted);white-space:nowrap}
+.v63-b{font-style:normal;font-size:9px;line-height:1.55;border-radius:4px;padding:0 4px;white-space:nowrap;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);display:inline-block;flex:none;vertical-align:middle}
+.v63-b.calc{color:var(--primary-2);background:var(--primary-soft);border-color:var(--primary-line)}
+.v63-b.approx{color:#92400e;background:#fef3c7;border-color:#fde68a}
+.v63-b.raw{color:var(--muted)}
+.v63-b.warn{color:var(--danger-ink);background:var(--danger-soft);border-color:var(--danger-line)}
+.v63-b.ok{color:var(--success-ink);background:var(--success-soft);border-color:var(--success-line)}
+:root[data-theme="dark"] .v63-b.approx{color:#ffd27a;background:#3a2c10;border-color:#6b511a}
+
+/* 컨트롤 줄 */
+.v63-ctlrow{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.v63-seg{display:inline-flex;gap:3px;padding:3px;background:var(--surface-3);border:1px solid var(--border);border-radius:12px;flex:none}
+.v63-seg button{height:32px;padding:0 11px;border-radius:9px;font-size:12px;color:var(--ink-3);white-space:nowrap;border:1px solid transparent}
+.v63-seg button.on{background:var(--primary-soft);border-color:var(--primary-line);color:var(--primary-2)}
+.v63-sel{height:34px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--ink);font-size:12.5px;padding:0 8px;min-width:0;max-width:100%;flex:1 1 150px}
+.v63-btn{height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);font-size:12px;white-space:nowrap;flex:none}
+.v63-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-accent)}
+.v63-btn.sm{height:28px;padding:0 8px;font-size:11px;border-radius:7px}
+.v63-btn.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-2)}
+
+/* 빌더 2열 (패드) */
+.v63-build{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:11px;align-items:stretch}
+@media (min-width:900px){.v63-build{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr)}}
+.v63-bcol{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--border);border-radius:14px;background:var(--card-bg);padding:11px;box-shadow:var(--shadow)}
+
+/* 2D 코트 */
+.v63-court{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:relative;border:1px solid var(--line-3b);border-radius:12px;padding:8px 8px 6px;background:linear-gradient(180deg,var(--surface-3) 0%,var(--surface-2) 52%,var(--surface-2) 100%);min-width:0}
+.v63-court:before{content:'NET';position:absolute;left:50%;top:calc(50% - 1px);transform:translate(-50%,-50%);font-size:8px;letter-spacing:1px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line-3b);border-radius:8px;padding:0 6px;z-index:2}
+.v63-netline{grid-column:1/-1;height:0;border-top:1px dashed var(--line-3b);margin:1px 0}
+.v63-slot{display:flex;flex-direction:column;gap:1px;text-align:left;border:1px solid var(--border);border-radius:9px;background:var(--card-bg);padding:4px 5px 4px;min-width:0;cursor:pointer;position:relative;line-height:1.25}
+.v63-slot.v63-is-empty{border-style:dashed;background:var(--surface-2)}
+.v63-slot.v63-on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--primary-soft)}
+.v63-slot.swapfrom{border-color:#f59e0b;box-shadow:inset 0 0 0 1px #f59e0b}
+.v63-slot .r1{display:flex;align-items:center;gap:3px;min-width:0}
+.v63-slot .rp{font-size:8.8px;color:var(--primary-2);background:var(--primary-soft);border:1px solid var(--primary-line);border-radius:4px;padding:0 3px;line-height:1.45;white-space:nowrap;flex:none}
+.v63-slot .pp{font-size:8.6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.v63-slot .r2{display:flex;align-items:center;gap:4px;min-width:0}
+.v63-slot .v63-ph{width:24px;height:24px;border-radius:50%;object-fit:cover;object-position:top center;background:var(--surface-3);flex:none}
+.v63-slot .ph-i{width:24px;height:24px;border-radius:50%;background:var(--surface-3);display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);flex:none}
+.v63-slot .nm{font-size:10.6px;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all;line-height:1.2;min-width:0}
+.v63-slot .no{font-size:8.8px;color:var(--muted);white-space:nowrap;flex:none}
+.v63-slot .v63-st{font-size:8.8px;color:var(--ink-2);line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.v63-slot .xbtn{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:5px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);font-size:9px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.v63-lib{display:flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:9px;background:var(--card-bg);padding:4px 7px;margin-top:6px;min-width:0;cursor:pointer}
+.v63-lib.v63-on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--primary-soft)}
+.v63-lib.swapfrom{border-color:#f59e0b;box-shadow:inset 0 0 0 1px #f59e0b}
+.v63-lib .rp{font-size:8.8px;color:var(--primary-2);background:var(--primary-soft);border:1px solid var(--primary-line);border-radius:4px;padding:0 3px;white-space:nowrap;flex:none}
+.v63-lib .v63-ph{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:top center;background:var(--surface-3);flex:none}
+.v63-lib .ph-i{width:26px;height:26px;border-radius:50%;background:var(--surface-3);display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);flex:none}
+.v63-lib .mid{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.25}
+.v63-lib .nm{font-size:11px;color:var(--ink);overflow-wrap:anywhere}
+.v63-lib .no{font-size:9px;color:var(--muted)}
+.v63-lib .v63-st{font-size:9px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+@media (max-width:520px){.v63-lib .v63-st{white-space:normal;text-align:right}}
+@media (max-width:520px){.v63-slot .pp{display:none}.v63-slot .nm{font-size:10px}}
+@media (max-width:520px){.v63-court{padding:6px 6px 5px;gap:4px}}
+.v63-cnote{font-size:10px;color:var(--muted);margin-top:6px;line-height:1.45;word-break:keep-all}
+.v63-warnbox{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.v63-w{font-size:10px;line-height:1.45;border-radius:6px;padding:2px 6px;border:1px solid var(--danger-line);background:var(--danger-soft);color:var(--danger-ink)}
+.v63-w.ok{border-color:var(--success-line);background:var(--success-soft);color:var(--success-ink)}
+.v63-w.info{border-color:var(--border);background:var(--surface-2);color:var(--muted)}
+
+/* 포지션 탭 + 후보 */
+.v63-postabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.v63-postabs button{height:30px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--ink-3);font-size:11.5px;white-space:nowrap;min-width:0;padding:0 2px}
+.v63-postabs button.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-2)}
+.v63-postabs button .n{font-size:9.5px;color:var(--muted);margin-left:2px}
+.v63-cands{display:flex;flex-direction:column;gap:4px;min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;max-height:318px;padding-right:1px}
+@media (max-width:899px){.v63-cands{max-height:none;overflow:visible}}
+.v63-cand{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);padding:4px 6px;min-width:0}
+.v63-cand.placed{border-color:var(--primary-line);background:var(--primary-soft)}
+.v63-cand .v63-ph{width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:top center;background:var(--surface-3);flex:none}
+.v63-cand .ph-i{width:32px;height:32px;border-radius:50%;background:var(--surface-3);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);flex:none}
+.v63-cand .mid{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.25}
+.v63-cand .l1{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.v63-cand .nm{font-size:12px;color:var(--ink);cursor:pointer}
+.v63-cand .no{font-size:9.5px;color:var(--muted)}
+.v63-cand .tm{font-size:9px;color:var(--muted);white-space:nowrap}
+.v63-cand .l2{font-size:9.6px;color:var(--ink-2);font-variant-numeric:tabular-nums;line-height:1.4;overflow-wrap:anywhere}
+.v63-cand .l3{font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35;overflow-wrap:anywhere}
+.v63-cand .act{display:flex;flex-direction:column;gap:3px;flex:none}
+.v63-cand .nonerec{font-size:9px;color:var(--muted)}
+
+/* 저장 */
+.v63-saverow{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.v63-inp{height:34px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--ink);font-size:12.5px;padding:0 9px;min-width:0;flex:1 1 150px;max-width:260px}
+.v63-savelist{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+@media (min-width:900px){.v63-savelist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v63-saved{border:1px solid var(--border);border-radius:10px;background:var(--surface-2);padding:7px 8px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.v63-saved.selA{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.v63-saved.selB{border-color:#f59e0b;box-shadow:inset 0 0 0 1px #f59e0b}
+.v63-saved .top{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.v63-saved .em{width:17px;height:17px;object-fit:contain;flex:none}
+.v63-saved .nm{font-size:12.5px;color:var(--ink);overflow-wrap:anywhere}
+.v63-saved .tm{font-size:10px;color:var(--muted);white-space:nowrap}
+.v63-saved .g{font-size:9px;border-radius:4px;padding:0 4px;border:1px solid var(--border);color:var(--ink-2);background:var(--surface);line-height:1.5;white-space:nowrap}
+.v63-saved .pi{margin-left:auto;font-size:11px;color:var(--primary-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.v63-saved .sum{font-size:9.8px;color:var(--ink-2);line-height:1.45;overflow-wrap:anywhere}
+.v63-saved .sum em{font-style:normal;color:var(--muted)}
+.v63-saved .meta{font-size:9px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}
+.v63-saved .acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.v63-empty{font-size:11.5px;color:var(--muted);padding:8px 4px;border:1px dashed var(--border);border-radius:9px;text-align:center;line-height:1.5}
+
+/* 맞대결 컨트롤 */
+.v63-simctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.v63-simctl .vs{font-size:11px;color:var(--muted)}
+.v63-simctl .v63-sel{flex:1 1 130px}
+.v63-simctl .seed{flex:0 1 96px;min-width:82px;max-width:120px}
+.v63-xwarn{margin-top:6px;font-size:10.5px;line-height:1.45;border:1px solid var(--warn-line);background:var(--warn-soft);color:var(--warn-ink);border-radius:8px;padding:5px 8px}
+
+/* 시뮬 결과 */
+.v63-simout{margin-top:9px;min-width:0}
+.v63-verdict{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:9px;min-width:0}
+@media (min-width:700px){.v63-verdict{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.v63-vmain{display:flex;flex-direction:column;gap:5px;min-width:0}
+.v63-vteams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;min-width:0}
+.v63-vteam{display:flex;align-items:center;gap:5px;min-width:0}
+.v63-vteam.b{justify-content:flex-end;text-align:right}
+.v63-vteam .em{width:22px;height:22px;object-fit:contain;flex:none}
+.v63-vteam .tx{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.v63-vteam .nm{font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.v63-vteam .lid{font-size:9.5px;color:var(--muted);overflow-wrap:anywhere}
+.v63-vteam .pc{font-size:19px;color:var(--primary-2);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v63-vteam.b .pc{color:#c2410c}
+:root[data-theme="dark"] .v63-vteam.b .pc{color:#ffb066}
+.v63-vscore{font-size:13px;color:var(--muted);white-space:nowrap}
+.v63-vbar{display:flex;height:10px;border-radius:5px;overflow:hidden;border:1px solid var(--border);background:var(--surface-3)}
+.v63-vbar i{display:block;height:100%}
+.v63-vbar .a{background:linear-gradient(90deg,#60a5fa,#1d4ed8)}
+.v63-vbar .b{background:linear-gradient(90deg,#fb923c,#ea580c)}
+.v63-vmeta{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:10.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.v63-vmeta span{white-space:nowrap}
+.v63-vside{display:flex;flex-direction:column;gap:4px;min-width:0}
+.v63-small{font-size:10px;color:var(--muted);line-height:1.4}
+.v63-kv{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--ink-2);line-height:1.5;border-bottom:1px solid var(--line-2);padding-bottom:1px;min-width:0}
+.v63-kv:last-child{border-bottom:0}
+.v63-kv .k{color:var(--muted);white-space:nowrap}
+.v63-kv .v{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.v63-up{color:var(--primary-2)}
+.v63-dn{color:var(--danger-ink)}
+
+.v63-segtabs{display:flex;gap:4px;margin:9px 0 8px;padding:3px;border:1px solid var(--border);border-radius:11px;background:var(--surface-3)}
+.v63-segtabs button{flex:1 1 0;min-width:0;height:32px;border-radius:8px;border:1px solid transparent;background:transparent;font-size:11.5px;color:var(--ink-3);white-space:nowrap;padding:0 4px;overflow:hidden;text-overflow:ellipsis}
+.v63-segtabs button.on{background:var(--card-bg);border-color:var(--primary-line);color:var(--primary-2)}
+@media (max-width:420px){.v63-segtabs button{font-size:10.6px}}
+
+.v63-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;align-items:stretch}
+@media (min-width:900px){.v63-panel.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v63-box{border:1px solid var(--border);border-radius:11px;background:var(--surface-2);padding:8px;min-width:0;display:flex;flex-direction:column;gap:5px}
+.v63-box.wide{grid-column:1/-1}
+.v63-bh{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex-wrap:wrap}
+.v63-bh .t{font-size:11.5px;color:var(--ink);display:inline-flex;align-items:center;gap:4px;min-width:0}
+.v63-bh .t:before{content:'';width:3px;height:10px;border-radius:2px;background:var(--primary);flex:none}
+.v63-bh .s{font-size:9.5px;color:var(--muted);white-space:nowrap}
+.v63-row{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:10.3px;color:var(--ink-2);line-height:1.5;border-bottom:1px solid var(--line-2);padding-bottom:1px;min-width:0;font-variant-numeric:tabular-nums}
+.v63-row:last-child{border-bottom:0}
+.v63-row .nm{overflow-wrap:anywhere;min-width:0}
+.v63-row .v{white-space:nowrap;flex:none}
+.v63-note{font-size:9.6px;color:var(--muted);line-height:1.45;word-break:keep-all;margin-top:1px}
+
+/* 세트 분포 막대 */
+.v63-dist{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;align-items:end;min-width:0;padding:4px 2px 0}
+.v63-dcol{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.v63-dcol .barwrap{height:46px;display:flex;align-items:flex-end;width:100%;justify-content:center}
+.v63-dcol .bar{width:70%;border-radius:3px 3px 0 0;background:#94a3b8;min-height:2px}
+.v63-dcol.v63-win .bar{background:linear-gradient(180deg,#60a5fa,#1d4ed8)}
+.v63-dcol.v63-lose .bar{background:linear-gradient(180deg,#fb923c,#ea580c)}
+.v63-dcol .n{font-size:10px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.v63-dcol .lb{font-size:9px;color:var(--muted);white-space:nowrap}
+.v63-dcol .p{font-size:8.5px;color:var(--muted);white-space:nowrap}
+
+/* 비교 표 */
+.v63-tbl{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums}
+.v63-tbl th,.v63-tbl td{padding:2px 3px;border-bottom:1px solid var(--line-2);text-align:right;white-space:nowrap;line-height:1.45}
+.v63-tbl th{color:var(--muted);font-size:9.2px;border-bottom:1px solid var(--border)}
+.v63-tbl td.nm,.v63-tbl th.nm{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.v63-tbl tr:last-child td{border-bottom:0}
+.v63-tbl .w{color:var(--primary-2)}
+.v63-tblwrap{overflow-x:auto;min-width:0}
+
+/* 포지션 맞대결 카드 */
+.v63-posgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}
+@media (min-width:900px){.v63-posgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.v63-pcard{border:1px solid var(--border);border-radius:9px;background:var(--card-bg);padding:5px 6px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.v63-pcard .pp{font-size:9.5px;color:var(--primary-2);white-space:nowrap}
+.v63-pcard .side{font-size:9.4px;color:var(--ink-2);line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.v63-pcard .side b{color:var(--ink);font-weight:400}
+.v63-pcard .adv{font-size:9px;color:var(--muted);white-space:nowrap}
+
+/* 로테이션 표 */
+.v63-rot{display:flex;flex-direction:column;gap:2px;min-width:0}
+.v63-rotrow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:5px;align-items:center;font-size:9.6px;line-height:1.45;border:1px solid transparent;border-radius:6px;padding:1px 3px;min-width:0;font-variant-numeric:tabular-nums}
+.v63-rotrow.on{border-color:var(--primary-line);background:var(--primary-soft)}
+.v63-rotrow .r{color:var(--primary-2);white-space:nowrap}
+.v63-rotrow .fr{color:var(--ink-2);overflow-wrap:anywhere;min-width:0}
+.v63-rotrow .vs{color:var(--muted);white-space:nowrap}
+.v63-rotbar{height:5px;border-radius:3px;background:var(--surface-4);overflow:hidden;margin-top:2px}
+.v63-rotbar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#1d4ed8)}
+
+/* 약점·전략·변수·교체 카드 */
+.v63-diag{display:flex;flex-direction:column;gap:4px;border:1px solid var(--border);border-radius:9px;background:var(--card-bg);padding:6px 7px;min-width:0}
+.v63-diag .hd{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.v63-diag .v63-tag{font-size:9px;border-radius:4px;padding:0 4px;line-height:1.5;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.v63-diag .v63-tag.a{color:var(--primary-2);border-color:var(--primary-line);background:var(--primary-soft)}
+.v63-diag .v63-tag.b{color:#c2410c;border-color:#fdba74;background:#fff7ed}
+:root[data-theme="dark"] .v63-diag .v63-tag.b{color:#ffb066;border-color:#7c4517;background:#3a2210}
+.v63-diag .v63-tag.warn{color:var(--danger-ink);border-color:var(--danger-line);background:var(--danger-soft)}
+.v63-diag .v63-tag.ok{color:var(--success-ink);border-color:var(--success-line);background:var(--success-soft)}
+.v63-diag .tx{font-size:10.3px;color:var(--ink-2);line-height:1.5;overflow-wrap:anywhere}
+.v63-diag .tx b{color:var(--ink);font-weight:400}
+.v63-diag .dp{font-size:11.5px;color:var(--primary-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.v63-diag .dp.neg{color:var(--danger-ink)}
+.v63-list{display:flex;flex-direction:column;gap:4px;min-width:0}
+@media (min-width:900px){.v63-list.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v63-bench{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;border:1px solid var(--border);border-radius:9px;background:var(--card-bg);padding:5px 7px;min-width:0}
+.v63-bench .rk{font-size:9px;color:var(--muted);white-space:nowrap}
+.v63-bench .chg{font-size:10.3px;color:var(--ink);overflow-wrap:anywhere;line-height:1.4}
+.v63-bench .why{font-size:9.2px;color:var(--muted);overflow-wrap:anywhere;line-height:1.4;grid-column:1/-1}
+.v63-bench .dp{font-size:12px;color:var(--primary-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* 마이크로 바 */
+.v63-mini{display:flex;align-items:center;gap:5px;min-width:0}
+.v63-mini .lb{font-size:9.6px;color:var(--ink-2);white-space:nowrap;flex:none}
+.v63-mini .track{flex:1 1 auto;height:6px;border-radius:3px;background:var(--surface-4);overflow:hidden;min-width:20px}
+.v63-mini .track i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#1d4ed8)}
+.v63-mini .vv{font-size:9.6px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none;min-width:44px;text-align:right}
+.v63-savehint{font-size:10px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.v63-ph{display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);background:var(--surface-3);border-radius:50%;flex:none;overflow:hidden}
+
+/* 시뮬 결과 좌우 컬럼 높이 균형 */
+.v63-ovcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.v63-ovcol>.v63-box{flex:1 1 auto}
+@media (min-width:900px){.v63-panel.two.v63-ov{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:stretch}}
+</style>
+<style id="kovo-v2163-prodeep-style">
+/* ===== v2.16.3 · 프로 전력분석 종합 패널(#wb-pro-deep) + AI 심층 프리뷰/리뷰 ===== */
+.v63-pd{min-width:0}
+.v63-pdbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;min-width:0}
+.v63-pdtabs{flex:1 1 260px;margin:0;min-width:0}
+.v63-pdtabs button{font-size:10.4px;height:28px}
+.v63-pdchips{display:flex;gap:3px;flex-wrap:wrap;min-width:0}
+.v63-pdset{height:26px;padding:0 7px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-3);font-size:9.6px;white-space:nowrap}
+.v63-pdset.on{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-2)}
+.v63-pdset.cur{border-color:var(--danger-line);color:var(--danger-ink)}
+.v63-pdset.cur.on{background:var(--danger-soft)}
+.v63-pdbody{min-width:0}
+.v63-pdgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:stretch;min-width:0}
+@media (min-width:900px){.v63-pdgrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v63-pdbox{border:1px solid var(--border);border-radius:10px;background:var(--surface-2);padding:7px 8px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.v63-pdbox.wide{grid-column:1/-1}
+.v63-pdh{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex-wrap:wrap;margin-bottom:2px}
+.v63-pdh .t{font-size:10.8px;color:var(--ink);display:inline-flex;align-items:center;gap:4px;min-width:0}
+.v63-pdh .t:before{content:'';width:3px;height:10px;border-radius:2px;background:var(--primary);flex:none}
+.v63-pdh .s{font-size:9.2px;color:var(--muted);white-space:nowrap}
+.v63-pd-hint{font-size:9.1px;color:var(--muted);line-height:1.45;word-break:keep-all;margin-top:2px}
+.v63-pd-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}
+.v63-pdkpi{border:1px solid var(--border);border-radius:8px;background:var(--card-bg);padding:4px 6px;min-width:0;display:flex;flex-direction:column;gap:1px}
+.v63-pdk-h{display:flex;align-items:center;gap:4px;font-size:9.8px;color:var(--ink);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v63-pdk-h .em{width:14px;height:14px;object-fit:contain;flex:none}
+.v63-pdk-v{font-size:15px;color:var(--primary-2);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v63-pdk-v small{font-size:8.6px;color:var(--muted);vertical-align:middle}
+.v63-pdk-n{font-size:8.8px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.v63-pd-bars{display:flex;flex-direction:column;gap:2px;margin-top:2px;min-width:0}
+.v63-pdfold{border:1px solid var(--border);border-radius:8px;background:var(--card-bg);margin-top:2px;min-width:0}
+.v63-pdfold>summary{cursor:pointer;list-style:none;font-size:9.6px;color:var(--ink-2);padding:4px 6px;display:flex;align-items:center;gap:4px;line-height:1.4}
+.v63-pdfold>summary::-webkit-details-marker{display:none}
+.v63-pdfold>summary:before{content:'▸';color:var(--muted);font-size:9px}
+.v63-pdfold[open]>summary:before{content:'▾'}
+.v63-pdfold>summary .cs{margin-left:auto;color:var(--muted);font-size:8.8px;white-space:nowrap}
+.v63-pdfold>.v63-tblwrap{padding:0 6px 5px}
+.v63-pd-err td,.v63-pd-err th{font-size:9.4px}
+.v63-pd-teamrow{display:flex;align-items:center;gap:4px;font-size:9.8px;color:var(--ink);margin-top:3px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v63-pd-teamrow .em{width:14px;height:14px;object-fit:contain;flex:none}
+.v63-pd-prow{display:grid;grid-template-columns:18px auto auto minmax(0,1fr) auto;align-items:center;gap:4px;font-size:9.6px;color:var(--ink-2);line-height:1.45;padding:1px 2px;border-bottom:1px solid var(--line-2);min-width:0;font-variant-numeric:tabular-nums}
+.v63-pd-prow:last-of-type{border-bottom:0}
+.v63-pd-prow .nm{color:var(--ink);white-space:nowrap;cursor:pointer}
+.v63-pd-prow .pos{font-size:8.4px;color:var(--muted);border:1px solid var(--border);border-radius:3px;padding:0 2px;white-space:nowrap}
+.v63-pd-prow .sh{min-width:0;overflow-wrap:anywhere;font-size:9px;color:var(--ink-2)}
+.v63-pd-ph{width:18px;height:18px;border-radius:50%;object-fit:cover;object-position:top center;background:var(--surface-3);display:inline-flex;align-items:center;justify-content:center;font-size:8px;color:var(--muted);overflow:hidden;vertical-align:middle;flex:none}
+.v63-pd-cl .v63-pd-ph{width:18px;height:18px}
+.v63-pd-cl .plink{cursor:pointer;color:var(--ink)}
+.v63-chain{border:1px solid var(--border);border-radius:8px;background:var(--card-bg);padding:5px 7px;margin-bottom:4px;min-width:0}
+.v63-chain-h{font-size:9.8px;color:var(--ink);margin-bottom:2px;overflow-wrap:anywhere;line-height:1.4}
+.v63-chain-row{display:flex;gap:6px;font-size:9.4px;line-height:1.5;min-width:0}
+.v63-chain-row .stp{flex:none;color:var(--primary-2);min-width:38px}
+.v63-chain-row .d{color:var(--ink-2);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.v63-pd .v63-tbl td,.v63-pd .v63-tbl th{font-size:9.4px}
+.v63-pd .v63-b{font-size:8px}
+
+/* AI 심층 프리뷰/리뷰 (게임 모달 · 워크벤치 지표 탭) */
+.v63-dp{margin:7px 0 2px;border:1px solid var(--border);border-radius:12px;background:var(--card-bg);padding:7px 8px;min-width:0}
+.v63-dp-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;flex-wrap:wrap;min-width:0}
+.v63-dp-h .t{font-size:11.4px;color:var(--ink);display:inline-flex;align-items:center;gap:5px}
+.v63-dp-h .t:before{content:'';width:3px;height:11px;border-radius:2px;background:var(--primary);flex:none}
+.v63-dp-h .s{font-size:9.2px;color:var(--muted);white-space:nowrap}
+.v63-dp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch;min-width:0}
+@media (min-width:760px){.v63-dp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v63-dp-card{border:1px solid var(--border);border-radius:9px;background:var(--surface-2);padding:5px 7px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.v63-dp-ct{display:flex;align-items:center;gap:4px;font-size:10.2px;color:var(--ink);min-width:0}
+.v63-dp-ct .n{width:14px;height:14px;border-radius:4px;background:var(--primary-soft);color:var(--primary-2);font-size:8.6px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.v63-dp-line{display:flex;gap:5px;font-size:9.6px;line-height:1.5;color:var(--ink-2);min-width:0}
+.v63-dp-lb{flex:none;font-size:8.4px;line-height:1.55;border:1px solid var(--border);border-radius:4px;padding:0 4px;color:var(--ink-2);background:var(--card-bg);white-space:nowrap;height:fit-content}
+.v63-dp-tx{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+.v63-dp-tx b{color:var(--ink);font-weight:400}
+.v63-dp-hint{font-size:9px;color:var(--muted);line-height:1.45;margin-top:1px;word-break:keep-all}
+.v63-dp .v63-b{font-size:7.8px}
+
+/* 패드에서 빈 공간 없이 박스 높이 균형 */
+@media (min-width:900px){
+  .v63-pdgrid.two>.v63-pdbox{height:100%}
+  .v63-dp-grid>.v63-dp-card{height:100%}
+}
+@media (max-width:899px){
+  .v63-pd-chips{overflow-x:auto}
+  .v63-pd-prow{grid-template-columns:18px auto auto minmax(0,1fr);}
+  .v63-pd-prow .v63-b{grid-column:2/-1}
+}
 </style>
 <script id="kovo-v2141-ai-js">
 (function(){
