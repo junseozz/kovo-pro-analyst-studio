@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- KOVO PRO ANALYST STUDIO v2.16.5 · 패드(768px 이상) 그래프 크기 균형 패치 — @media (min-width:768px) CSS 블록(<style id="kovo-v2165-pad-charts">) 하나만 추가: SVG 차트(.chart · 레이더 · 도넛 · 점도표 · 산점도 · 용어 도해)와 베스트 라인업 필드(.best-field)에 max-width 상한 — JS·데이터·로직·모바일(768px 미만) 무변경, v2.16.4 위에 최소 diff -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.4 · 깜빡임·렉 제거(기능·데이터 동일) — ① 렌더 결과 HTML 해시 비교로 동일 내용 DOM 재기록 스킵 (render · wbSet · 레거시 섹션 9종 · #wb-pro-deep · #wb-setseg · 푸터) ② LIVE 폴링에서 경기 구조 서명 불변이면 전체 재렌더 대신 점수 DOM만 패치(syncScoreDom) ③ 로고 캔버스 변환 MutationObserver를 추가 노드 스코프+rAF로 축소 ④ AI 탭 옵저버 rAF 디바운스+활성 탭 가드 — v2.16.3 위에 최소 diff -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.3 · 연구실 라인업 연습 전면 개편(팀별·포지션별 빌더 · 2D 코트 P1~P6+L · '라인업 N' localStorage 실제 저장 · 저장 라인업 맞대결 100회 시뮬레이션 · 종합·분포 / 약점·공략 / 변수·교체 3탭 심층 분석) + 프로 전력분석 종합 패널 #wb-pro-deep(LIVE·종료 후 7항목 · 4 서브탭 · 세트별 전환) + AI 심층 프리뷰/리뷰 4축 블록 — v2.16.2 위에 최소 diff로 추가(기존 기능 전부 유지) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.2 · 선수 개인별 세트별 · 득점 구간별 상세(KOVO 문자중계 rset 세트별 조회 집계 = 공식 경기기록 동일 필드 · 랠리 rgrade 누적으로 세트 스코어 재구성 → 초반/중반/승부처/듀스 구간 · 선택 선수 세트별 표 + 구간 카드 + 주요 랠리 장면 · 피드 없으면 스냅샷 Δ 실측 폴백 · LIVE 실시간 갱신 · 상단 세트 선택 칩 통합 · 빈 카드/잘림/중복 정리) — v2.16.1 위에 최소 diff로 추가(기존 기능 전부 유지) -->
@@ -23447,6 +23448,21 @@ window.KOVO_DEBUG = {
   .v63-pd-chips{overflow-x:auto}
   .v63-pd-prow{grid-template-columns:18px auto auto minmax(0,1fr);}
   .v63-pd-prow .v63-b{grid-column:2/-1}
+}
+</style>
+<style id="kovo-v2165-pad-charts">
+/* v2.16.5 · 패드(768px 이상) 그래프 크기 균형 패치
+   SVG 차트(.chart)는 viewBox 비율 그대로 가로 폭을 따라 늘어나므로 패드(1024×768)처럼
+   넓은 화면에서는 모바일(390) 대비 1.4~2.9배로 확대돼 글자·도형이 과하게 커졌다.
+   상한(max-width)만 건다 — JS·데이터·레이아웃·모바일(<768px)은 건드리지 않는다. */
+@media (min-width:768px){
+  .chart{max-width:440px}
+  .chart.radar{max-width:400px}
+  .radar-cell .chart{max-width:320px}
+  .chart.donut{max-width:330px}
+  .chart.dotplot{max-width:380px}
+  .trend-cell .chart{max-width:420px}
+  .best-field{max-width:460px;margin-left:auto;margin-right:auto}
 }
 </style>
 <script id="kovo-v2141-ai-js">
