@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- KOVO PRO ANALYST STUDIO v2.16.4 · 깜빡임·렉 제거(기능·데이터 동일) — ① 렌더 결과 HTML 해시 비교로 동일 내용 DOM 재기록 스킵 (render · wbSet · 레거시 섹션 9종 · #wb-pro-deep · #wb-setseg · 푸터) ② LIVE 폴링에서 경기 구조 서명 불변이면 전체 재렌더 대신 점수 DOM만 패치(syncScoreDom) ③ 로고 캔버스 변환 MutationObserver를 추가 노드 스코프+rAF로 축소 ④ AI 탭 옵저버 rAF 디바운스+활성 탭 가드 — v2.16.3 위에 최소 diff -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.3 · 연구실 라인업 연습 전면 개편(팀별·포지션별 빌더 · 2D 코트 P1~P6+L · '라인업 N' localStorage 실제 저장 · 저장 라인업 맞대결 100회 시뮬레이션 · 종합·분포 / 약점·공략 / 변수·교체 3탭 심층 분석) + 프로 전력분석 종합 패널 #wb-pro-deep(LIVE·종료 후 7항목 · 4 서브탭 · 세트별 전환) + AI 심층 프리뷰/리뷰 4축 블록 — v2.16.2 위에 최소 diff로 추가(기존 기능 전부 유지) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.2 · 선수 개인별 세트별 · 득점 구간별 상세(KOVO 문자중계 rset 세트별 조회 집계 = 공식 경기기록 동일 필드 · 랠리 rgrade 누적으로 세트 스코어 재구성 → 초반/중반/승부처/듀스 구간 · 선택 선수 세트별 표 + 구간 카드 + 주요 랠리 장면 · 피드 없으면 스냅샷 Δ 실측 폴백 · LIVE 실시간 갱신 · 상단 세트 선택 칩 통합 · 빈 카드/잘림/중복 정리) — v2.16.1 위에 최소 diff로 추가(기존 기능 전부 유지) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.1 · 세트별 실측 스냅샷(Δ) 세이버 저장·전환(전체·1~5세트 버튼 · 앱 2.5초 실시간 폴링이 세트 전환/종료를 감지해 KOVO 공식 24명 누적 원시 기록을 localStorage 저장 · live_patch.json set_snaps[시즌|리그|경기번호][세트] 서버 자동 동기화 저장분 자동 병합 · Δ = snap[N]−snap[N−1], 음수 보정 없이 정합성 경고 · 스냅샷 없는 세트는 'N세트 스탯 미공시 · 누적 기준' 배지 + ynS 세트 공식 라인업 전환 · 2D 코트 배지·선수 상세·엔트리 세이버 줄·다음 공격 예상 확률 동시 전환) — v2.16.0 위에 최소 diff로 추가(기존 기능 전부 유지) -->
@@ -2285,6 +2286,40 @@ KD.LIVE = KD.LIVE || {};          /* 경기번호 → /stat/real-time 실시간 
 
 /* ---------- 유틸 ---------- */
 function $(id) { return document.getElementById(id); }
+/* ===== v2.16.4 · 깜빡임·렉 제거 헬퍼 =====
+   같은 HTML 이면 DOM 을 다시 쓰지 않는다. 전체 innerHTML 교체로 인한 이미지 재로드·레이아웃 점프·재합성을 막는다. */
+var V164 = { structSig: '' };
+function v164SetHtml(el, html) {
+  if (!el) return false;
+  if (el.__v164h === html) return false;
+  el.__v164h = html;
+  el.innerHTML = html;
+  return true;
+}
+/* LIVE 갱신 때 '점수 말고 구조가 바뀌었나'를 싸게 판정하는 서명 — 바뀐 경우에만 화면 전체를 다시 그린다 */
+function v164StructSig() {
+  var out = [S.tab, S.gender, S.season, S.gLeague, KD.gen || ''];
+  try {
+    var sc = (KD.seasons[0] || {}).c || '';
+    var t = today();
+    ['M', 'W'].forEach(function (k) {
+      var sr = schedRows(sc, k) || [];
+      for (var i = 0; i < sr.length; i++) {
+        var g = sr[i];
+        if (g.d === t || phaseOf(g) === 'live') out.push(g.n + ':' + phaseOf(g) + ':' + (g.et || ''));
+      }
+      var st = stdRows(sc, k) || [];
+      for (var j = 0; j < st.length; j++) out.push(st[j].join(','));
+    });
+    out.push((KD.players || []).length);
+  } catch (e) { }
+  return out.join('|');
+}
+function v164LiveRender() {
+  var sg = v164StructSig();
+  if (sg !== V164.structSig) { V164.structSig = sg; softRender(); }
+  else syncScoreDom();
+}
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -4062,35 +4097,66 @@ function probBothHtml(g, prob, cls) {
       img.parentNode.insertBefore(cv, img.nextSibling);
     }
   }
-  function scanLogos() {
-    var imgs = document.querySelectorAll(SEL);
-    for (var i = 0; i < imgs.length; i++) {
-      var im = imgs[i];
-      if (im.dataset.cvDone) continue;
-      if (!im.complete || !im.naturalWidth) {
-        if (!im.dataset.cvBind) {
-          im.dataset.cvBind = '1';
-          im.addEventListener('load', (function (x) { return function () { toCanvas(x); }; })(im));
-        }
-        continue;
+  function scanOne(im) {
+    if (im.dataset.cvDone) return;
+    if (!im.complete || !im.naturalWidth) {
+      if (!im.dataset.cvBind) {
+        im.dataset.cvBind = '1';
+        im.addEventListener('load', (function (x) { return function () { toCanvas(x); }; })(im));
       }
-      toCanvas(im);
+      return;
     }
+    toCanvas(im);
+  }
+  function scanLogos(roots) {
+    /* v2.16.4: 노드가 추가된 곳(roots)만 본다 — 전체 문서 querySelectorAll 매 뮤테이션 제거 */
+    if (roots && roots.length) {
+      for (var r = 0; r < roots.length; r++) {
+        var rt = roots[r];
+        if (!rt || !rt.isConnected) continue;
+        if (rt.nodeType === 1) {
+          if (rt.tagName === 'IMG' && rt.matches && rt.matches(SEL)) scanOne(rt);
+          var inr = rt.querySelectorAll ? rt.querySelectorAll(SEL) : [];
+          for (var q = 0; q < inr.length; q++) scanOne(inr[q]);
+        }
+      }
+      return;
+    }
+    var imgs = document.querySelectorAll(SEL);
+    for (var i = 0; i < imgs.length; i++) scanOne(imgs[i]);
   }
   if (typeof MutationObserver !== 'undefined') {
-    var timer = 0;
-    var mo = new MutationObserver(function () {
+    var timer = 0, pend = null;
+    var mo = new MutationObserver(function (recs) {
+      var added = null, needFull = false;
+      for (var r = 0; r < recs.length; r++) {
+        var an = recs[r].addedNodes;
+        if (!an || !an.length) continue;
+        for (var q = 0; q < an.length; q++) {
+          var n = an[q];
+          if (n.nodeType !== 1) continue;
+          if (!added) added = [];
+          added.push(n);
+        }
+      }
+      if (!added) return;
+      if (!pend) pend = [];
+      for (var a = 0; a < added.length; a++) pend.push(added[a]);
       if (timer) return;
-      timer = requestAnimationFrame(function () { timer = 0; scanLogos(); });
+      timer = requestAnimationFrame(function () {
+        timer = 0;
+        var roots = pend; pend = null;
+        scanLogos(roots);
+      });
     });
     document.addEventListener('DOMContentLoaded', function () {
       scanLogos();
       mo.observe(document.body, { childList: true, subtree: true });
       /* 숨김 상태였다가 보이게 되는 경우(탭 전환·모달·회전)를 따라잡는다 */
-      window.addEventListener('resize', function () { setTimeout(scanLogos, 60); });
-      window.addEventListener('orientationchange', function () { setTimeout(scanLogos, 200); });
-      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(scanLogos, 60); });
-      [300, 1200, 2600].forEach(function (ms) { setTimeout(scanLogos, ms); });
+      window.addEventListener('resize', function () { setTimeout(function () { scanLogos(); }, 60); });
+      window.addEventListener('orientationchange', function () { setTimeout(function () { scanLogos(); }, 200); });
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(function () { scanLogos(); }, 60); });
+      [300, 1200, 2600].forEach(function (ms) { setTimeout(function () { scanLogos(); }, ms); });
     });
   }
 })();
@@ -7796,15 +7862,15 @@ function renderGameModalSections() {
   var data = gameTeamsData(season, g);
   if (GM.wb) { wbRenderSections(g, season, data); return; }
   var core = $('gm-core');
-  if (core) { core.innerHTML = gmCoreHtml(); decorateReports(core); }
-  var court = $('gm-court'); if (court) court.innerHTML = gmCourtHtml(data, g);
-  var lext = $('gm-live-ext'); if (lext) lext.innerHTML = gmLiveExtHtml(data, g, season);
-  var entry = $('gm-entry'); if (entry) entry.innerHTML = gmEntryHtml(data, g);
-  var kpi = $('gm-kpi'); if (kpi) kpi.innerHTML = gmKpiHtml(data, g, season);
-  var flow = $('gm-flow'); if (flow) flow.innerHTML = (phaseOf(g) === 'done' ? gmMomentumRecapHtml(g, season) : '') + gmFlowHtml(g, season);
-  var tm = $('gm-team'); if (tm) tm.innerHTML = gmTeamHtml(data, g);
-  var pls = $('gm-players'); if (pls) pls.innerHTML = gmPlayersHtml(data, g);
-  var inf = $('gm-info'); if (inf) inf.innerHTML = gmInfoHtml(g);
+  if (core && v164SetHtml(core, gmCoreHtml())) decorateReports(core);
+  var court = $('gm-court'); if (court) v164SetHtml(court, gmCourtHtml(data, g));
+  var lext = $('gm-live-ext'); if (lext) v164SetHtml(lext, gmLiveExtHtml(data, g, season));
+  var entry = $('gm-entry'); if (entry) v164SetHtml(entry, gmEntryHtml(data, g));
+  var kpi = $('gm-kpi'); if (kpi) v164SetHtml(kpi, gmKpiHtml(data, g, season));
+  var flow = $('gm-flow'); if (flow) v164SetHtml(flow, (phaseOf(g) === 'done' ? gmMomentumRecapHtml(g, season) : '') + gmFlowHtml(g, season));
+  var tm = $('gm-team'); if (tm) v164SetHtml(tm, gmTeamHtml(data, g));
+  var pls = $('gm-players'); if (pls) v164SetHtml(pls, gmPlayersHtml(data, g));
+  var inf = $('gm-info'); if (inf) v164SetHtml(inf, gmInfoHtml(g));
   GM.sig = (gameLive(g) || {}).sig || GM.sig || '';
 }
 
@@ -13782,22 +13848,34 @@ function reportToText(h) {
 function render() {
   var el = $('screen-' + S.tab);
   if (!el) return;
+  var html = null, renderErr = null;
+  try {
+    if (S.tab === 'home') html = renderHome();
+    else if (S.tab === 'players') html = renderPlayers();
+    else if (S.tab === 'games') html = renderGames();
+    else if (S.tab === 'teams') html = renderTeams();
+    else if (S.tab === 'lab') html = renderLab();
+    else if (S.tab === 'fut') html = renderFut();
+    else if (S.tab === 'news') html = renderNews();
+    else if (S.tab === 'ai') html = renderAI();
+  } catch (e) {
+    renderErr = '<div class="card"><div class="empty">화면을 그리는 중 오류가 발생했습니다: ' + esc(e.message) + '</div></div>';
+    if (window.console) console.error(e);
+  }
+  /* v2.16.4: 내용이 같으면 DOM 을 다시 만들지 않는다(깜빡임·렉·이미지 재로드 없음) */
+  if (!renderErr && html != null && html === el.__v164h) {
+    S.scrollAnchor = '';
+    if (SCROLL_TOP_ONCE) { SCROLL_TOP_ONCE = false; el.style.minHeight = ''; window.scrollTo(0, 0); }
+    SKIP_SCROLL_RESTORE = false;
+    renderFooter();
+    V164.structSig = v164StructSig();
+    return;
+  }
   var sy = currentScroll();
   var anchor = (sy > 0 && !SCROLL_TOP_ONCE) ? grabAnchor(el) : null;
   var oldH = el.offsetHeight;
-  try {
-    if (S.tab === 'home') el.innerHTML = renderHome();
-    else if (S.tab === 'players') el.innerHTML = renderPlayers();
-    else if (S.tab === 'games') el.innerHTML = renderGames();
-    else if (S.tab === 'teams') el.innerHTML = renderTeams();
-    else if (S.tab === 'lab') el.innerHTML = renderLab();
-    else if (S.tab === 'fut') el.innerHTML = renderFut();
-    else if (S.tab === 'news') el.innerHTML = renderNews();
-    else if (S.tab === 'ai') el.innerHTML = renderAI();
-  } catch (e) {
-    el.innerHTML = '<div class="card"><div class="empty">화면을 그리는 중 오류가 발생했습니다: ' + esc(e.message) + '</div></div>';
-    if (window.console) console.error(e);
-  }
+  if (renderErr) { el.__v164h = ''; el.innerHTML = renderErr; }
+  else if (html != null) { el.__v164h = html; el.innerHTML = html; }
   decorateReports(el);
   renderFooter();
   var jumpTo = S.scrollAnchor || '';
@@ -13832,14 +13910,15 @@ function render() {
     el.style.minHeight = '';
   }
   SKIP_SCROLL_RESTORE = false;
+  V164.structSig = v164StructSig();
 }
 function renderFooter() {
   var f = $('app-footer');
   if (!f) return;
   f.className = 'footer-note';
-  f.innerHTML = '데이터: KOVO 공식 API(실측) · ' + (KD.meta || {}).season_count + '개 시즌 · ' + (KD.meta || {}).player_count + '명 선수 · 박스스코어 ' + (KD.meta || {}).box_count + '경기 · 생성 ' + esc((KD.gen || '').replace('T', ' ').slice(0, 16)) +
+  v164SetHtml(f, '데이터: KOVO 공식 API(실측) · ' + (KD.meta || {}).season_count + '개 시즌 · ' + (KD.meta || {}).player_count + '명 선수 · 박스스코어 ' + (KD.meta || {}).box_count + '경기 · 생성 ' + esc((KD.gen || '').replace('T', ' ').slice(0, 16)) +
     '<br>공식 기록·실시간 값만 표시 · 기대승률은 계산 모델.' +
-    '<br><span style="color:var(--faint)">자동 갱신: 실시간 ' + (TICK_LIVE / 1000) + '초 · 일정·뉴스 ' + (TICK_MAIN / 1000) + '초 · 최근 실시간 ' + esc(S.lastLive || '확인 전') + ' · 최근 동기화 ' + esc(S.lastCheck || '확인 전') + '</span>';
+    '<br><span style="color:var(--faint)">자동 갱신: 실시간 ' + (TICK_LIVE / 1000) + '초 · 일정·뉴스 ' + (TICK_MAIN / 1000) + '초 · 최근 실시간 ' + esc(S.lastLive || '확인 전') + ' · 최근 동기화 ' + esc(S.lastCheck || '확인 전') + '</span>');
 }
 
 /* ---------- 모달 ---------- */
@@ -14723,7 +14802,7 @@ function syncFrom(manual, sha) {
             try { applyLivePatches(); tagGames(); buildBoxKeyIndex(); } catch (e) { }
             markSynced(stamp);
             setStatus('동기화 ' + stamp + ' · ' + g.src.id);
-            try { softRender(); } catch (e) { }
+            try { v164LiveRender(); } catch (e) { }
           }
         }, function () { /* 이 청크는 다음 점검에서 다시 */ });
       });
@@ -14849,7 +14928,8 @@ function refreshLive() {
         rg[k] = rg[k].sort(function (x, y) { return (y.d || '').localeCompare(x.d || ''); }).slice(0, 10);
       });
       KD.live = { snapshot_at: new Date().toISOString(), today: tg, upcoming: up, recent: rg, latest_season: sc };
-      softRender();
+      v164LiveRender();   /* v2.16.4: 구조(위상·순위·진행 경기)가 바뀐 경우에만 전체 재렌더 */
+
     }
     setStatus('실시간 ' + nowHMS());
     LIVE_BUSY = false;
@@ -14915,7 +14995,7 @@ function pollLiveDetails() {
         if (sig && sig !== GM.sig) { GM.sig = sig; renderGameModalSections(); }
         syncScoreDom();
       } else if (changed) {
-        softRender();
+        v164LiveRender();   /* v2.16.4: 구조 불변이면 전체 재렌더 대신 점수 DOM만 패치 */
       } else {
         syncScoreDom();
       }
@@ -17884,6 +17964,8 @@ function wbApplyTabs() {
 }
 function wbSet(id, html) {
   var el = $(id); if (!el) return;
+  if (el.__v164h === html) return;   /* v2.16.4: 같은 내용이면 다시 쓰지 않는다 */
+  el.__v164h = html;
   var sc = el.scrollTop || 0;
   var inner = el.querySelector ? el.querySelector('.wb-escroll') : null;
   var sc2 = inner ? inner.scrollTop : 0;
@@ -17968,6 +18050,29 @@ function wbShellHtml(g, season) {
     '</section>' +
   '</div>';
 }
+/* v2.16.4: 레거시 상세(접힌 details)는 펼쳐져 있을 때만 렌더 — 숨겨진 큰 블록을 매 폴링마다 다시 만들지 않는다 */
+function wbLegacyFill(g, season, data, ph) {
+  var d1 = $('wb-legacy'), d2 = $('wb-legacy-recap');
+  if (d2 && d2.open) {
+    var rl = $('gm-recap-legacy');
+    if (rl) v164SetHtml(rl, (ph === 'done') ? (gmRecapHtml(g, season) + postMatchHtml(g, season)) : '');
+  }
+  if (d1 && d1.open) {
+    var c = $('gm-court'); if (c) v164SetHtml(c, gmCourtHtml(data, g));
+    var lext = $('gm-live-ext'); if (lext) v164SetHtml(lext, gmLiveExtHtml(data, g, season));
+    var kpi = $('gm-kpi'); if (kpi) v164SetHtml(kpi, gmKpiHtml(data, g, season));
+    var flow = $('gm-flow'); if (flow) v164SetHtml(flow, (ph === 'done' ? gmMomentumRecapHtml(g, season) : '') + gmFlowHtml(g, season));
+    var entry = $('gm-entry'); if (entry) v164SetHtml(entry, gmEntryHtml(data, g));
+    var tm = $('gm-team'); if (tm) v164SetHtml(tm, gmTeamHtml(data, g));
+    var pls = $('gm-players'); if (pls) v164SetHtml(pls, gmPlayersHtml(data, g));
+    var inf = $('gm-info'); if (inf) v164SetHtml(inf, gmInfoHtml(g));
+  }
+}
+document.addEventListener('toggle', function (e) {
+  var t = e.target;
+  if (!t || (t.id !== 'wb-legacy' && t.id !== 'wb-legacy-recap') || !t.open) return;
+  if (GM.open && GM.g && GM.wb) { try { wbLegacyFill(GM.g, GM.season, wbDataOf(GM.g, GM.season), phaseOf(GM.g)); } catch (eL) { } }
+}, true);
 function wbRenderSections(g, season, data) {
   v215Reset(g, season);
   if ((V2161.setSel || 0) !== (V215.setSel || 0)) V2161.setSel = V215.setSel || 0;
@@ -17982,16 +18087,8 @@ function wbRenderSections(g, season, data) {
   wbSet('wb-player', wbPlayerHtml(g, season, data));
   wbSet('wb-entry', wbEntryHtml(g, season, data));
   wbSet('wb-metrics', wbMetricsHtml(g, season, data));
-  var rl = $('gm-recap-legacy');
-  if (rl) rl.innerHTML = (ph === 'done') ? (gmRecapHtml(g, season) + postMatchHtml(g, season)) : '';
-  var c = $('gm-court'); if (c) c.innerHTML = gmCourtHtml(data, g);
-  var lext = $('gm-live-ext'); if (lext) lext.innerHTML = gmLiveExtHtml(data, g, season);
-  var kpi = $('gm-kpi'); if (kpi) kpi.innerHTML = gmKpiHtml(data, g, season);
-  var flow = $('gm-flow'); if (flow) flow.innerHTML = (ph === 'done' ? gmMomentumRecapHtml(g, season) : '') + gmFlowHtml(g, season);
-  var entry = $('gm-entry'); if (entry) entry.innerHTML = gmEntryHtml(data, g);
-  var tm = $('gm-team'); if (tm) tm.innerHTML = gmTeamHtml(data, g);
-  var pls = $('gm-players'); if (pls) pls.innerHTML = gmPlayersHtml(data, g);
-  var inf = $('gm-info'); if (inf) inf.innerHTML = gmInfoHtml(g);
+  /* v2.16.4: 접힌 레거시 details는 펼쳤을 때만 채운다(숨은 250KB·이미지 60장 재생성 제거) */
+  wbLegacyFill(g, season, data, ph);
   try { v2162Ensure(g, season); v2162Render(); } catch (e62) { }
   GM.sig = (gameLive(g) || {}).sig || GM.sig || '';
   wbApplyTabs();
@@ -20087,7 +20184,7 @@ function v2162Render() {
     if (!GM.open || !GM.g || !GM.wb) return;
     var el = document.getElementById('wb-setseg');
     if (!el) return;
-    el.innerHTML = v2162BlockHtml(GM.g, GM.season);
+    if (!v164SetHtml(el, v2162BlockHtml(GM.g, GM.season))) return;
     var ev = el.querySelector('.v62-ev');
     if (ev && !ev.__v62) { ev.__v62 = 1; ev.addEventListener('toggle', function () { V2162.evOpen = !!ev.open; }); }
   } catch (e) { }
@@ -21802,12 +21899,12 @@ function v2163ProDeepRender() {
   try {
     if (!GM.open || !GM.g || !GM.wb) return;
     var el = document.getElementById('wb-pro-deep');
-    if (el) el.innerHTML = v63PdInner(GM.g, GM.season, wbDataOf(GM.g, GM.season));
+    if (el) v164SetHtml(el, v63PdInner(GM.g, GM.season, wbDataOf(GM.g, GM.season)));
     /* 문자중계 피드가 늦게 도착하면 AI 리뷰 블록의 승부처·루트 판정도 실측으로 갱신 */
     var revs = document.querySelectorAll('.v63-dp[data-v63-dp="review"]');
     if (revs.length) {
       var rhtml = v2163ReviewDeepHtml(GM.g, GM.season);
-      if (rhtml) for (var i = 0; i < revs.length; i++) revs[i].outerHTML = rhtml;
+      if (rhtml) for (var i = 0; i < revs.length; i++) { if (revs[i].outerHTML !== rhtml) revs[i].outerHTML = rhtml; }
     }
   } catch (e) { }
 }
@@ -23370,25 +23467,29 @@ window.KOVO_DEBUG = {
   function syncKovoAI() {
     if (syncing) return;
     var scr = document.getElementById('screen-ai');
-    if (!scr) return;
+    if (!scr || !scr.classList.contains('active')) return;
     var h = [...scr.querySelectorAll('div,h2,h3')].find(function(el){ return el.children.length === 0 && (el.textContent||'').trim() === '배구 AI 비서'; });
     if (!h || !h.parentElement) return;
     syncing = true;
     try {
       var wrap = buildWrap();
-      if (wrap.parentElement !== h.parentElement.parentElement || h.parentElement.nextElementSibling !== wrap) {
-        h.parentElement.insertAdjacentElement('afterend', wrap);
-      }
+      if (wrap.parentElement === h.parentElement.parentElement && h.parentElement.nextElementSibling === wrap) return;
+      h.parentElement.insertAdjacentElement('afterend', wrap);
       var oldChip = [...scr.querySelectorAll('button')].find(function(x){ return (x.innerText||'').trim()==='오늘 경기' && !x.closest('#kovo-v2140-ai-wrap'); });
       if (oldChip && oldChip.parentElement) oldChip.parentElement.classList.add('kai-old-chips-hide');
     } finally {
       syncing = false;
     }
   }
+  var rafPend = 0;
+  function scheduleSync() {
+    if (rafPend) return;
+    rafPend = requestAnimationFrame(function(){ rafPend = 0; syncKovoAI(); });
+  }
   function startObserver() {
     syncKovoAI();
     var target = document.getElementById('screen-ai') || document.body;
-    var mo = new MutationObserver(function(){ syncKovoAI(); });
+    var mo = new MutationObserver(scheduleSync);
     mo.observe(target, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver);
