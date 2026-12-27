@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- KOVO PRO ANALYST STUDIO v2.16.6 · 레이더·그래프 오바(외곽선 이탈/클리핑) 수정 — radarChart(): 반지름 상한·데이터 반지름(R-3)·최외곽 링 강조(class outer + CSS)·값 라벨 반지름 방향 배치 및 겹침 회피, lineChart(): 이웃 열 라벨 겹침 회피, scatterChart(): x축 눈금 라벨 3유닛 하향 — v2.16.5 위에 최소 diff -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.5 · 패드(768px 이상) 그래프 크기 균형 패치 — @media (min-width:768px) CSS 블록(<style id="kovo-v2165-pad-charts">) 하나만 추가: SVG 차트(.chart · 레이더 · 도넛 · 점도표 · 산점도 · 용어 도해)와 베스트 라인업 필드(.best-field)에 max-width 상한 — JS·데이터·로직·모바일(768px 미만) 무변경, v2.16.4 위에 최소 diff -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.4 · 깜빡임·렉 제거(기능·데이터 동일) — ① 렌더 결과 HTML 해시 비교로 동일 내용 DOM 재기록 스킵 (render · wbSet · 레거시 섹션 9종 · #wb-pro-deep · #wb-setseg · 푸터) ② LIVE 폴링에서 경기 구조 서명 불변이면 전체 재렌더 대신 점수 DOM만 패치(syncScoreDom) ③ 로고 캔버스 변환 MutationObserver를 추가 노드 스코프+rAF로 축소 ④ AI 탭 옵저버 rAF 디바운스+활성 탭 가드 — v2.16.3 위에 최소 diff -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.3 · 연구실 라인업 연습 전면 개편(팀별·포지션별 빌더 · 2D 코트 P1~P6+L · '라인업 N' localStorage 실제 저장 · 저장 라인업 맞대결 100회 시뮬레이션 · 종합·분포 / 약점·공략 / 변수·교체 3탭 심층 분석) + 프로 전력분석 종합 패널 #wb-pro-deep(LIVE·종료 후 7항목 · 4 서브탭 · 세트별 전환) + AI 심층 프리뷰/리뷰 4축 블록 — v2.16.2 위에 최소 diff로 추가(기존 기능 전부 유지) -->
@@ -2929,6 +2930,7 @@ function lineChart(series, opt) {
       });
     });
     var top = pad.t + 9, bottom = H - pad.b - 10;
+    var placedCols = [];
     Object.keys(cols).forEach(function (k) {
       var g = cols[k].sort(function (a, b) { return a.y - b.y; });
       var gap = opt.gap || 12.5;
@@ -2940,6 +2942,19 @@ function lineChart(series, opt) {
       g.forEach(function (l) {
         var maxX = (l.an === 'start') ? (W - 2 - (l.t.length * 4.6)) : (W - 2);
         var lx = Math.max(pad.l - 14, Math.min(maxX, l.x));
+        /* 이웃 열 라벨과 상자(넓이×높이 11)가 겹치면 위/아래로 밀어 회피 */
+        var wEst = l.t.length * 4.6 + 1, x0 = (l.an === 'start') ? lx : ((l.an === 'end') ? lx - wEst : lx - wEst / 2);
+        var dys = [0, -11.5, 11.5, -23, 23];
+        for (var ti = 0; ti < dys.length; ti++) {
+          var ny = l.y + dys[ti]; if (ny < top || ny > bottom + 2) continue;
+          var hitc = false;
+          for (var pi2 = 0; pi2 < placedCols.length; pi2++) {
+            var o2 = placedCols[pi2];
+            if (x0 < o2.x1 + 1 && x0 + wEst > o2.x0 - 1 && ny - 11 < o2.y1 + 0.5 && ny > o2.y0 - 0.5) { hitc = true; break; }
+          }
+          if (!hitc) { l.y = ny; break; }
+        }
+        placedCols.push({ x0: x0, x1: x0 + wEst, y0: l.y - 11, y1: l.y });
         out.push('<text class="vlbl" x="' + lx.toFixed(1) + '" y="' + l.y.toFixed(1) + '" text-anchor="' + (l.an || 'middle') + '" style="fill:' + l.c + '"' + (l.dim ? ' opacity=".55"' : '') + '>' + esc(l.t) + '</text>');
       });
     });
@@ -2967,10 +2982,42 @@ function trendCards(items, labels, opt) {
   }).join('') + '</div>';
 }
 
-/* ---------- 레이더 (공수 밸런스) ---------- */function radarChart(axes, series, opt) {
+/* ---------- 레이더 (공수 밸런스) ---------- */
+function radarChart(axes, series, opt) {
   opt = opt || {};
-  var W = opt.w || 320, H = opt.h || 268, R = opt.r || 86, cx = W / 2, cy = H / 2 + (opt.cy == null ? 4 : opt.cy);
+  var W = opt.w || 320, H = opt.h || 268, cx = W / 2, cy = H / 2 + (opt.cy == null ? 4 : opt.cy);
   var n = axes.length;
+  var gap = opt.labelGap == null ? 18 : opt.labelGap;
+  var FS = 9, VFS = 8.8; /* 축 라벨·값 라벨 글자 크기(.chart text) */
+  /* 텍스트 폭 근사(한글 1em, 영문·숫자 0.6em) — 라벨이 viewBox 밖으로 나가지 않게 배치 */
+  function tw(s, fs) { var w = 0; for (var k = 0; k < s.length; k++) { var c = s.charCodeAt(k); w += c > 0x2E80 ? fs : (c === 32 ? fs * 0.45 : fs * 0.6); } return w; }
+  function anchorOf(ca) { return Math.abs(ca) < 0.25 ? 'middle' : (ca > 0 ? 'start' : 'end'); }
+  var TA = 8.6, TD = 2.3; /* SVG text 상자: 기준선 위 8.6, 아래 2.3 (실측) */
+  function boxOf(x, y, an, w) { var x0 = an === 'start' ? x : (an === 'end' ? x - w : x - w / 2); return { x0: x0, x1: x0 + w, y0: y - TA, y1: y + TD }; }
+  function ovl(a, b) { var ix = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), iy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); return (ix > -0.6 && iy > -0.6) ? Math.max(0, ix + 0.6) * Math.max(0, iy + 0.6) : 0; }
+  /* 라벨 상자 네 모서리가 모두 외곽 링 안(R-1)에 있어야 한다 */
+  function outRing(b) { return Math.max(Math.hypot(b.x0 - cx, b.y0 - cy), Math.hypot(b.x1 - cx, b.y0 - cy), Math.hypot(b.x0 - cx, b.y1 - cy), Math.hypot(b.x1 - cx, b.y1 - cy)) > R - 1; }
+  /* 선분(시리즈 다각형 변)이 라벨 상자와 겹치는지 — Liang–Barsky */
+  function segHit(b, s) {
+    var dx = s[2] - s[0], dy = s[3] - s[1], t0 = 0, t1 = 1, bx0 = b.x0 - 0.8, bx1 = b.x1 + 0.8, by0 = b.y0 - 0.8, by1 = b.y1 + 0.8;
+    function clip(p, q) { if (p === 0) return q >= 0; var r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; }
+    return clip(-dx, s[0] - bx0) && clip(dx, bx1 - s[0]) && clip(-dy, s[1] - by0) && clip(dy, by1 - s[1]);
+  }
+  function fitX(x, an, w) { var b = boxOf(x, 0, an, w); if (b.x0 < 2) x += 2 - b.x0; b = boxOf(x, 0, an, w); if (b.x1 > W - 2) x -= b.x1 - (W - 2); return x; }
+  /* 축 라벨이 viewBox 안에 들어오도록 반지름 상한을 계산 — 바깥 테두리에 여백 확보 */
+  var R = opt.r || 86, Rmax = 1e4;
+  axes.forEach(function (ax, i) {
+    var a = -Math.PI / 2 + Math.PI * 2 * i / n, ca = Math.cos(a), sa = Math.sin(a);
+    var w = tw(String(ax), FS);
+    if (Math.abs(ca) >= 0.25) {
+      if (ca > 0) Rmax = Math.min(Rmax, (W - 3 - cx - w - ca * gap) / ca);
+      else Rmax = Math.min(Rmax, (cx - 3 - w + ca * gap) / (-ca));
+    }
+    if (sa < -0.5) Rmax = Math.min(Rmax, cy - gap - 4 - TA);
+    else if (sa > 0.5) Rmax = Math.min(Rmax, H - 2 - TD - 9 - gap - cy);
+  });
+  R = Math.max(24, Math.min(R, Rmax));
+  var RD = R - 3; /* 데이터 반지름: 점(r 2.2)까지 외곽 링 안에 들어오게 */
   function P(i, r) {
     var a = -Math.PI / 2 + Math.PI * 2 * i / n;
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
@@ -2979,26 +3026,41 @@ function trendCards(items, labels, opt) {
   [0.25, 0.5, 0.75, 1].forEach(function (f) {
     var pts = [];
     for (var i = 0; i < n; i++) { var p = P(i, R * f); pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1)); }
-    out.push('<polygon points="' + pts.join(' ') + '" fill="none" class="grid" stroke="var(--line-3b)"/>');
+    out.push('<polygon points="' + pts.join(' ') + '" fill="none" class="grid' + (f === 1 ? ' outer' : '') + '" stroke="var(--line-3b)"/>');
   });
   for (var i = 0; i < n; i++) {
     var e = P(i, R);
     out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" class="grid"/>');
   }
+  var obstacles = [], segs = []; /* 꼭짓점 점·시리즈 변(선)도 장애물로 — 값 라벨이 점·선을 덮지 않게 */
   series.forEach(function (s) {
-    var pts = [];
+    var pts = [], vp = [];
     s.vals.forEach(function (v, i) {
-      var r = R * Math.max(0, Math.min(100, isN(v) ? v : 0)) / 100;
-      var p = P(i, r); pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1));
+      var r = RD * Math.max(0, Math.min(100, isN(v) ? v : 0)) / 100;
+      var p = P(i, r); vp.push(p); pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1));
+      obstacles.push({ x0: p[0] - 2.7, x1: p[0] + 2.7, y0: p[1] - 2.7, y1: p[1] + 2.7 });
     });
+    for (var vi = 0; vi < vp.length; vi++) { var vq = vp[(vi + 1) % vp.length]; segs.push([vp[vi][0], vp[vi][1], vq[0], vq[1]]); }
     out.push('<polygon points="' + pts.join(' ') + '" fill="' + s.color + '" fill-opacity="' + (s.fill == null ? '.12' : s.fill) + '" stroke="' + s.color + '" stroke-width="' + (s.dash ? '1.2' : '1.8') + '" stroke-dasharray="' + (s.dash || '0') + '"/>');
     s.vals.forEach(function (v, i) {
       if (!isN(v)) return;
-      var p = P(i, R * Math.max(0, Math.min(100, v)) / 100);
+      var p = P(i, RD * Math.max(0, Math.min(100, v)) / 100);
       out.push('<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.2" fill="' + s.color + '"/>');
     });
   });
-  /* 각 꼭짓점에 숫자 직접 표기 (opt.vals !== false). 겹침 방지를 위해 축 방향으로 계열별 오프셋 */
+  /* 축 라벨 먼저 배치하고 박스를 기록 — 값 라벨이 축 라벨을 가리지 않게 */
+  axes.forEach(function (ax, i) {
+    var a = -Math.PI / 2 + Math.PI * 2 * i / n, ca = Math.cos(a), sa = Math.sin(a);
+    var p = P(i, R + gap);
+    var an = anchorOf(ca), w = tw(String(ax), FS);
+    var x = fitX(p[0], an, w);
+    var y = p[1] + (sa < -0.5 ? -2 : (sa > 0.5 ? 9 : 3));
+    y = Math.max(2 + TA, Math.min(H - 2 - TD, y));
+    obstacles.push(boxOf(x, y, an, w));
+    out.push('<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + an + '">' + esc(ax) + '</text>');
+  });
+  /* 각 꼭짓점에 숫자 직접 표기 (opt.vals !== false). 꼭짓점에서 반지름 방향으로 띄우되,
+     바깥(링 밖)으로 나가게 되면 안쪽으로 뒤집고, 축 라벨·다른 숫자·점과 겹치면 밀어 회피한다 */
   var valSeries = opt.valSeries;
   if (valSeries == null && series.length > 1) valSeries = 0;
   if (opt.vals !== false) {
@@ -3006,27 +3068,43 @@ function trendCards(items, labels, opt) {
       if (valSeries != null && valSeries !== si) return;
       s.vals.forEach(function (v, i) {
         if (!isN(v)) return;
-        var a = -Math.PI / 2 + Math.PI * 2 * i / n;
-        var r2 = R * Math.max(0, Math.min(100, v)) / 100;
+        var a = -Math.PI / 2 + Math.PI * 2 * i / n, ca = Math.cos(a), sa = Math.sin(a);
+        var r2 = RD * Math.max(0, Math.min(100, v)) / 100;
         var p = P(i, r2);
-        var stagger = (opt.stagger == null ? 0 : si * opt.stagger);
-        var off = (r2 > R * 0.4 ? -(10 + stagger) : (10 + stagger));
-        var lx = p[0] + Math.cos(a) * off, ly = p[1] + Math.sin(a) * off + 3;
         var raw = (s.raw && isN(s.raw[i])) ? s.raw[i] : v;
         var txt = vfmt(raw, opt.dec == null ? 1 : opt.dec) + (opt.suffix || s.suffix || '');
-        lx = Math.max(14, Math.min(W - 14, lx)); ly = Math.max(11, Math.min(H - 4, ly));
-        var anchor = Math.abs(Math.cos(a)) < 0.3 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
-        out.push('<text class="vlbl" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor + '" style="fill:' + s.color + '">' + esc(txt) + '</text>');
+        var w = tw(txt, VFS), h = TA + TD;
+        var off = 9 + (opt.stagger == null ? 0 : si * opt.stagger);
+        var horiz = Math.abs(ca) >= 0.25;
+        var inward = r2 + off + (horiz ? w : h) > R - 1.5; /* 바깥에 두면 링을 넘을 때만 안쪽으로 */
+        var dx = inward ? -ca : ca, dy = inward ? -sa : sa;
+        var an = anchorOf(dx);
+        var bx = fitX(p[0] + dx * off, an, w);
+        var by = Math.max(2 + TA, Math.min(H - 2 - TD, p[1] + dy * off + (horiz ? (TA - TD) / 2 : (dy > 0 ? TA : -TD))));
+        var tx = -dy, ty = dx; /* 접선 방향 */
+        /* 후보: 제자리 → 가까운 거리부터 반지름·접선·8방향으로 밀어 빈 자리를 찾는다 */
+        var moves = [[0, 0]];
+        [3, 6, 9, 12, 16, 22, 30].forEach(function (rr) {
+          moves.push([dx * rr, dy * rr], [tx * rr, ty * rr], [-tx * rr, -ty * rr]);
+          [[1, 0], [0.707, 0.707], [0, 1], [-0.707, 0.707], [-1, 0], [-0.707, -0.707], [0, -1], [0.707, -0.707]].forEach(function (u) { moves.push([u[0] * rr, u[1] * rr]); });
+        });
+        var lx = bx, ly = by, bestScore = 1e9, bestX = bx, bestY = by;
+        for (var mi = 0; mi < moves.length; mi++) {
+          var mx = fitX(bx + moves[mi][0], an, w), my = Math.max(2 + TA, Math.min(H - 2 - TD, by + moves[mi][1]));
+          var mb = boxOf(mx, my, an, w), sc = 0;
+          /* 우선순위: 글자·점 겹침(무거움 5000) ≫ 시리즈 선 겹침(20) ≫ 외곽 링 밖(1e6) */
+          for (var bi = 0; bi < obstacles.length; bi++) sc += 5000 * ovl(mb, obstacles[bi]);
+          for (var si2 = 0; si2 < segs.length; si2++) if (segHit(mb, segs[si2])) sc += 20;
+          if (outRing(mb)) sc += 1e6;
+          if (sc < bestScore) { bestScore = sc; bestX = mx; bestY = my; }
+          if (sc === 0) break;
+        }
+        lx = bestX; ly = bestY;
+        obstacles.push(boxOf(lx, ly, an, w));
+        out.push('<text class="vlbl" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + an + '" style="fill:' + s.color + '">' + esc(txt) + '</text>');
       });
     });
   }
-  axes.forEach(function (ax, i) {
-    var p = P(i, R + (opt.labelGap == null ? 18 : opt.labelGap));
-    var a = -Math.PI / 2 + Math.PI * 2 * i / n;
-    var anchor = Math.abs(Math.cos(a)) < 0.25 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
-    var y = p[1] + (Math.sin(a) < -0.5 ? -2 : (Math.sin(a) > 0.5 ? 9 : 3));
-    out.push('<text x="' + Math.max(4, Math.min(W - 4, p[0])).toFixed(1) + '" y="' + Math.max(8, Math.min(H - 2, y)).toFixed(1) + '" text-anchor="' + anchor + '">' + esc(ax) + '</text>');
-  });
   out.push('</svg>');
   var lg = series.map(function (s) { return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>'; }).join('');
   return out.join('') + '<div class="legend">' + lg + '</div>';
@@ -3097,7 +3175,7 @@ function scatterChart(pts, opt) {
   }
   for (var j = 0; j <= 3; j++) {
     var xx = pad.l + (W - pad.l - pad.r) * j / 3;
-    out.push('<text x="' + xx.toFixed(1) + '" y="' + (H - pad.b + 13) + '" text-anchor="middle">' + (xMin + (xMax - xMin) * j / 3).toFixed(1) + '</text>');
+    out.push('<text x="' + xx.toFixed(1) + '" y="' + (H - pad.b + 16) + '" text-anchor="middle">' + (xMin + (xMax - xMin) * j / 3).toFixed(1) + '</text>');
   }
   out.push('<text x="' + (W / 2) + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(opt.xLabel || '') + '</text>');
   if (opt.yLabel) {
@@ -23464,6 +23542,10 @@ window.KOVO_DEBUG = {
   .trend-cell .chart{max-width:420px}
   .best-field{max-width:460px;margin-left:auto;margin-right:auto}
 }
+</style>
+<style id="kovo-v2166-radar">
+/* v2.16.6 레이더 — 최외곽 링(100%)을 라이트·다크 모드 모두 또렷하게 (안쪽 링은 기존 점선 유지) */
+.chart.radar polygon.grid.outer{stroke:var(--muted);stroke-opacity:.55;stroke-width:1.1;stroke-dasharray:none}
 </style>
 <script id="kovo-v2141-ai-js">
 (function(){
