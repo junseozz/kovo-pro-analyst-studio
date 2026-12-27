@@ -701,6 +701,21 @@ def rebuild_set_snaps(lp, season, games_by_gender, now):
     old = json.loads(json.dumps(store))
     now_iso = now.isoformat(timespec='seconds')
     lgs = lp.get('live_games') or {}
+    rds = lp.get('recent_details') or {}
+
+    def final_detail(key):
+        """종료 경기의 공식 최종 기록(recent_details[key].payload) → (선수 누적 기록, 총 세트 수).
+
+        종료 경기 lite 항목(live_games)에는 선수 기록이 없다 — 최종 누적 기록은 경기 상세 쪽에만 있다.
+        """
+        p = (rds.get(key) or {}).get('payload') or {}
+        g = p.get('game') or {}
+        comp = 0
+        for i in range(1, 6):
+            if int(g.get('hs%dpoint' % i) or 0) or int(g.get('as%dpoint' % i) or 0):
+                comp = i
+        return p.get('player') or [], min(5, comp)
+
     by_n = {}
     for games in games_by_gender.values():
         for e in (games or []):
@@ -711,15 +726,23 @@ def rebuild_set_snaps(lp, season, games_by_gender, now):
         st = v.get('state')
         if st not in ('live', 'done'):
             continue
-        players = v.get('players') or []
-        if not players:
-            continue                      # 종료 경기 lite 항목에는 선수 기록이 없다
         parts = str(k).split('|')
         sc, gnum = parts[0], parts[-1]
         e = by_n.get(str(gnum)) or {}
         lc = str(e.get('lc') or '201')
         key = '%s|%s|%s' % (sc, lc, gnum)
         sets = v.get('sets') or []
+        players = v.get('players') or []
+        if not players:
+            # 종료 경기 lite 항목에는 선수 기록이 없다 — 앞선 세트 스냅샷이 이미 있는 경기의 빠진 최종 세트만
+            # recent_details 의 공식 경기 최종 누적 기록으로 채운다(이전 세트가 없으면 Δ 계산이 불가능하므로 만들지 않는다)
+            if st != 'done' or not store.get(key):
+                continue
+            players, dcomp = final_detail(key)
+            if not players:
+                continue
+            if not sets:
+                sets = [None] * dcomp
         try:
             cur = int(v.get('cur'))
         except (TypeError, ValueError):
@@ -740,6 +763,25 @@ def rebuild_set_snaps(lp, season, games_by_gender, now):
             'exact': bool(exact),
             'sets_done': comp,
             'lineup': v.get('lineup') or None,
+            'players': [snap_player(p) for p in players],
+        }
+    # 경기 종료 후 live 항목이 사라졌거나 선수 기록 없이 남은 경우 — 스냅샷이 이미 있는 경기의
+    # 빠진 최종 세트를 recent_details 공식 최종 누적 기록으로 보충한다(정확한 경기 종료 경계 → exact=True).
+    for key in list(store.keys()):
+        gs = store.get(key) or {}
+        if not gs:
+            continue
+        players, comp = final_detail(key)
+        if not players or comp <= 0 or str(comp) in gs:
+            continue
+        parts = str(key).split('|')
+        prev = gs.get(str(max(int(s) for s in gs))) or {}
+        lv = (lgs.get('%s|%s' % (parts[0], parts[-1])) or {}).get('lineup') or prev.get('lineup') or None
+        gs[str(comp)] = {
+            'captured_at': now_iso,
+            'exact': True,
+            'sets_done': comp,
+            'lineup': lv,
             'players': [snap_player(p) for p in players],
         }
     # 오래된 경기 정리 — 최근 종료 경기 상세(recent_details)와 진행 중 경기(live_games)의 키만 남긴다
