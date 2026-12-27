@@ -13848,6 +13848,34 @@ function reportToText(h) {
 function render() {
   var el = $('screen-' + S.tab);
   if (!el) return;
+  /* v2.16.4: 연구실 라인업 연습 버튼 클릭은 #v63-wrap 본문만 갱신 — 화면 전체(헤더·탭) 재생성·스크롤 보정 제거 */
+  if (S.tab === 'lab' && S.labTab === 'lineup' && typeof v2163LabLineup === 'function') {
+    var wr = document.getElementById('v63-wrap');
+    if (wr && el.contains(wr)) {
+      var wh = null;
+      try { wh = v2163LabLineup(); } catch (eGL) { wh = null; }
+      var pre164 = '<div class="v63-wrap" id="v63-wrap">';
+      if (wh != null && wh.indexOf(pre164) === 0 && wh.slice(-6) === '</div>') {
+        if (wh === wr.__v164h) {
+          S.scrollAnchor = '';
+          if (SCROLL_TOP_ONCE) { SCROLL_TOP_ONCE = false; el.style.minHeight = ''; window.scrollTo(0, 0); }
+          SKIP_SCROLL_RESTORE = false;
+          renderFooter();
+          V164.structSig = v164StructSig();
+          return;
+        }
+        wr.__v164h = wh;
+        wr.innerHTML = wh.slice(pre164.length, wh.length - 6);
+        try { decorateReports(wr); } catch (eDR) { }
+        S.scrollAnchor = '';
+        SKIP_SCROLL_RESTORE = false;
+        if (SCROLL_TOP_ONCE) { SCROLL_TOP_ONCE = false; el.style.minHeight = ''; window.scrollTo(0, 0); }
+        renderFooter();
+        V164.structSig = v164StructSig();
+        return;
+      }
+    }
+  }
   var html = null, renderErr = null;
   try {
     if (S.tab === 'home') html = renderHome();
