@@ -476,7 +476,7 @@ def rebuild_live_games(lp, season, games_by_gender, now, details=None):
                 got = initial_from_detail(det, e['h'], e['a'])
                 if got:
                     init, src = got, 'sets'      # 공식 세트별 출전값으로 확정
-            if not init:
+            if not init and L.get('lineup'):
                 if L.get('setIng', 0) <= 1:
                     init, src = dict(L['lineup']), 'obs'
                 else:
