@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- KOVO PRO ANALYST STUDIO v2.16.8 · 교체 추천 전면 개편 — ① 교체 후보를 해당 팀 현재 소속(등록 로스터)으로 엄격 제한(이적·방출·은퇴·자유신분·군입대·타 구단 전면 차단, 과거 시즌 라인업도 지금 같은 팀인 선수만) ② 무작정 최고 선수만 뽑던 단일 랭킹을 성격별 3층 추천으로 교체 — 안정·즉시전력(1군 표본·약점 지표 보완) / 퓨처스·컵 1군 환산(v2.16.7 교차 표본 실측 보정) / 1군 소표본·잠재력(상위 80% 신뢰구간·포지션 적합도), 각 카드에 표본·보정 근거·1,000회 Δ%p 표기 (v2.16.7 위 최소 diff) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.7 · 연구실 라인업 맞대결 시뮬레이션 1,000회 + 모델 근본 개선 — 표본 수축(경험적 베이즈·스타터/벤치 사용량 사전)·같은 해 KOVO컵/퓨처스 1군 환산 보정(교차 표본 실측 차)·경기·세트 컨디션 변동/연속득점 흐름/로테이션 상성/듀스 접전 확률 모델·1,000경기 trace 기반 핵심 키플레이어·승부처 세트/지표·업셋 조건/흔들림 요인 (기존 기능 전부 유지, v2.16.6 위 최소 diff) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.6 · 레이더·그래프 오바(외곽선 이탈/클리핑) 수정 — radarChart(): 반지름 상한·데이터 반지름(R-3)·최외곽 링 강조(class outer + CSS)·값 라벨 반지름 방향 배치 및 겹침 회피, lineChart(): 이웃 열 라벨 겹침 회피, scatterChart(): x축 눈금 라벨 3유닛 하향 — v2.16.5 위에 최소 diff -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.5 · 패드(768px 이상) 그래프 크기 균형 패치 — @media (min-width:768px) CSS 블록(<style id="kovo-v2165-pad-charts">) 하나만 추가: SVG 차트(.chart · 레이더 · 도넛 · 점도표 · 산점도 · 용어 도해)와 베스트 라인업 필드(.best-field)에 max-width 상한 — JS·데이터·로직·모바일(768px 미만) 무변경, v2.16.4 위에 최소 diff -->
@@ -20339,7 +20340,8 @@ var V2163 = {
   saved: [], pendingDel: '', flash: '', saveMsg: '', nameDraft: '',
   simA: '', simB: '', seed: '20261227', sim: null, simTab: 'overview', simMsg: '',
   lgCache: {}, peerCache: {}, posLgCache: {}, statMemo: {}, profCache: {}, ebCache: {}, priCache: {}, supCache: {},
-  pdTab: 'sideout', pdSet: 0
+  pdTab: 'sideout', pdSet: 0,
+  poolCache: {}, supDetCache: {}, infoCache: {}, potCache: {}
 };
 var V63_KEY = 'kovo_saved_lineups_v1';
 var V63_SLOTS = ['OH1', 'OH2', 'OP', 'MB1', 'MB2', 'S', 'L'];
@@ -20425,6 +20427,255 @@ function v63Squad(team, g, sc) {
   out.sort(function (a, b) { var oa = order[a.p.pos] == null ? 9 : order[a.p.pos], ob = order[b.p.pos] == null ? 9 : order[b.p.pos]; return oa - ob || ((a.p.no || 99) - (b.p.no || 99)); });
   return out;
 }
+/* ---------- v2.16.8 · 같은 팀 현재 소속만 + 성격별(다층) 교체 추천 ---------- */
+/* 현재 그 팀 소속 여부 — 타 구단(이적)·은퇴·방출·자유신분(비현역)·군입대는 후보에서 제외 */
+function v63InTeamNow(pc, team, g) {
+  var p = playerByCode(pc);
+  if (!p || !team) return false;
+  if (String(p.t || '') !== String(team)) return false;      /* 지금 소속이 다르면 제외 */
+  if (!inScope(p) || p.st === 'army') return false;          /* 비현역·군입대 제외 */
+  var rt = ((KD.rosterTeams || {})[g] || {})[team];
+  if (rt && rt.length && rt.map(String).indexOf(String(pc)) < 0) return false;   /* 등록 로스터에도 있어야 */
+  return true;
+}
+/* 교체 후보 풀 — 해당 팀 현재 소속 선수만. 과거 시즌 라인업도 '지금 같은 팀'인 선수로 제한한다. */
+function v63CandPool(team, g, sc) {
+  sc = sc || S.season;
+  var key = 'pool|' + team + '|' + g + '|' + sc;
+  if (V2163.poolCache[key]) return V2163.poolCache[key];
+  var out = [], seen = {};
+  v63Squad(team, g, sc).forEach(function (x) {
+    var pc = String(x.pc);
+    if (seen[pc] || !v63InTeamNow(pc, team, g)) return;
+    seen[pc] = 1; out.push(x);
+  });
+  V2163.poolCache[key] = out;
+  return out;
+}
+/* 같은 해 컵·퓨처스 기록을 대회별로 분리 조회 (1군 환산 근거 표시용) */
+function v63SupDetail(pc, g, sc) {
+  var key = 'supd|' + pc + '|' + g + '|' + sc;
+  if (V2163.supDetCache[key] !== undefined) return V2163.supDetCache[key];
+  var out = { cup: null, fut: null }, yr = v63SeasonYear(sc);
+  if (yr) {
+    [['cup', KD.cupSeasons, KD.cup], ['fut', KD.futSeasons, KD.fut]].forEach(function (cf) {
+      ((cf[1]) || []).forEach(function (sn) {
+        if (String(sn.y) !== yr) return;
+        var d = ((((cf[2] || {})[sn.c]) || {})[g]) || {};
+        var rows = d.players || [];
+        for (var i = 0; i < rows.length; i++) {
+          if (String(rows[i][0]) !== String(pc)) continue;
+          var c = v63PRRow(rows[i]);
+          if (c.sp <= 0) return;
+          var o = out[cf[0]] || (out[cf[0]] = { n: sn.n || '', sp: 0, gp: 0 });
+          V63_COUNT_KEYS.forEach(function (k2) { if (k2 === 'sp') return; o[k2] = (o[k2] || 0) + (c[k2] || 0); });
+          o.sp += c.sp; o.gp += (c.gp || 0);
+          return;
+        }
+      });
+    });
+  }
+  V2163.supDetCache[key] = out;
+  return out;
+}
+/* 선수 표본 정보 — 1군 세트·경기, 컵/퓨처스 세트, 보정 프로필 */
+function v63PlayerInfo(pc, sc, g) {
+  pc = String(pc); sc = sc || S.season;
+  var key = 'pi|' + pc + '|' + sc + '|' + g;
+  if (V2163.infoCache[key] !== undefined) return V2163.infoCache[key];
+  var p = playerByCode(pc);
+  if (!p) { V2163.infoCache[key] = null; return null; }
+  var raw = v63RowCounts(pc, sc, g), sup = v63SupDetail(pc, g, sc);
+  var o = {
+    pc: pc, sc: sc, g: g, pos: p.pos, name: v63PName(pc),
+    sp1: raw ? (raw.sp || 0) : 0, gp1: raw ? (raw.gp || 0) : 0,
+    att1: raw ? (raw.att || 0) : 0, rt1: raw ? (raw.rt || 0) : 0, sett1: raw ? (raw.sett || 0) : 0,
+    cupSp: sup.cup ? sup.cup.sp : 0, futSp: sup.fut ? sup.fut.sp : 0,
+    raw: raw, adj: v63AdjRates(pc, sc, g), prof: v63Profile(pc, sc, g)
+  };
+  o.supSp = o.cupSp + o.futSp;
+  V2163.infoCache[key] = o;
+  return o;
+}
+/* 포지션 대표 지표 */
+function v63PotKey(pos) {
+  if (pos === 'MB') return ['bsps', '세트당 블로킹', 2];
+  if (pos === 'S') return ['setp', '세트 성공률', 1];
+  if (pos === 'L') return ['rsp', '리시브 효율', 1];
+  return ['eff', '공격 효율', 1];
+}
+/* 1군 + 컵·퓨처스 1군 환산 누적에서 관측값·상위 80% 신뢰구간(잠재력)·포지션 적합 z */
+function v63Potential(pc, sc, g) {
+  pc = String(pc); sc = sc || S.season;
+  var key = 'pot|' + pc + '|' + sc + '|' + g;
+  if (V2163.potCache[key] !== undefined) return V2163.potCache[key];
+  var inf = v63PlayerInfo(pc, sc, g);
+  if (!inf) { V2163.potCache[key] = null; return null; }
+  var mk = v63PotKey(inf.pos), mn = mk[0], mlb = mk[1], dig = mk[2];
+  var c = v63Zero();
+  if (inf.raw) V63_COUNT_KEYS.forEach(function (k) { c[k] = (inf.raw[k] || 0); });
+  var sup = v63Support(pc, g, sc);
+  if (sup) { V63_COUNT_KEYS.forEach(function (k) { if (k === 'sp') return; c[k] += (sup[k] || 0); }); c.sp += sup.sp; }
+  var rt = v63Rates(c), den = 0, obs = rt[mn], up = null;
+  if (mn === 'eff') den = c.att; else if (mn === 'rsp') den = c.rt; else if (mn === 'setp') den = c.sett; else den = c.sp;
+  var denMin = mn === 'bsps' ? 4 : (mn === 'setp' ? 20 : (mn === 'rsp' ? 15 : 20));
+  if (isN(obs) && den >= denMin) {
+    var pp = obs / 100;
+    up = mn === 'bsps' ? obs + 1.2816 * Math.sqrt(Math.max(obs, 0.02) / den)
+      : (pp + 1.2816 * Math.sqrt(Math.max(pp * (1 - pp), 0.0005) / den)) * 100;
+  }
+  var pr = v63Peers(inf.pos, g, sc), st = pr && pr.stats ? pr.stats[mn] : null;
+  var z = (isN(up) && st && st.sd) ? (up - st.mean) / st.sd : null;
+  var o = { k: mn, lb: mlb, dig: dig, obs: obs, up: up, n: den, z: z, gap: (isN(up) && st && isN(st.mean)) ? up - st.mean : null, sp1: inf.sp1, supSp: inf.supSp };
+  V2163.potCache[key] = o;
+  return o;
+}
+/* 후보 성격 — 1군 표본 충분 / 대회 기록(1군 환산) / 1군 소표본·잠재력
+   · 소표본이라도 그 포지션의 실제 역할 분량(공격 시도·토스·리시브)이 있어야 카드로 뽑는다 */
+function v63RecTier(inf) {
+  var pos = inf.pos;
+  if (inf.sp1 >= 25 && v63Eligible(pos, inf.raw)) return 'stable';
+  if (inf.supSp >= 4 && inf.sp1 < 25) return 'future';
+  if (inf.sp1 >= 3) {
+    var volOk = pos === 'S' ? inf.sett1 >= 20 : (pos === 'L' ? inf.rt1 >= 15 : inf.att1 >= 20);
+    if (volOk) return 'small';
+  }
+  return '';
+}
+/* 대회 기록 1군 환산값 — 교차 표본 실측 차(V63_DISC)만큼 차감 */
+function v63ConvVal(d, comp, g, key) {
+  var rt = v63Rates(d), disc = ((V63_DISC[comp] || {})[g]) || {};
+  function dg(k) { return isN(disc[k]) ? disc[k] : 0; }
+  if (key === 'rsp') return isN(rt.rsp) ? rt.rsp - dg('rsa') + dg('rfe') : null;
+  if (key === 'bsps') return d.sp ? Math.max(0, d.bs - dg('blk') / 100 * d.bt) / d.sp : null;
+  if (key === 'dsps') return d.sp ? Math.max(0, d.ds - dg('dig') / 100 * d.dt) / d.sp : null;
+  return isN(rt[key]) ? rt[key] - dg(key) : null;
+}
+function v63FactorOf(pos, curC, refC) {
+  if (!curC || !refC) return null;
+  var a = v63Rates(curC), b = v63Rates(refC);
+  var cand = pos === 'L' ? [['rsp', '리시브 효율'], ['dsps', '세트당 디그'], ['rsa', '리시브 정확률']]
+    : pos === 'S' ? [['setp', '세트 성공률'], ['ace', '서브 성공률'], ['bsps', '세트당 블로킹']]
+    : pos === 'MB' ? [['bsps', '세트당 블로킹'], ['eff', '공격 효율'], ['atsp', '공격 성공률'], ['ace', '서브 성공률']]
+    : [['eff', '공격 효율'], ['atsp', '공격 성공률'], ['rsp', '리시브 효율'], ['ace', '서브 성공률'], ['bsps', '세트당 블로킹']];
+  var best = null;
+  cand.forEach(function (m) {
+    var x = a[m[0]], y = b[m[0]]; if (!isN(x) || !isN(y)) return;
+    var d = x - y;
+    if (!best || Math.abs(d) > Math.abs(best.d)) best = { k: m[0], lb: m[1], d: d };
+  });
+  return best;
+}
+function v63FactorTxt(f) {
+  if (!f) return '—';
+  var u = (f.k === 'bsps' || f.k === 'dsps') ? '/세트' : '%p';
+  return f.lb + ' ' + v63Signed(f.d, (f.k === 'bsps' || f.k === 'dsps') ? 2 : 1, u);
+}
+/* 후보 근거 문장 — 표본·1군 환산 근거·잠재력 구간 */
+function v63RecBasis(r) {
+  var inf = r.info, mk = v63PotKey(r.pos), mn = mk[0], mlb = mk[1], dig = mk[2];
+  var u = (mn === 'bsps') ? '/세트' : '%';
+  function fv(v) { return isN(v) ? v.toFixed(dig) : '—'; }
+  if (r.tier === 'stable') {
+    return '1군 ' + inf.sp1 + '세트·' + inf.gp1 + '경기 · ' + mlb + ' ' + fv(inf.adj[mn]) + u
+      + (r.weak ? ' · 약점 지표(' + r.weak.lb + ') 보완' : '') + (r.oppStrong ? ' · 상대 강점 포지션' : '');
+  }
+  if (r.tier === 'future') {
+    var sup = v63SupDetail(inf.pc, inf.g, inf.sc), parts = [];
+    [['fut', '퓨처스'], ['cup', '컵']].forEach(function (x) {
+      var d = sup[x[0]]; if (!d || d.sp < 2) return;
+      var rv = v63Rates(d)[mn], cv = v63ConvVal(d, x[0], inf.g, mn);
+      if (!isN(cv) || (cv <= 0 && (!isN(rv) || rv <= 0))) return;   /* 기록이 0인 대회 항목은 문장에서 제외 */
+      parts.push(x[1] + ' ' + d.sp + '세트 → 1군 환산 ' + mlb + ' ' + fv(cv) + u + ' (대회 원기록 ' + fv(rv) + ')');
+    });
+    if (!parts.length) parts.push('대회 기록 세트 부족');
+    return parts.join(' · ') + ' · 1군 ' + inf.sp1 + '세트' + (r.weak ? ' · 약점 지표(' + r.weak.lb + ') 보완' : '');
+  }
+  var pot = r.pot || {};
+  return '1군' + (inf.supSp > 0 ? '+1군 환산' : '') + ' 누적 ' + (mn === 'bsps' ? Math.round(pot.n) + '세트' : Math.round(pot.n) + '회') + ' · ' + mlb + ' ' + fv(pot.obs) + u
+    + ' → 상위 80% ' + fv(pot.up) + u + (isN(pot.gap) ? (Math.abs(pot.gap) < (dig === 2 ? 0.005 : 0.05) ? ' (리그 포지션 평균 수준)' : ' (리그 포지션 평균 대비 ' + v63Signed(pot.gap, dig, u === '/세트' ? '/세트' : '%p') + ')') : '')
+    + (r.weak ? ' · 약점 지표(' + r.weak.lb + ') 보완' : '');
+}
+/* 성격별 교체 추천 — 후보는 반드시 같은 팀 현재 소속, Δ%p는 같은 시드 1,000회 재실행 */
+function v63Recs(side, item, model, otherRows, lg, seed, N, ownWin, weakList, oppStrong) {
+  var g = item.gender, sc = item.season;
+  var pool = v63CandPool(item.team, g, sc);
+  var used = {};
+  V63_SLOTS.forEach(function (s2) { if (item.slots[s2]) used[String(item.slots[s2])] = 1; });
+  var buckets = { stable: [], future: [], small: [] };
+  V63_SLOTS.forEach(function (sl) {
+    var outPc = String(item.slots[sl] || ''); if (!outPc) return;
+    var pos = V63_SLOT_POS[sl];
+    pool.forEach(function (x) {
+      var pc = String(x.pc);
+      if (used[pc] || x.p.pos !== pos) return;
+      var inf = v63PlayerInfo(pc, sc, g); if (!inf) return;
+      var tier = v63RecTier(inf); if (!tier) return;
+      var rec = { side: side, tier: tier, slot: sl, pos: pos, outPc: outPc, outName: v63PName(outPc),
+        inPc: pc, inName: v63PName(pc), info: inf, oppStrong: (oppStrong || []).indexOf(pos) >= 0 };
+      var z = v63PosScore(pos, inf.adj, g, sc);
+      rec.z = z;
+      /* 퓨처스·소표본 카드는 '해당 포지션에서 경쟁력 있는' 후보만 — 포지션 적합 z -1.0 미만은 제외 */
+      if (tier !== 'stable' && (!isNum(z) || z < -1.0)) return;
+      var rank = isNum(z) ? z : -9;
+      (weakList || []).forEach(function (w) {
+        if (w.side !== side || w.pos !== pos) return;
+        if (!rec.weak) rec.weak = w;
+      });
+      if (rec.weak) rank += 0.6;
+      if (tier === 'small') {
+        rec.pot = v63Potential(pc, sc, g);
+        if (!rec.pot || !isN(rec.pot.up)) return;
+        if (!isN(rec.pot.gap) || rec.pot.gap <= 0) return;      /* 상위 80%가 포지션 평균 이하면 잠재력 카드 아님 */
+        rank = (isN(rec.pot.z) ? rec.pot.z : 0) + (rec.weak ? 0.6 : 0);
+      }
+      rec.rank = rank;
+      buckets[tier].push(rec);
+    });
+  });
+  var out = { stable: [], future: [], small: [], anyBest: null };
+  out.dropped = { stable: null, future: null, small: null };
+  var allSim = [];
+  ['stable', 'future', 'small'].forEach(function (t) {
+    var arr = buckets[t].slice().sort(function (a, b) { return (b.rank || -9) - (a.rank || -9); });
+    var seen = {}, seenSlot = {}, picked = [];
+    arr.forEach(function (r) {
+      if (seen[r.inPc] || seenSlot[r.slot]) return;    /* 같은 선수·같은 슬롯 중복 카드 방지 */
+      seen[r.inPc] = 1; seenSlot[r.slot] = 1; picked.push(r);
+    });
+    picked.slice(0, 4).forEach(function (r) {
+      var rowsM = v63CloneRows(model.rows);
+      rowsM[r.slot] = v63CloneCounts(v63Profile(r.inPc, sc, g));
+      var simM = side === 'A' ? v63SimRows(rowsM, otherRows, lg, seed, N) : v63SimRows(otherRows, rowsM, lg, seed, N);
+      var nw = side === 'A' ? simM.aWinPct : simM.bWinPct;
+      r.dPct = nw - ownWin;
+      var fObj = v63FactorOf(r.pos, rowsM[r.slot], model.rows[r.slot]);
+      r.factor = v63FactorTxt(fObj);
+      r.factorGood = !!(fObj && fObj.d >= 0);
+      r.basis = v63RecBasis(r);
+      r.badge = r.tier === 'stable' ? '안정·즉시전력'
+        : (r.tier === 'future' ? ((r.info.futSp > 0 && r.info.futSp >= r.info.cupSp) ? '퓨처스·1군환산' : '컵·1군환산') : '소표본·잠재력');
+      r.badgeCls = r.tier === 'stable' ? 'ok' : (r.tier === 'future' ? 'fut' : 'pot');
+      out[t].push(r); allSim.push(r);
+    });
+    out[t].sort(function (a, b) { return b.dPct - a.dPct; });
+    var keep = [], ks = {};
+    out[t].forEach(function (r) {
+      if (r.dPct < -3.0 || ks[r.slot] || keep.length >= 2) return;   /* Δ −3%p 아래·같은 슬롯 중복은 제외 */
+      ks[r.slot] = 1; keep.push(r);
+    });
+    if (!keep.length && out[t].length) {
+      var bestR = out[t][0];
+      out.dropped[t] = { n: out[t].length, best: bestR.dPct, name: bestR.inName };
+    }
+    out[t] = keep;
+  });
+  /* 표시 기준(Δ −3%p)을 넘는 카드가 하나도 없을 때 보여 줄 최선 후보 */
+  allSim.sort(function (a, b) { return b.dPct - a.dPct; });
+  if (allSim.length) out.anyBest = allSim[0];
+  return out;
+}
+
 function v63RowCounts(pc, sc, g) {
   var key = pc + '|' + sc + '|' + g;
   if (V2163.statMemo[key] !== undefined) return V2163.statMemo[key];
@@ -21433,39 +21684,29 @@ function v63RunSim() {
 
   /* 포지션/선수별 승률 기여 Δ%p (기준선 교체 대비) */
   var contrib = [];
-  function factorOf(pos, curC, refC) {
-    if (!curC || !refC) return null;
-    var a = v63Rates(curC), b = v63Rates(refC);
-    var cand = pos === 'L' ? [['rsp', '리시브 효율'], ['dsps', '세트당 디그'], ['rsa', '리시브 정확률']]
-      : pos === 'S' ? [['setp', '세트 성공률'], ['ace', '서브 성공률'], ['bsps', '세트당 블로킹']]
-      : pos === 'MB' ? [['bsps', '세트당 블로킹'], ['eff', '공격 효율'], ['atsp', '공격 성공률'], ['ace', '서브 성공률']]
-      : [['eff', '공격 효율'], ['atsp', '공격 성공률'], ['rsp', '리시브 효율'], ['ace', '서브 성공률'], ['bsps', '세트당 블로킹']];
-    var best = null;
-    cand.forEach(function (m) {
-      var x = a[m[0]], y = b[m[0]]; if (!isN(x) || !isN(y)) return;
-      var d = x - y;
-      if (!best || Math.abs(d) > Math.abs(best.d)) best = { k: m[0], lb: m[1], d: d };
-    });
-    return best;
-  }
-  function factorTxt(f) {
-    if (!f) return '—';
-    var u = (f.k === 'bsps' || f.k === 'dsps') ? '/세트' : '%p';
-    return f.lb + ' ' + v63Signed(f.d, (f.k === 'bsps' || f.k === 'dsps') ? 2 : 1, u);
-  }
+  /* v2.16.8: 주 요인 계산은 공용 함수(v63FactorOf·v63FactorTxt)로 이동 — 교체 추천 카드와 같은 기준 */
+  var factorOf = v63FactorOf, factorTxt = v63FactorTxt;
+  /* v2.16.8: 후보는 같은 팀 '현재 소속'만(v63CandPool). 1군 표본 충분 후보가 없으면
+     컵·퓨처스 기록(1군 환산) 보유 후보로 이어서 채운다 — 타 구단·비현역은 절대 넣지 않는다. */
   function benchCands(item, slot, usedPcs, n) {
     var pos = V63_SLOT_POS[slot];
-    var sq = v63Squad(item.team, item.gender, item.season);
-    var arr = [];
-    sq.forEach(function (x) {
+    var pool = v63CandPool(item.team, item.gender, item.season);
+    var main = [], sub = [];
+    pool.forEach(function (x) {
       if (x.p.pos !== pos || usedPcs.indexOf(x.pc) >= 0) return;
       var c = v63RowCounts(x.pc, item.season, item.gender);
-      if (!v63Eligible(pos, c)) return;
       var sc = v63PosScore(pos, v63AdjRates(x.pc, item.season, item.gender), item.gender, item.season);
-      arr.push({ pc: x.pc, score: isNum(sc) ? sc : -999, sp: c.sp });
+      var rec = { pc: x.pc, score: isNum(sc) ? sc : -999, sp: c ? c.sp : 0 };
+      if (v63Eligible(pos, c)) { main.push(rec); return; }
+      var inf = v63PlayerInfo(x.pc, item.season, item.gender);
+      if (inf && (inf.sp1 > 0 || inf.supSp >= 2) && isNum(sc)) sub.push(rec);
     });
-    arr.sort(function (a, b) { return b.score - a.score || b.sp - a.sp; });
-    return arr.slice(0, n || 3).map(function (x) { return x.pc; });
+    function byScore(a, b) { return b.score - a.score || b.sp - a.sp; }
+    main.sort(byScore); sub.sort(byScore);
+    var out = main.concat(sub);
+    var seen = {}, picked = [];
+    out.forEach(function (x) { if (seen[x.pc]) return; seen[x.pc] = 1; picked.push(x.pc); });
+    return picked.slice(0, n || 3);
   }
   V63_SLOTS.forEach(function (sl) {
     var pos = V63_SLOT_POS[sl];
@@ -21680,27 +21921,14 @@ function v63RunSim() {
     }
   }
 
-  /* ④ 교체/보강 우선순위 랭킹 (벤치 후보 투입 시 Δ%p) */
-  var benchAll = { A: [], B: [] };
-  [['A', A, mA, aggA, aggB, winA], ['B', B, mB, aggB, aggA, winB]].forEach(function (sd) {
-    var side = sd[0], item = sd[1], model = sd[2], own = sd[3], opp = sd[4], ownWin = sd[5];
-    var used = V63_SLOTS.map(function (s) { return item.slots[s]; }).filter(Boolean);
-    var list = [];
-    V63_SLOTS.forEach(function (sl) {
-      var pcOut = item.slots[sl] || ''; if (!pcOut) return;
-      var cands = benchCands(item, sl, used, 3);
-      cands.forEach(function (pcIn) {
-        if (pcIn === pcOut) return;
-        var rowsM = v63CloneRows(model.rows); rowsM[sl] = v63CloneCounts(v63Profile(pcIn, item.season, item.gender));
-        var simM = side === 'A' ? v63SimRows(rowsM, rowsB, lg, seed, N) : v63SimRows(rowsA, rowsM, lg, seed, N);
-        var nw = side === 'A' ? simM.aWinPct : simM.bWinPct;
-        var f = factorOf(V63_SLOT_POS[sl], rowsM[sl], model.rows[sl]);
-        list.push({ side: side, slot: sl, pos: V63_SLOT_POS[sl], outPc: pcOut, outName: v63PName(pcOut), inPc: pcIn, inName: v63PName(pcIn), dPct: nw - ownWin, factor: factorTxt(f) });
-      });
-    });
-    list.sort(function (a, b) { return b.dPct - a.dPct; });
-    benchAll[side] = list.slice(0, 3);
-  });
+  /* ⑤ 교체 추천 (v2.16.8) — 같은 팀 현재 소속만, 성격이 다른 3층 카드
+     ① 안정·즉시전력(1군 표본 25세트+) ② 퓨처스·컵 1군 환산 ③ 1군 소표본·잠재력(상위 80% 구간) */
+  var oppStrongA = positions.filter(function (p) { return p.items[0] && p.items[0].winner === 'b'; }).map(function (p) { return p.pos; });
+  var oppStrongB = positions.filter(function (p) { return p.items[0] && p.items[0].winner === 'a'; }).map(function (p) { return p.pos; });
+  var recs = {
+    A: v63Recs('A', A, mA, rowsB, lg, seed, N, winA, weaknesses, oppStrongA),
+    B: v63Recs('B', B, mB, rowsA, lg, seed, N, winB, weaknesses, oppStrongB)
+  };
 
   /* 전술 포인트 3 (강점 · 약점 · 추천) */
   var tactPoints = [];
@@ -21710,8 +21938,11 @@ function v63RunSim() {
     if (bestGap) tactPoints.push({ k: '강점', t: 'A ' + bestGap.pos + ' ' + bestGap.lb + ' ' + f1(bestGap.a) + bestGap.unit + ' vs B ' + f1(bestGap.b) + bestGap.unit + ' (' + v63Signed(bestGap.d, 1, bestGap.unit) + ') — 이 포지션 우위를 로테이션 공격 비중으로 연결.' });
     var topW = weaknesses.filter(function (w) { return w.side === 'A'; })[0] || weaknesses[0];
     if (topW) tactPoints.push({ k: '약점', t: (topW.side === 'A' ? 'A' : 'B') + ' ' + topW.pos + ' ' + topW.lb + ' ' + f1(topW.cur) + topW.unit + ' (상대 ' + f1(topW.opp) + topW.unit + ' · 리그 ' + f1(topW.lg) + topW.unit + ') — 보완 시 승률 ' + v63Signed(topW.dPct, 1, '%p') + '.' });
-    var b1 = benchAll.A[0];
-    if (b1 && b1.dPct > 0.05) tactPoints.push({ k: '추천', t: 'A ' + V63_SLOT_KO[b1.slot] + ' ' + b1.outName + ' → ' + b1.inName + ' 교체 시 승률 ' + v63Signed(b1.dPct, 1, '%p') + ' (주 요인: ' + b1.factor + ').' });
+    var cardsA = (recs.A.stable || []).concat(recs.A.future || [], recs.A.small || []).sort(function (a, b) { return b.dPct - a.dPct; });
+    var b1 = null;
+    cardsA.forEach(function (x) { if (!b1 && x.dPct >= 0.3 && x.factorGood) b1 = x; });   /* 승률·주 요인 모두 나아지는 카드 우선 */
+    if (!b1) cardsA.forEach(function (x) { if (!b1 && x.dPct > 0.05) b1 = x; });
+    if (b1 && b1.dPct > 0.05) tactPoints.push({ k: '추천', t: 'A ' + V63_SLOT_KO[b1.slot] + ' ' + b1.outName + ' → ' + b1.inName + ' 교체 [' + b1.badge + '] 시 승률 ' + v63Signed(b1.dPct, 1, '%p') + (b1.factorGood ? ' (주 요인: ' + b1.factor + ').' : ' (같은 시드 1,000회 재실행 — 지표 한 항목은 열세, 합산 승률은 상승).') });
     else if (strategies[0]) tactPoints.push({ k: '추천', t: strategies[0].k + ' — ' + strategies[0].t.slice(0, 110) });
   })();
 
@@ -21765,7 +21996,7 @@ function v63RunSim() {
     powerA: v63Power(aggA, lgA), powerB: v63Power(aggB, lgB),
     contrib: contrib, positions: positions, rotations: { a: rotA, b: rotB, bestA: rA, bestB: rB },
     lineupVsBaseA: lineupVsBaseA, lineupVsBaseB: lineupVsBaseB, baseSentA: baseSentA, baseSentB: baseSentB,
-    weaknesses: weaknesses, strategies: strategies, stress: stress, bench: benchAll,
+    weaknesses: weaknesses, strategies: strategies, stress: stress, recs: recs,
     tactPoints: tactPoints, headline: headline,
     baseWinA: simBaseA.aWinPct, baseWinB: 100 - simBaseB.aWinPct,
     setInfo: trAn ? trAn.sets : null, battle: trAn ? trAn.battle : [], upset: trAn ? trAn.upset : null,
@@ -22168,7 +22399,7 @@ function v63SimOutHtml() {
     if (s.upset) {
       var up = s.upset, wob = s.wobble;
       var favNm = up.fav === 'A' ? s.aTeamName : s.bTeamName, undNm = up.fav === 'A' ? s.bTeamName : s.aTeamName;
-      h.push('<div class="v63-box wide"><div class="v63-bh"><span class="t">⑤ 업셋 조건 · 흔들림 요인 — 1,000경기 조건부 승률</span><span class="s">' + esc(favNm) + ' 우세 ' + f1(up.favWin) + '% · <em class="v63-b calc">계산</em></span></div><div class="v63-list">');
+      h.push('<div class="v63-box wide"><div class="v63-bh"><span class="t">④ 업셋 조건 · 흔들림 요인 — 1,000경기 조건부 승률</span><span class="s">' + esc(favNm) + ' 우세 ' + f1(up.favWin) + '% · <em class="v63-b calc">계산</em></span></div><div class="v63-list">');
       if (up.conds && up.conds.length) {
         up.conds.forEach(function (c, ci) {
           h.push('<div class="v63-bench"><span class="rk">업셋 조건 ' + (ci + 1) + '</span><span class="dp">' + f1(c.undWin) + '%</span>' +
@@ -22192,18 +22423,39 @@ function v63SimOutHtml() {
       h.push('</div><div class="v63-note">조건부 승률 = 1,000경기 중 그 조건이 나온 경기만 골라 계산한 시뮬레이션 승률 — 기준 승률보다 크게 오르는 조건이 업셋(하위 팀 승리) 조건, 반대로 우세 팀 승률이 크게 떨어지는 조건이 흔들림 요인.</div></div>');
     }
 
-    /* ④ 교체/보강 우선순위 Top 3 */
+    /* ⑤ 교체 추천 — 같은 팀 현재 소속만 · 성격별 3층 */
     ['A', 'B'].forEach(function (sd) {
-      var list = s.bench[sd] || [];
+      var R = (s.recs && s.recs[sd]) || { stable: [], future: [], small: [] };
       var teamNm = sd === 'A' ? s.aTeamName : s.bTeamName;
-      h.push('<div class="v63-box"><div class="v63-bh"><span class="t">④ 교체·보강 우선순위 Top 3 — ' + sd + ' · ' + esc(teamNm) + '</span><span class="s">벤치 후보 투입 Δ%p</span></div><div class="v63-list">');
-      if (!list.length) h.push('<div class="v63-empty">교체 가능한 벤치 후보(같은 팀·같은 포지션·공식 기록 보유)가 없습니다.</div>');
-      list.forEach(function (b, i) {
-        h.push('<div class="v63-bench"><span class="rk">' + (i + 1) + '위 · ' + V63_SLOT_KO[b.slot] + ' (' + b.pos + ')</span><span class="dp">' + (b.dPct > 0 ? v63Signed(b.dPct, 1, '%p') : '현 조합 우위 (' + v63Signed(b.dPct, 1, '%p') + ')') + '</span>' +
-          '<span class="chg">OUT <b>' + esc(b.outName) + '</b> → IN <b>' + esc(b.inName) + '</b></span>' +
-          '<span class="why">주 요인: ' + esc(b.factor) + ' · 같은 시드 1,000회 재실행 <em class="v63-b calc">계산</em></span></div>');
+      var notes = [], shown = 0;
+      function cardHtml(b, rk) {
+        return '<div class="v63-bench"><span class="rk">' + esc(rk) + ' · ' + V63_SLOT_KO[b.slot] + ' (' + b.pos + ')</span>' +
+          '<span class="dp">' + (b.dPct > 0.05 ? v63Signed(b.dPct, 1, '%p') : (b.dPct < -0.05 ? '현 조합 우위 (' + v63Signed(b.dPct, 1, '%p') + ')' : 'Δ 0.0%p')) + '</span>' +
+          '<span class="chg">OUT <b>' + esc(b.outName) + '</b> → IN <b>' + esc(b.inName) + '</b> <em class="v63-b ' + b.badgeCls + '">' + esc(b.badge) + '</em></span>' +
+          '<span class="why">' + esc(b.basis) + (b.factorGood === false ? ' · 지표 차 ' : ' · 주 요인 ') + esc(b.factor) + ' · 같은 시드 1,000회 재실행 <em class="v63-b calc">계산</em></span></div>';
+      }
+      h.push('<div class="v63-box"><div class="v63-bh"><span class="t">⑤ 교체 추천 — ' + sd + ' · ' + esc(teamNm) + '</span><span class="s">같은 팀 현재 소속만 · 1,000회 Δ%p</span></div><div class="v63-list">');
+      [['stable', '안정·즉시전력'], ['future', '퓨처스·컵 1군 환산'], ['small', '1군 소표본·잠재력']].forEach(function (td) {
+        var list = R[td[0]] || [], dr = R.dropped && R.dropped[td[0]];
+        if (!list.length) {
+          if (dr) notes.push(td[1] + ' 후보 ' + dr.n + '명 모두 Δ −3%p 이하(최고 ' + dr.name + ' ' + v63Signed(dr.best, 1, '%p') + ')');
+          return;
+        }
+        shown += list.length;
+        h.push('<div class="v63-row"><span class="nm">' + td[1] + '</span><span class="v">' + list.length + '명</span></div>');
+        list.forEach(function (b, i) { h.push(cardHtml(b, (i + 1) + '위')); });
       });
-      h.push('</div></div>');
+      if (!shown) {
+        var ab = R.anyBest;
+        if (ab) {
+          h.push('<div class="v63-row"><span class="nm">참고 — 가장 가까운 카드</span><span class="v">Δ −3%p 기준 미달</span></div>');
+          h.push(cardHtml({ slot: ab.slot, pos: ab.pos, outName: ab.outName, inName: ab.inName, dPct: ab.dPct, factor: ab.factor, factorGood: ab.factorGood, basis: ab.basis, badge: ab.badge + ' · 현 조합 우위', badgeCls: ab.badgeCls }, '참고'));
+        } else {
+          h.push('<div class="v63-empty">같은 팀 현재 소속 선수 중 1군·컵·퓨처스 기록을 가진 교체 후보가 없습니다.</div>');
+        }
+      }
+      if (notes.length) h.push('<div class="v63-note">' + esc(notes.join(' · ')) + '</div>');
+      h.push('</div>' + (sd === 'A' ? '<div class="v63-note"> 같은 팀 현재 소속(등록) 선수만 후보 — 이적·방출·은퇴·자유신분·군입대·타 구단은 제외. ① 안정·즉시전력 = 1군 25세트 이상·포지션 경쟁력(약점 지표·상대 강점 포지션 우선) ② 퓨처스·컵 1군 환산 = 대회 기록을 교차 표본 실측 차로 1군 환산한 값 ③ 소표본·잠재력 = 1군 표본 25세트 미만, 1군+환산 누적의 상위 80% 구간과 포지션 적합도 기준. 유형별 2명까지, 같은 시드 1,000회에서 Δ −3%p 아래로 떨어지는 후보는 표시하지 않습니다.</div>' : '') + '</div>');
     });
     h.push('</div>');
   }
@@ -23294,6 +23546,7 @@ window.KOVO_DEBUG = {
   V2163: V2163, V63PD: V63PD, v2163LabLineup: v2163LabLineup, v63RunSim: v63RunSim, v63BestSlots: v63BestSlots,
   v63Model: v63Model, v63SimCore: v63SimCore, v63League: v63League, v63Power: v63Power, v63Rotations: v63Rotations,
   v63RowCounts: v63RowCounts, v63Rates: v63Rates, v63Squad: v63Squad, v63Candidates: v63Candidates,
+  v63CandPool: v63CandPool, v63Recs: v63Recs, v63PlayerInfo: v63PlayerInfo, v63Potential: v63Potential, v63InTeamNow: v63InTeamNow,
   v63LoadSaved: v63LoadSaved, v63Persist: v63Persist, v63Assign: v63Assign, v63SavedById: v63SavedById,
   v2163ProDeepHtml: v2163ProDeepHtml, v2163ProDeepRender: v2163ProDeepRender, v63PdData: v63PdData, v63PdRallySeq: v63PdRallySeq,
   v2163PreviewDeepHtml: v2163PreviewDeepHtml, v2163ReviewDeepHtml: v2163ReviewDeepHtml, v2163DeepAiHtml: v2163DeepAiHtml,
@@ -23789,6 +24042,11 @@ window.KOVO_DEBUG = {
 .v63-b.raw{color:var(--muted)}
 .v63-b.warn{color:var(--danger-ink);background:var(--danger-soft);border-color:var(--danger-line)}
 .v63-b.ok{color:var(--success-ink);background:var(--success-soft);border-color:var(--success-line)}
+/* v2.16.8 — 교체 추천 성격 배지(퓨처스·컵 1군 환산 / 1군 소표본·잠재력) */
+.v63-b.fut{color:#6d28d9;background:#f5f3ff;border-color:#ddd6fe}
+.v63-b.pot{color:#0f766e;background:#f0fdfa;border-color:#99f6e4}
+:root[data-theme="dark"] .v63-b.fut{color:#c4b5fd;background:#2a2145;border-color:#4c3a7a}
+:root[data-theme="dark"] .v63-b.pot{color:#5eead4;background:#0e2f2c;border-color:#1d6159}
 :root[data-theme="dark"] .v63-b.approx{color:#ffd27a;background:#3a2c10;border-color:#6b511a}
 
 /* 컨트롤 줄 */
