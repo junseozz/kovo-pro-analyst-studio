@@ -19700,7 +19700,11 @@ function v2161ObserveAll() {
       var lu = (sm && sm[sel]) ? sm[sel] : v2161SnapLineup(key, sel);
       if (lu) {
         var ph = phaseOf(g);
-        if (ph === 'live') { res.lu = lu; res.setNo = sel; res.src = 'official'; res.rot = null; }
+        if (ph === 'live') {
+          var _L = null; try { _L = gameLive(g); } catch (_eL) { _L = null; }
+          var _curSet = Number((res.rot && res.rot.rset) || (_L && _L.setIng) || 0);
+          if (!(res.rot && res.rot.luMerged && sel === _curSet)) { res.lu = lu; res.setNo = sel; res.src = 'official'; res.rot = null; }
+        }
         else if (ph === 'done' && res.setNo !== sel) { res.lu = lu; res.setNo = sel; res.src = 'official'; }
         if (res.lu) { res.hLib = [res.lu.hp7, res.lu.hp8].filter(Boolean); res.aLib = [res.lu.ap7, res.lu.ap8].filter(Boolean); }
       }
