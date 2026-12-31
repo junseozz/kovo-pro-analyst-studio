@@ -18288,6 +18288,7 @@ function wbRenderSections(g, season, data) {
   if (mobile) {
     /* 모바일: 활성 탭 패널만 먼저. 비활성 탭(선수 분석·엔트리·지표)은 그 탭을 누르면 wbTab()에서 채운다 */
     V215.wbSeq = (V215.wbSeq || 0) + 1;
+    V215.built = { court: 1 };              /* 활성 탭 외 패널은 다음에 열 때 최신 데이터로 채운다 */
     if (tab !== 'court') wbFillPane(tab, g, season, data);
   } else {
     wbFillPane('player', g, season, data);
