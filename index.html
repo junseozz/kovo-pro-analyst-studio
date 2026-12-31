@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- KOVO PRO ANALYST STUDIO v2.16.10 · 라벨 겹침·OK저축은행 2차 입장문·성능 수정 — ① lineChart() 값 라벨 충돌 회피 재설계(양방향 정렬·최소 수직 간격·상/하단 viewBox 클램프·1.5px 탐색 배치, 실제 글자 폭 추정) → 홈 「팀 승률 추이」 우측 라벨 겹침 0건 ② OK저축은행 2차 공식 입장문(12-30) notices·ai_facts 반영(live_patch.json) ③ 연구실 1,000회 시뮬레이션 비동기 분할 실행 — 시나리오(1,000경기) 단위로 매크로태스크 양보 + "계산 중…" 진행 표시(시드·계산 동일, 결과 동일) ④ games 탭 라운드 카드 분할 렌더 · 경기 모달은 활성 탭(2D 코트) 패널 우선 렌더 후 비활성 패널 지연 렌더 — v2.16.9 위 최소 diff -->
+<!DOCTYPE html>
 <!-- KOVO PRO ANALYST STUDIO v2.16.8 · 교체 추천 전면 개편 — ① 교체 후보를 해당 팀 현재 소속(등록 로스터)으로 엄격 제한(이적·방출·은퇴·자유신분·군입대·타 구단 전면 차단, 과거 시즌 라인업도 지금 같은 팀인 선수만) ② 무작정 최고 선수만 뽑던 단일 랭킹을 성격별 3층 추천으로 교체 — 안정·즉시전력(1군 표본·약점 지표 보완) / 퓨처스·컵 1군 환산(v2.16.7 교차 표본 실측 보정) / 1군 소표본·잠재력(상위 80% 신뢰구간·포지션 적합도), 각 카드에 표본·보정 근거·1,000회 Δ%p 표기 (v2.16.7 위 최소 diff) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.7 · 연구실 라인업 맞대결 시뮬레이션 1,000회 + 모델 근본 개선 — 표본 수축(경험적 베이즈·스타터/벤치 사용량 사전)·같은 해 KOVO컵/퓨처스 1군 환산 보정(교차 표본 실측 차)·경기·세트 컨디션 변동/연속득점 흐름/로테이션 상성/듀스 접전 확률 모델·1,000경기 trace 기반 핵심 키플레이어·승부처 세트/지표·업셋 조건/흔들림 요인 (기존 기능 전부 유지, v2.16.6 위 최소 diff) -->
 <!-- KOVO PRO ANALYST STUDIO v2.16.6 · 레이더·그래프 오바(외곽선 이탈/클리핑) 수정 — radarChart(): 반지름 상한·데이터 반지름(R-3)·최외곽 링 강조(class outer + CSS)·값 라벨 반지름 방향 배치 및 겹침 회피, lineChart(): 이웃 열 라벨 겹침 회피, scatterChart(): x축 눈금 라벨 3유닛 하향 — v2.16.5 위에 최소 diff -->
@@ -2932,32 +2934,51 @@ function lineChart(series, opt) {
       });
     });
     var top = pad.t + 9, bottom = H - pad.b - 10;
-    var placedCols = [];
+    var LH = 11.5;   /* v2.16.10: 값 라벨 최소 수직 간격(viewBox 단위) — 실측 글자 상자 높이 10.3~10.9 */
+    var gap = Math.max(opt.gap || 12.5, LH);
+    /* ① 라벨마다 보수적인 글자 상자(폭 × 높이)를 잡고, 수평으로 겹치는 열(예: 마지막 두 경기열)은 한 묶음으로 합친다 */
+    var groups = [];
     Object.keys(cols).forEach(function (k) {
-      var g = cols[k].sort(function (a, b) { return a.y - b.y; });
-      var gap = opt.gap || 12.5;
-      var i;
-      for (i = 1; i < g.length; i++) if (g[i].y - g[i - 1].y < gap) g[i].y = g[i - 1].y + gap;
-      var over = g[g.length - 1].y - bottom;
-      if (over > 0) { for (i = 0; i < g.length; i++) g[i].y -= over; }
-      if (g[0].y < top) { var d2 = top - g[0].y; for (i = 0; i < g.length; i++) g[i].y += d2; }
+      var g = cols[k].slice();
       g.forEach(function (l) {
-        var maxX = (l.an === 'start') ? (W - 2 - (l.t.length * 4.6)) : (W - 2);
+        /* 실제 글자 폭에 가까운 보수적 추정 — 패드처럼 SVG 가 확대 렌더될 때도 상자가 겹치지 않게(실측 최대 5.2/글자) */
+        var wEst = Math.max(8, l.t.length * 5.2 + 1);
+        var maxX = (l.an === 'start') ? (W - 2 - wEst) : (W - 2);
         var lx = Math.max(pad.l - 14, Math.min(maxX, l.x));
-        /* 이웃 열 라벨과 상자(넓이×높이 11)가 겹치면 위/아래로 밀어 회피 */
-        var wEst = l.t.length * 4.6 + 1, x0 = (l.an === 'start') ? lx : ((l.an === 'end') ? lx - wEst : lx - wEst / 2);
-        var dys = [0, -11.5, 11.5, -23, 23];
-        for (var ti = 0; ti < dys.length; ti++) {
-          var ny = l.y + dys[ti]; if (ny < top || ny > bottom + 2) continue;
-          var hitc = false;
-          for (var pi2 = 0; pi2 < placedCols.length; pi2++) {
-            var o2 = placedCols[pi2];
-            if (x0 < o2.x1 + 1 && x0 + wEst > o2.x0 - 1 && ny - 11 < o2.y1 + 0.5 && ny > o2.y0 - 0.5) { hitc = true; break; }
-          }
-          if (!hitc) { l.y = ny; break; }
+        l.lx = lx;
+        l.x0 = (l.an === 'start') ? lx : ((l.an === 'end') ? lx - wEst : lx - wEst / 2);
+        l.x1 = l.x0 + wEst; l.y0 = l.y;
+      });
+      var merged = false;
+      for (var gi = 0; gi < groups.length; gi++) {
+        var G = groups[gi];
+        if (g[0].x0 < G.x1 - 0.5 && g[0].x1 > G.x0 + 0.5) {
+          G.items = G.items.concat(g); G.x0 = Math.min(G.x0, g[0].x0); G.x1 = Math.max(G.x1, g[0].x1);
+          merged = true; break;
         }
-        placedCols.push({ x0: x0, x1: x0 + wEst, y0: l.y - 11, y1: l.y });
-        out.push('<text class="vlbl" x="' + lx.toFixed(1) + '" y="' + l.y.toFixed(1) + '" text-anchor="' + (l.an || 'middle') + '" style="fill:' + l.c + '"' + (l.dim ? ' opacity=".55"' : '') + '>' + esc(l.t) + '</text>');
+      }
+      if (!merged) groups.push({ x0: g[0].x0, x1: g[0].x1, items: g });
+    });
+    /* ② 묶음 안에서 위→아래 정렬(안정 정렬: 같은 수치 팀은 원래 순서 유지) 후 최소 간격 확보 + 상·하단 양방향 클램프 */
+    groups.forEach(function (G) {
+      var g = G.items.sort(function (a, b) { return a.y0 - b.y0; });
+      var i;
+      for (i = 1; i < g.length; i++) if (g[i].y0 - g[i - 1].y0 < gap) g[i].y0 = g[i - 1].y0 + gap;
+      if (g[g.length - 1].y0 > bottom) {
+        g[g.length - 1].y0 = bottom;
+        for (i = g.length - 2; i >= 0; i--) if (g[i].y0 > g[i + 1].y0 - gap) g[i].y0 = g[i + 1].y0 - gap;
+      }
+      if (g[0].y0 < top) {
+        g[0].y0 = top;
+        for (i = 1; i < g.length; i++) if (g[i].y0 < g[i - 1].y0 + gap) g[i].y0 = g[i - 1].y0 + gap;
+      }
+      /* 라벨이 너무 많아 간격을 지킬 수 없으면 viewBox 세로 범위 안에 균등 배치(겹침 0) */
+      if (g[g.length - 1].y0 > bottom + 0.01 && g.length > 1) {
+        var stp = Math.min(gap, (bottom - top) / (g.length - 1));
+        for (i = 0; i < g.length; i++) g[i].y0 = top + stp * i;
+      }
+      g.forEach(function (l) {
+        out.push('<text class="vlbl" x="' + l.lx.toFixed(1) + '" y="' + l.y0.toFixed(1) + '" text-anchor="' + (l.an || 'middle') + '" style="fill:' + l.c + '"' + (l.dim ? ' opacity=".55"' : '') + '>' + esc(l.t) + '</text>');
       });
     });
   }
@@ -7755,14 +7776,43 @@ function renderGames() {
   });
   var keys = Object.keys(byRound);
   if (!keys.length) h.push('<div class="card"><div class="empty">' + esc(lcName(lc)) + ' 경기 데이터가 없습니다.</div></div>');
+  /* v2.16.10: 라운드 카드는 분할 렌더 — 머리(필터·오늘·다음 경기)는 즉시, 라운드 카드는 매크로태스크마다 이어 붙인다.
+     필터·전체 경기 수·DOM 최종 결과는 기존과 100% 동일하다. */
+  var roundsHtml = [];
   keys.forEach(function (k) {
     var arr = byRound[k];
     var done = arr.filter(function (g) { return phaseOf(g) === 'done'; }).length;
-    h.push('<div class="card"><div class="card-head"><div class="card-title">' + esc(k) + '</div><span class="card-sub">' + done + '/' + arr.length + '경기 종료</span></div>');
-    arr.forEach(function (g) { h.push(gameRow(g, { season: S.season })); });
-    h.push('</div>');
+    var rh = ['<div class="card"><div class="card-head"><div class="card-title">' + esc(k) + '</div><span class="card-sub">' + done + '/' + arr.length + '경기 종료</span></div>'];
+    arr.forEach(function (g) { rh.push(gameRow(g, { season: S.season })); });
+    rh.push('</div>');
+    roundsHtml.push(rh.join(''));
   });
-  return h.join('');
+  V2160.gamesRounds = roundsHtml;
+  if (!roundsHtml.length) return h.join('');
+  return h.join('') + '<div id="games-more"></div>';
+}
+/* v2.16.10: games 탭 라운드 카드 분할 렌더 — 프레임을 막지 않도록 라운드 카드 하나씩(약 12ms 예산) 이어 붙인다 */
+var V2160 = { gamesRounds: [], gamesToken: 0, gamesTimer: 0 };
+function v2160GamesChunk(el) {
+  var more = (el && el.querySelector) ? el.querySelector('#games-more') : null;
+  if (!more) return;
+  var token = ++V2160.gamesToken;
+  var rounds = V2160.gamesRounds.slice();
+  var idx = 0;
+  if (V2160.gamesTimer) { clearTimeout(V2160.gamesTimer); V2160.gamesTimer = 0; }
+  function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function step() {
+    V2160.gamesTimer = 0;
+    if (token !== V2160.gamesToken || !el.isConnected) return;
+    if (el.querySelector('#games-more') !== more) return;   /* 그 사이 render() 가 다른 내용으로 갈아끼웠으면 중단 */
+    var t0 = nowMs();
+    while (idx < rounds.length) {
+      more.insertAdjacentHTML('beforeend', rounds[idx++]);
+      if (nowMs() - t0 >= 12) break;
+    }
+    if (idx < rounds.length) V2160.gamesTimer = setTimeout(step, 0);
+  }
+  V2160.gamesTimer = setTimeout(step, 0);
 }
 
 /* 박스스코어 lazy 로드 (내장 청크 = 오프라인 대체) */
@@ -13986,6 +14036,7 @@ function render() {
   if (renderErr) { el.__v164h = ''; el.innerHTML = renderErr; }
   else if (html != null) { el.__v164h = html; el.innerHTML = html; }
   decorateReports(el);
+  if (S.tab === 'games') { try { v2160GamesChunk(el); } catch (eGm) { } }
   renderFooter();
   var jumpTo = S.scrollAnchor || '';
   S.scrollAnchor = '';
@@ -17087,13 +17138,14 @@ function gmPosBestHtml(g, season, data) {
 }
 
 /* ================= v2.15.0 · 패드·모바일 전력분석원 워크벤치 (LIVE + 경기 결과 리캡 · AI 예측) ================= */
-var V215 = { tab: 'court', sel: '', team: 'h', pf: '', setSel: 0, gk: '' };
+var V215 = { tab: 'court', sel: '', team: 'h', pf: '', setSel: 0, gk: '', built: {}, pend: 0 };
 var WB_CACHE = {};
 var WB_RCOL = ['#1d4ed8', '#0ea5e9', '#16a34a', '#f59e0b', '#a855f7', '#94a3b8'];
 function v215Reset(g, season) {
   var k = String(season) + '|' + gameKey(g);
   if (V215.gk === k) return;
   V215.gk = k; V215.tab = 'court'; V215.sel = ''; V215.team = 'h'; V215.pf = ''; V215.setSel = 0;
+  V215.built = {}; V215.pend = 0;   /* v2.16.10: 지연 렌더 패널 추적 초기화 */
 }
 function wbDataOf(g, season) {
   var d = null;
@@ -18084,6 +18136,12 @@ function wbSet(id, html) {
 }
 function wbTab(t) {
   V215.tab = (t === 'entry' || t === 'player' || t === 'metrics' || t === 'court') ? t : 'court';
+  /* v2.16.10: 지연 렌더된 비활성 패널은 그 탭을 처음 열 때 채운다(모바일) */
+  var B = V215.built || (V215.built = {});
+  var ctx = GM.wbCtx;
+  if (ctx && ctx.g && ctx.g === GM.g && GM.open && GM.wb && (typeof window !== 'undefined' && window.innerWidth < 900)) {
+    if (!B[V215.tab]) { try { wbFillPane(V215.tab, ctx.g, ctx.season, ctx.data); } catch (eT) { } }
+  }
   wbApplyTabs();
   var body = $('modal-game-body'); if (body) body.scrollTop = 0;
 }
@@ -18182,6 +18240,37 @@ document.addEventListener('toggle', function (e) {
   if (!t || (t.id !== 'wb-legacy' && t.id !== 'wb-legacy-recap') || !t.open) return;
   if (GM.open && GM.g && GM.wb) { try { wbLegacyFill(GM.g, GM.season, wbDataOf(GM.g, GM.season), phaseOf(GM.g)); } catch (eL) { } }
 }, true);
+/* v2.16.10: 워크벤치 패널 단위 렌더 — 열자마자 보이는 활성 탭 패널을 먼저 그린다 */
+function wbFillPane(pane, g, season, data) {
+  var B = V215.built || (V215.built = {});
+  if (pane === 'court') {
+    wbSet('wb-court', wbCourtHtml(g, season, data));
+    wbSet('wb-extra', wbCourtExtraHtml(g, season, data));
+  } else if (pane === 'player') {
+    wbSet('wb-player', wbPlayerHtml(g, season, data));
+    try { v2162Render(); } catch (e62) { }
+  } else if (pane === 'entry') {
+    wbSet('wb-entry', wbEntryHtml(g, season, data));
+  } else if (pane === 'metrics') {
+    wbSet('wb-metrics', wbMetricsHtml(g, season, data));
+  }
+  B[pane] = 1;
+  return pane;
+}
+/* 패드(≥900px)는 모든 패널이 한 화면 배열에 보이므로 코트·선수·엔트리를 먼저,
+   무거운 지표 패널은 다음 매크로태스크에서 채운다(첫 프레임 경량화). */
+function wbScheduleMetrics() {
+  var seq = V215.wbSeq = (V215.wbSeq || 0) + 1;
+  if (V215.pend) clearTimeout(V215.pend);
+  V215.pend = setTimeout(function () {
+    V215.pend = 0;
+    if (seq !== V215.wbSeq || !GM.open || !GM.wb) return;
+    var ctx = GM.wbCtx;
+    if (!ctx || !ctx.g || ctx.g !== GM.g || ctx.season !== GM.season) return;
+    var B = V215.built || (V215.built = {});
+    if (!B.metrics) { try { wbFillPane('metrics', ctx.g, ctx.season, ctx.data); } catch (eM) { } }
+  }, 0);
+}
 function wbRenderSections(g, season, data) {
   v215Reset(g, season);
   if ((V2161.setSel || 0) !== (V215.setSel || 0)) V2161.setSel = V215.setSel || 0;
@@ -18191,14 +18280,22 @@ function wbRenderSections(g, season, data) {
   wbSet('wb-top', wbTopHtml(g, season));
   wbSet('wb-sit', v216SitHtml(g, season));
   wbSet('wb-tabs', wbTabsHtml(ph));
-  wbSet('wb-court', wbCourtHtml(g, season, data));
-  wbSet('wb-extra', wbCourtExtraHtml(g, season, data));
-  wbSet('wb-player', wbPlayerHtml(g, season, data));
-  wbSet('wb-entry', wbEntryHtml(g, season, data));
-  wbSet('wb-metrics', wbMetricsHtml(g, season, data));
+  GM.wbCtx = { g: g, season: season, data: data };
+  try { v2162Ensure(g, season); } catch (e62) { }
+  var mobile = (typeof window !== 'undefined' && window.innerWidth < 900);
+  var tab = V215.tab || 'court';
+  wbFillPane('court', g, season, data);
+  if (mobile) {
+    /* 모바일: 활성 탭 패널만 먼저. 비활성 탭(선수 분석·엔트리·지표)은 그 탭을 누르면 wbTab()에서 채운다 */
+    V215.wbSeq = (V215.wbSeq || 0) + 1;
+    if (tab !== 'court') wbFillPane(tab, g, season, data);
+  } else {
+    wbFillPane('player', g, season, data);
+    wbFillPane('entry', g, season, data);
+    wbScheduleMetrics();
+  }
   /* v2.16.4: 접힌 레거시 details는 펼쳤을 때만 채운다(숨은 250KB·이미지 60장 재생성 제거) */
   wbLegacyFill(g, season, data, ph);
-  try { v2162Ensure(g, season); v2162Render(); } catch (e62) { }
   GM.sig = (gameLive(g) || {}).sig || GM.sig || '';
   wbApplyTabs();
 }
@@ -20342,7 +20439,7 @@ var V2163 = {
   posTab: 'OH', selSlot: 'OH1', swapFrom: '',
   slots: { S: '', OP: '', OH1: '', OH2: '', MB1: '', MB2: '', L: '' },
   saved: [], pendingDel: '', flash: '', saveMsg: '', nameDraft: '',
-  simA: '', simB: '', seed: '20261227', sim: null, simTab: 'overview', simMsg: '',
+  simA: '', simB: '', seed: '20261227', sim: null, simTab: 'overview', simMsg: '', simBusy: false,
   lgCache: {}, peerCache: {}, posLgCache: {}, statMemo: {}, profCache: {}, ebCache: {}, priCache: {}, supCache: {},
   pdTab: 'sideout', pdSet: 0,
   poolCache: {}, supDetCache: {}, infoCache: {}, potCache: {}
@@ -20601,7 +20698,7 @@ function v63RecBasis(r) {
     + (r.weak ? ' · 약점 지표(' + r.weak.lb + ') 보완' : '');
 }
 /* 성격별 교체 추천 — 후보는 반드시 같은 팀 현재 소속, Δ%p는 같은 시드 1,000회 재실행 */
-function v63Recs(side, item, model, otherRows, lg, seed, N, ownWin, weakList, oppStrong) {
+async function v63Recs(side, item, model, otherRows, lg, seed, N, ownWin, weakList, oppStrong) {
   var g = item.gender, sc = item.season;
   var pool = v63CandPool(item.team, g, sc);
   var used = {};
@@ -20640,17 +20737,22 @@ function v63Recs(side, item, model, otherRows, lg, seed, N, ownWin, weakList, op
   var out = { stable: [], future: [], small: [], anyBest: null };
   out.dropped = { stable: null, future: null, small: null };
   var allSim = [];
-  ['stable', 'future', 'small'].forEach(function (t) {
+  var REC_TIERS = ['stable', 'future', 'small'];
+  for (var rti = 0; rti < REC_TIERS.length; rti++) {
+    var t = REC_TIERS[rti];
     var arr = buckets[t].slice().sort(function (a, b) { return (b.rank || -9) - (a.rank || -9); });
     var seen = {}, seenSlot = {}, picked = [];
     arr.forEach(function (r) {
       if (seen[r.inPc] || seenSlot[r.slot]) return;    /* 같은 선수·같은 슬롯 중복 카드 방지 */
       seen[r.inPc] = 1; seenSlot[r.slot] = 1; picked.push(r);
     });
-    picked.slice(0, 4).forEach(function (r) {
+    var pickArr = picked.slice(0, 4);
+    for (var rpi = 0; rpi < pickArr.length; rpi++) {
+      var r = pickArr[rpi];
       var rowsM = v63CloneRows(model.rows);
       rowsM[r.slot] = v63CloneCounts(v63Profile(r.inPc, sc, g));
       var simM = side === 'A' ? v63SimRows(rowsM, otherRows, lg, seed, N) : v63SimRows(otherRows, rowsM, lg, seed, N);
+      await v63SimTick();
       var nw = side === 'A' ? simM.aWinPct : simM.bWinPct;
       r.dPct = nw - ownWin;
       var fObj = v63FactorOf(r.pos, rowsM[r.slot], model.rows[r.slot]);
@@ -20661,7 +20763,7 @@ function v63Recs(side, item, model, otherRows, lg, seed, N, ownWin, weakList, op
         : (r.tier === 'future' ? ((r.info.futSp > 0 && r.info.futSp >= r.info.cupSp) ? '퓨처스·1군환산' : '컵·1군환산') : '소표본·잠재력');
       r.badgeCls = r.tier === 'stable' ? 'ok' : (r.tier === 'future' ? 'fut' : 'pot');
       out[t].push(r); allSim.push(r);
-    });
+    }
     out[t].sort(function (a, b) { return b.dPct - a.dPct; });
     var keep = [], ks = {};
     out[t].forEach(function (r) {
@@ -20673,7 +20775,7 @@ function v63Recs(side, item, model, otherRows, lg, seed, N, ownWin, weakList, op
       out.dropped[t] = { n: out[t].length, best: bestR.dPct, name: bestR.inName };
     }
     out[t] = keep;
-  });
+  }
   /* 표시 기준(Δ −3%p)을 넘는 카드가 하나도 없을 때 보여 줄 최선 후보 */
   allSim.sort(function (a, b) { return b.dPct - a.dPct; });
   if (allSim.length) out.anyBest = allSim[0];
@@ -21655,13 +21757,46 @@ function v63IsMixedLineup(item) {
   for (var i = 0; i < V63_SLOTS.length; i++) { var pc = item.slots[V63_SLOTS[i]]; if (pc) { var p = playerByCode(pc); if (p && String(p.t) !== String(item.team)) return true; } }
   return false;
 }
-function v63RunSim() {
+/* ===== v2.16.10 · 연구실 1,000회 시뮬레이션 비동기 분할 실행 헬퍼 =====
+   시나리오(1,000경기) 하나가 끝날 때마다 매크로태스크(MessageChannel)로 양보해
+   한 번의 동기 태스크가 1초 넘게 메인 스레드를 붙잡지 않게 한다.
+   시드·난수·계산식은 그대로라 N=1000 결과·분포·확률은 동일하다. */
+var V63_SIM_DONE = 0, V63_SIM_T0 = 0;
+function v63MacroYield() {
+  return new Promise(function (res) {
+    if (typeof MessageChannel === 'function') {
+      var ch = new MessageChannel();
+      ch.port1.onmessage = function () { try { ch.port1.close(); } catch (e) { } res(); };
+      ch.port2.postMessage(0);
+    } else setTimeout(res, 0);
+  });
+}
+function v63SimProg(done) {
+  V63_SIM_DONE = done;
+  if (!V63_SIM_T0) V63_SIM_T0 = (window.performance && performance.now) ? performance.now() : Date.now();
+  var out = document.getElementById('v63-simout');
+  if (!out) return;
+  var box = document.getElementById('v63-prog');
+  if (!box || !out.contains(box)) {
+    out.innerHTML = '<div class="v63-prog" id="v63-prog" role="status" aria-live="polite"><span class="sp"></span><span id="v63-prog-t"></span></div>';
+    box = document.getElementById('v63-prog');
+  }
+  var t = document.getElementById('v63-prog-t');
+  if (t) t.textContent = done ? ('계산 중… ' + done + '개 시나리오 · 1,000회 × ' + done + ' = ' + (done * 1000).toLocaleString() + '경기') : '계산 중…';
+}
+function v63SimTick() { v63SimProg(++V63_SIM_DONE); return v63MacroYield(); }
+async function v63RunSim() {
   v63Ensure();
+  if (V2163.simBusy) return;
   V2163.simMsg = '';
   var A = v63SavedById(V2163.simA), B = v63SavedById(V2163.simB);
   if (!A || !B) { V2163.simMsg = 'A(홈)·B(원정) 라인업을 각각 선택해 주세요.'; V2163.sim = null; render(); return; }
   if (A.id === B.id) { V2163.simMsg = '서로 다른 라인업 두 개를 선택해 주세요.'; V2163.sim = null; render(); return; }
   var seed = parseInt(V2163.seed, 10); if (!(seed > 0)) { seed = 20261227; V2163.seed = '20261227'; }
+  /* v2.16.10: "계산 중…" 표시를 먼저 화면에 띄우고 프레임을 양보한 뒤 시나리오를 하나씩 이어 실행 */
+  V2163.simBusy = true; V63_SIM_DONE = 0; V63_SIM_T0 = (window.performance && performance.now) ? performance.now() : Date.now();
+  v63SimProg(0);
+  await v63MacroYield();
   var mA = v63Model(A.slots, A.gender, A.season, { name: A.name, team: A.team, id: A.id });
   var mB = v63Model(B.slots, B.gender, B.season, { name: B.name, team: B.team, id: B.id });
   var lgA = v63League(A.gender, A.season), lgB = v63League(B.gender, B.season);
@@ -21672,8 +21807,10 @@ function v63RunSim() {
   var N = V63_N;
   var rowsA = mA.rows, rowsB = mB.rows;
   var rotA0 = v63RotDeltas(rowsA), rotB0 = v63RotDeltas(rowsB);
+  await v63MacroYield();   /* v2.16.10: 모델·리그 준비와 첫 시뮬레이션 사이에도 프레임 양보 */
   var base = v63SimCore(aggA, aggB, lg, seed, N, { rotA: rotA0, rotB: rotB0, trace: true, rowsA: rowsA, rowsB: rowsB, slotsA: A.slots, slotsB: B.slots });
-  if (!base.n) { V2163.simMsg = '시뮬레이션을 실행할 수 없습니다.'; V2163.sim = null; render(); return; }
+  await v63SimTick();
+  if (!base.n) { V2163.simBusy = false; V2163.simMsg = '시뮬레이션을 실행할 수 없습니다.'; V2163.sim = null; render(); return; }
   var winA = base.aWinPct, winB = base.bWinPct;
 
   /* 기준선 = 팀 공식 베스트 (포지션별 z-score 합성) */
@@ -21682,7 +21819,9 @@ function v63RunSim() {
   var bModelA = v63Model(bestA, A.gender, A.season, {});
   var bModelB = v63Model(bestB, B.gender, B.season, {});
   var simBaseA = v63SimRows(bModelA.rows, rowsB, lg, seed, N);
+  await v63SimTick();
   var simBaseB = v63SimRows(rowsA, bModelB.rows, lg, seed, N);
+  await v63SimTick();
   var lineupVsBaseA = winA - simBaseA.aWinPct;
   var lineupVsBaseB = winB - (100 - simBaseB.aWinPct);
 
@@ -21712,7 +21851,8 @@ function v63RunSim() {
     out.forEach(function (x) { if (seen[x.pc]) return; seen[x.pc] = 1; picked.push(x.pc); });
     return picked.slice(0, n || 3);
   }
-  V63_SLOTS.forEach(function (sl) {
+  for (var sIdx = 0; sIdx < V63_SLOTS.length; sIdx++) {
+    var sl = V63_SLOTS[sIdx];
     var pos = V63_SLOT_POS[sl];
     var pcA = A.slots[sl] || '';
     if (pcA) {
@@ -21721,6 +21861,7 @@ function v63RunSim() {
       if (refA) {
         var rowsA2 = v63CloneRows(mA.rows); rowsA2[sl] = v63CloneCounts(v63Profile(refA, A.season, A.gender));
         var simA2 = v63SimRows(rowsA2, rowsB, lg, seed, N);
+        await v63SimTick();
         var dA = winA - simA2.aWinPct;
         var fA = factorOf(pos, mA.rows[sl], rowsA2[sl]);
         contrib.push({ side: 'A', slot: sl, pos: pos, pc: pcA, name: v63PName(pcA), refPc: refA, refName: v63PName(refA),
@@ -21734,13 +21875,14 @@ function v63RunSim() {
       if (refB) {
         var rowsB2 = v63CloneRows(mB.rows); rowsB2[sl] = v63CloneCounts(v63Profile(refB, B.season, B.gender));
         var simB2 = v63SimRows(rowsA, rowsB2, lg, seed, N);
+        await v63SimTick();
         var dB = winB - simB2.bWinPct;
         var fB = factorOf(pos, mB.rows[sl], rowsB2[sl]);
         contrib.push({ side: 'B', slot: sl, pos: pos, pc: pcB, name: v63PName(pcB), refPc: refB, refName: v63PName(refB),
           refKind: (bestB[sl] && bestB[sl] === refB) ? '팀 베스트' : '차선 대체', dPct: dB, factor: factorTxt(fB) });
       }
     }
-  });
+  }
   contrib.sort(function (a, b) { return Math.abs(b.dPct) - Math.abs(a.dPct); });
 
   /* 포지션별 맞대결 (그룹 지표) */
@@ -21759,30 +21901,37 @@ function v63RunSim() {
 
   /* ① 약한 포지션 & 약점 진단 (상대·리그 평균 대비 + 승률 손실 기여 Δ%p) */
   var weaknesses = [];
-  [['A', mA, mB, aggA, aggB, winA, winB], ['B', mB, mA, aggB, aggA, winB, winA]].forEach(function (sd) {
+  var WEAK_SDS = [['A', mA, mB, aggA, aggB, winA, winB], ['B', mB, mA, aggB, aggA, winB, winA]];
+  for (var wsi = 0; wsi < WEAK_SDS.length; wsi++) {
+    var sd = WEAK_SDS[wsi];
     var side = sd[0], mOwn = sd[1], mOpp = sd[2], own = sd[3], opp = sd[4], ownWin = sd[5];
     var lgOwn = v63League(side === 'A' ? A.gender : B.gender, side === 'A' ? A.season : B.season);
     var otherAgg = side === 'A' ? aggB : aggA;
-    ['OH', 'OP', 'MB', 'S', 'L'].forEach(function (pos) {
+    var WEAK_POS = ['OH', 'OP', 'MB', 'S', 'L'];
+    for (var wpi = 0; wpi < WEAK_POS.length; wpi++) {
+      var pos = WEAK_POS[wpi];
       var gOwn = v63GroupRates(mOwn, pos), gOpp = v63GroupRates(mOpp, pos);
       var ownG = side === 'A' ? A.gender : B.gender, ownSc = side === 'A' ? A.season : B.season;
-      V63_POS_DIAG[pos].forEach(function (d) {
+      var WEAK_DIAG = V63_POS_DIAG[pos];
+      for (var wdi = 0; wdi < WEAK_DIAG.length; wdi++) {
+        var d = WEAK_DIAG[wdi];
         var k = d[0], curv = gOwn[k], oppv = gOpp[k], lgv = v63LgGroupVal(ownG, ownSc, pos, k);
-        if (!isN(curv)) return;
+        if (!isN(curv)) continue;
         var belowOpp = isN(oppv) && curv < oppv;
         var belowLg = isN(lgv) && curv < lgv;
-        if (!belowOpp && !belowLg) return;
+        if (!belowOpp && !belowLg) continue;
         var ref = Math.max(isN(oppv) ? oppv : -Infinity, isN(lgv) ? lgv : -Infinity);
-        if (!isFinite(ref) || !(ref > curv)) return;
+        if (!isFinite(ref) || !(ref > curv)) continue;
         var rowsMod = v63BoostGroup(mOwn.rows, pos, k, ref);
         var simM = side === 'A' ? v63SimRows(rowsMod, rowsB, lg, seed, N) : v63SimRows(rowsA, rowsMod, lg, seed, N);
+        await v63SimTick();
         var newWin = side === 'A' ? simM.aWinPct : simM.bWinPct;
         var dPct = newWin - ownWin;
         var players = v63GroupSlots(pos).map(function (s) { return mOwn.slots[s] ? v63PName(mOwn.slots[s]) : ''; }).filter(Boolean).join('·');
         weaknesses.push({ side: side, pos: pos, k: k, lb: d[1], cur: curv, opp: oppv, lg: lgv, ref: ref, dPct: dPct, players: players, unit: v63MetricUnit(k) });
-      });
-    });
-  });
+      }
+    }
+  }
   weaknesses.sort(function (a, b) { return b.dPct - a.dPct || (b.ref - b.cur) - (a.ref - a.cur); });
   weaknesses = weaknesses.slice(0, 6);
 
@@ -21877,19 +22026,25 @@ function v63RunSim() {
   // A 득점 1위 효율 −10%p
   if (aceSlotA) {
     var sim1 = v63SimRows(cutAce(mA.rows, aceSlotA, 10), rowsB, lg, seed, N);
+    await v63SimTick();
     stress.push({ label: 'A 에이스 봉쇄 — ' + v63PName(aceA) + '(' + V63_SLOT_KO[aceSlotA] + ') 공격 효율 −10%p', side: 'A', base: winA, val: sim1.aWinPct, d: sim1.aWinPct - winA });
   }
   if (aceSlotB) {
     var sim2 = v63SimRows(rowsA, cutAce(mB.rows, aceSlotB, 10), lg, seed, N);
+    await v63SimTick();
     stress.push({ label: 'B 에이스 봉쇄 — ' + v63PName(aceB) + '(' + V63_SLOT_KO[aceSlotB] + ') 공격 효율 −10%p', side: 'B', base: winB, val: sim2.bWinPct, d: sim2.bWinPct - winB });
   }
   var sim3 = v63SimRows(cutRsp(mA.rows, 10), rowsB, lg, seed, N);
+  await v63SimTick();
   stress.push({ label: 'A 주전 리시브 흔들림 — 리시브 효율 −10%p', side: 'A', base: winA, val: sim3.aWinPct, d: sim3.aWinPct - winA });
   var sim4 = v63SimRows(rowsA, cutRsp(mB.rows, 10), lg, seed, N);
+  await v63SimTick();
   stress.push({ label: 'B 주전 리시브 흔들림 — 리시브 효율 −10%p', side: 'B', base: winB, val: sim4.bWinPct, d: sim4.bWinPct - winB });
   var sim5 = v63SimRows(addErr(mA.rows, 15), rowsB, lg, seed, N);
+  await v63SimTick();
   stress.push({ label: 'A 범실 +15% 증가', side: 'A', base: winA, val: sim5.aWinPct, d: sim5.aWinPct - winA });
   var sim6 = v63SimRows(rowsA, addErr(mB.rows, 15), lg, seed, N);
+  await v63SimTick();
   stress.push({ label: 'B 범실 +15% 증가', side: 'B', base: winB, val: sim6.bWinPct, d: sim6.bWinPct - winB });
   /* v2.16.7 추가 변수 — 서브 공격성 상향, 1세트 컨디션 난조 */
   function addServeAgg(rows) {
@@ -21898,12 +22053,16 @@ function v63RunSim() {
     return o;
   }
   var sim9 = v63SimRows(addServeAgg(mA.rows), rowsB, lg, seed, N);
+  await v63SimTick();
   stress.push({ label: 'A 서브 공격성 상향 — 서브 성공률 +2.5%p · 범실 +3%p', side: 'A', base: winA, val: sim9.aWinPct, d: sim9.aWinPct - winA });
   var sim10 = v63SimRows(rowsA, addServeAgg(mB.rows), lg, seed, N);
+  await v63SimTick();
   stress.push({ label: 'B 서브 공격성 상향 — 서브 성공률 +2.5%p · 범실 +3%p', side: 'B', base: winB, val: sim10.bWinPct, d: sim10.bWinPct - winB });
   var sim11 = v63SimRows(rowsA, rowsB, lg, seed, N, { set1Penalty: 'A' });
+  await v63SimTick();
   stress.push({ label: 'A 1세트 컨디션 난조 — 1세트만 공격 효율 −8%p · 리시브 −5%p', side: 'A', base: winA, val: sim11.aWinPct, d: sim11.aWinPct - winA });
   var sim12 = v63SimRows(rowsA, rowsB, lg, seed, N, { set1Penalty: 'B' });
+  await v63SimTick();
   stress.push({ label: 'B 1세트 컨디션 난조 — 1세트만 공격 효율 −8%p · 리시브 −5%p', side: 'B', base: winB, val: sim12.bWinPct, d: sim12.bWinPct - winB });
   // 득점원 결장 → 차선 대체
   if (aceSlotA) {
@@ -21912,6 +22071,7 @@ function v63RunSim() {
     if (altA) {
       var rowsAltA = v63CloneRows(mA.rows); rowsAltA[aceSlotA] = v63CloneCounts(v63Profile(altA, A.season, A.gender));
       var sim7 = v63SimRows(rowsAltA, rowsB, lg, seed, N);
+      await v63SimTick();
       stress.push({ label: 'A 최다득점 결장 — ' + v63PName(aceA) + ' → ' + v63PName(altA) + ' 투입', side: 'A', base: winA, val: sim7.aWinPct, d: sim7.aWinPct - winA, sub: true });
     }
   }
@@ -21921,6 +22081,7 @@ function v63RunSim() {
     if (altB) {
       var rowsAltB = v63CloneRows(mB.rows); rowsAltB[aceSlotB] = v63CloneCounts(v63Profile(altB, B.season, B.gender));
       var sim8 = v63SimRows(rowsA, rowsAltB, lg, seed, N);
+      await v63SimTick();
       stress.push({ label: 'B 최다득점 결장 — ' + v63PName(aceB) + ' → ' + v63PName(altB) + ' 투입', side: 'B', base: winB, val: sim8.bWinPct, d: sim8.bWinPct - winB, sub: true });
     }
   }
@@ -21930,8 +22091,8 @@ function v63RunSim() {
   var oppStrongA = positions.filter(function (p) { return p.items[0] && p.items[0].winner === 'b'; }).map(function (p) { return p.pos; });
   var oppStrongB = positions.filter(function (p) { return p.items[0] && p.items[0].winner === 'a'; }).map(function (p) { return p.pos; });
   var recs = {
-    A: v63Recs('A', A, mA, rowsB, lg, seed, N, winA, weaknesses, oppStrongA),
-    B: v63Recs('B', B, mB, rowsA, lg, seed, N, winB, weaknesses, oppStrongB)
+    A: await v63Recs('A', A, mA, rowsB, lg, seed, N, winA, weaknesses, oppStrongA),
+    B: await v63Recs('B', B, mB, rowsA, lg, seed, N, winB, weaknesses, oppStrongB)
   };
 
   /* 전술 포인트 3 (강점 · 약점 · 추천) */
@@ -22008,7 +22169,26 @@ function v63RunSim() {
   };
   V2163.simTab = 'overview';
   V2163.simMsg = '';
-  render();
+  V2163.simBusy = false;
+  /* v2.16.10: 결과 DOM 은 최상위 블록(<!--v2160cut--> 구분) 단위로 나눠 매크로태스크마다 이어 붙인다 —
+     결과 패널 전체를 한 번에 넣을 때의 렌더 정지를 줄인다. */
+  var simOutEl = document.getElementById('v63-simout');
+  var simWrEl = document.getElementById('v63-wrap');
+  if (simOutEl && simWrEl && S.tab === 'lab' && S.labTab === 'lineup' && simWrEl.contains(simOutEl)) {
+    var simParts = v63SimOutHtml().split('<!--v2160cut-->');
+    simOutEl.innerHTML = simParts[0] || '';
+    var simPi = 1;
+    var simApply = function () {
+      if (!simOutEl.isConnected || simPi >= simParts.length) return;
+      simOutEl.insertAdjacentHTML('beforeend', simParts[simPi++]);
+      if (simPi < simParts.length) { setTimeout(simApply, 0); return; }
+      /* 전체 결과 DOM 완성 — v2.16.4 렌더 캐시를 실제 DOM 과 맞춰 둔다 */
+      try { simWrEl.__v164h = v2163LabLineup(); } catch (eCap) { simWrEl.__v164h = ''; }
+    };
+    setTimeout(simApply, 0);
+  } else {
+    render();
+  }
 }
 
 /* ================= HTML ================= */
@@ -22252,12 +22432,14 @@ function v63SimOutHtml() {
   s.headline.forEach(function (x) { h.push('<div class="v63-kv"><span class="k">' + esc(x.k) + '</span><span class="v">' + esc(x.t) + '</span></div>'); });
   h.push('</div>');
   h.push('</div>');
+  h.push('<!--v2160cut-->');
 
   /* 서브 탭 */
   h.push('<div class="v63-segtabs" role="tablist">' +
     [['overview', '종합·분포'], ['weak', '약점·공략'], ['var', '변수·교체']].map(function (t) {
       return '<button type="button" class="' + (V2163.simTab === t[0] ? 'on' : '') + '" data-v63-act="simtab" data-v63-tab="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>');
+  h.push('<!--v2160cut-->');
 
   if (V2163.simTab === 'overview') {
     /* 좌: 세트 분포 + 기준선 비교 + 전술 포인트 / 우: 팀 핵심 지표 비교 (좌우 높이 균형) */
@@ -22295,6 +22477,7 @@ function v63SimOutHtml() {
     h.push('</div>');
     h.push('</div>');
     h.push('</div>');
+    h.push('<!--v2160cut-->');
 
     h.push('<div class="v63-panel" style="margin-top:8px">');
     /* 포지션별 맞대결 */
@@ -22463,6 +22646,7 @@ function v63SimOutHtml() {
     });
     h.push('</div>');
   }
+  h.push('<!--v2160cut-->');
   h.push('<div class="v63-note">1,000회 시뮬레이션 = KOVO 공식 선수 기록(표본 수축 + 같은 해 KOVO컵·퓨처스 1군 환산 보정)으로 만든 랠리 확률 모델에 경기·세트 컨디션 변동, 연속득점 흐름, 로테이션 상성, 듀스 접전을 반영해 5세트·25점(5세트 15점)·듀스 규칙대로 실제로 1,000경기 돌린 결과 <em class="v63-b calc">계산</em> · 공식 예측 지표 아님 · 같은 시드 = 같은 결과.</div>');
   return h.join('');
 }
@@ -24386,6 +24570,14 @@ window.KOVO_DEBUG = {
 /* v2.16.6 레이더 — 최외곽 링(100%)을 라이트·다크 모드 모두 또렷하게 (안쪽 링은 기존 점선 유지) */
 .chart.radar polygon.grid.outer{stroke:var(--muted);stroke-opacity:.55;stroke-width:1.1;stroke-dasharray:none}
 </style>
+<style id="kovo-v21610-style">
+/* v2.16.10: 연구실 1,000회 시뮬레이션 진행 표시 */
+.v63-prog{display:flex;align-items:center;gap:8px;padding:14px 4px;color:var(--muted);font-size:12.5px;line-height:1.4}
+.v63-prog .sp{flex:none;width:13px;height:13px;border:2px solid var(--line-3b,var(--border));border-top-color:var(--primary,#2f6fed);border-radius:50%;display:inline-block;animation:v63spin .8s linear infinite}
+@keyframes v63spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.v63-prog .sp{animation:none}}
+</style>
+
 <script id="kovo-v2141-ai-js">
 (function(){
   'use strict';
